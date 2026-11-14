@@ -327,11 +327,32 @@ after a family is replaced.
 [Token-family store](../crates/http/examples/issuer/store_token_families.rs) and
 [retention tests](../crates/http/examples/issuer/token_retention_tests.rs).
 
+### Publication deadline for stalled exchanges
+
+The [TLA+ publication deadline model](../conformance/formal/OAuthCodePublicationDeadline.tla)
+assigns each claim a fixed deadline when it is taken. Work may finish after
+that deadline or after the claim has been collected. Publication requires
+the current claim identity and a time strictly before its deadline in the
+same atomic transition. Cleanup becomes eligible at the deadline and can
+remove the claim while the worker is still running.
+
+TLC checks that a collected exchange can never publish, including when a
+fresh claim occupies the same store slot. With time advancing and an eligible
+cleanup eventually running, every admitted claim is eventually published or
+collected. This does not depend on the exchange finishing or seeing a
+cancellation. Successful publication transfers the pair to the token-family
+retention rules. The model uses logical ticks and leaves the runtime timeout
+to the implementation.
+
+The current conformance store fences a revoked claim and checks claim identity
+at publication. A live stalled claim still has publication authority until
+it finishes, abandons the claim, or is revoked. [Token-family store](../crates/http/examples/issuer/store_token_families.rs)
+
 ## Further proof obligations
 
 | Priority | Boundary | Property and method |
 | --- | --- | --- |
-| 1 | Stalled authorization code exchange | Model a publication deadline or cancellation that permanently fences a stalled exchange and makes its claim eligible for cleanup. |
+| 1 | Stalled authorization code exchange | Set a fixed deadline when taking a code. Check it under the token-family store lock during publication and cleanup. Use the injected clock to test exact expiry and stale publication after replacement. |
 | 2 | Wallet issuance context | Use Kani to check binding to trusted issuer metadata, offered configurations, the approved authorization server, and the selected grant. |
 | 2 | ZK issuance | Use Kani to check profile selection and issuance intent binding. Check lineage digest and leaf derivation against an independent specification. |
 | Deployment | Durable deferred transaction claims | Run the acceptance checks against the chosen storage and the deployed grant validator. |
