@@ -16,6 +16,8 @@ use zeroize::{Zeroize, Zeroizing};
 
 use crate::error::{IssuerError, IssuerResult, IssuerStatus};
 
+use super::validate_claim_bindings::validate_proof_claim_bindings;
+
 /// Maximum accepted compact proof JWT size.
 ///
 /// The cap keeps memory use predictable before an adapter or crypto backend sees
@@ -265,12 +267,7 @@ fn validate_header(header: &ProofJwtHeader) -> IssuerResult<()> {
         "none" => return Err(IssuerError::new(IssuerStatus::InvalidProof)),
         _ => return Err(IssuerError::new(IssuerStatus::InvalidProof)),
     }
-    // OpenID4VCI 1.0 Appendix F.1: `typ` is REQUIRED and MUST be
-    // `openid4vci-proof+jwt`. The draft-era `JWT` and absent-typ forms are
-    // rejected to prevent token confusion.
-    if header.typ.as_deref() != Some(PROOF_JWT_TYP) {
-        return Err(IssuerError::new(IssuerStatus::InvalidProof));
-    }
+    validate_proof_jwt_type(header.typ.as_deref())?;
     if matches!(header.kid.as_deref(), Some("")) {
         return Err(IssuerError::new(IssuerStatus::InvalidProof));
     }
@@ -303,6 +300,15 @@ fn validate_header(header: &ProofJwtHeader) -> IssuerResult<()> {
     // trust-bearing header would make its nested algorithms and policies
     // unverifiable, so unsupported chains fail closed.
     if header.trust_chain.is_some() {
+        return Err(IssuerError::new(IssuerStatus::InvalidProof));
+    }
+    Ok(())
+}
+
+pub(super) fn validate_proof_jwt_type(typ: Option<&str>) -> IssuerResult<()> {
+    // Appendix F.1 requires an explicit type to distinguish a credential
+    // key proof from other JWTs signed by the same key.
+    if typ != Some(PROOF_JWT_TYP) {
         return Err(IssuerError::new(IssuerStatus::InvalidProof));
     }
     Ok(())
@@ -462,32 +468,16 @@ fn sec1_public_key(jwk: &serde_json::Map<String, Value>) -> IssuerResult<Vec<u8>
     Ok(out)
 }
 
-/// Validates nonce and audience claims common to final-spec proof types.
+/// Validates JWT proof freshness and its issuer, client, and nonce bindings.
 pub fn validate_common_proof_claims(
     claims: &UnverifiedProofClaims,
     context: &ProofVerificationContext,
 ) -> IssuerResult<()> {
-    let earliest = context
-        .current_time
-        .checked_sub(MAX_PROOF_AGE_SECONDS)
-        .ok_or(IssuerError::new(IssuerStatus::InvalidProof))?;
-    let latest = context
-        .current_time
-        .checked_add(MAX_PROOF_FUTURE_SKEW_SECONDS)
-        .ok_or(IssuerError::new(IssuerStatus::InvalidProof))?;
-    if claims.issued_at < earliest || claims.issued_at > latest {
-        return Err(IssuerError::new(IssuerStatus::InvalidProof));
-    }
-    if context.nonce_required && claims.nonce.is_none() {
-        return Err(IssuerError::new(IssuerStatus::InvalidNonce));
-    }
-    if claims.audience.as_deref() != Some(context.credential_issuer.as_str()) {
-        return Err(IssuerError::new(IssuerStatus::InvalidProof));
-    }
-    if let Some(issuer) = claims.issuer.as_deref() {
-        if context.client_id.as_deref() != Some(issuer) {
-            return Err(IssuerError::new(IssuerStatus::InvalidProof));
-        }
-    }
-    Ok(())
+    validate_proof_claim_bindings(
+        claims.issued_at,
+        claims.audience.as_deref(),
+        claims.issuer.as_deref(),
+        claims.nonce.as_deref(),
+        context,
+    )
 }

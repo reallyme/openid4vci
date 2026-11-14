@@ -138,19 +138,25 @@ fn consume_verified_nonces(
     nonce_manager: &dyn NonceManager,
     now_unix: u64,
 ) -> IssuerResult<()> {
-    let nonce = verified
-        .proofs()
-        .first()
-        .and_then(VerifiedProof::nonce)
-        .ok_or_else(|| IssuerError::new(IssuerStatus::InvalidNonce))?;
-    if verified
-        .proofs()
-        .iter()
-        .any(|proof| proof.nonce() != Some(nonce))
-    {
+    consume_bound_nonce(
+        verified.proofs().iter().map(VerifiedProof::nonce),
+        |nonce| nonce_manager.consume(nonce, authorization.rate_limit_partition(), now_unix),
+    )
+}
+
+/// Passes a common, present proof nonce to the replay boundary once.
+pub(crate) fn consume_bound_nonce<'a>(
+    mut nonces: impl Iterator<Item = Option<&'a str>>,
+    consume: impl FnOnce(&str) -> IssuerResult<()>,
+) -> IssuerResult<()> {
+    let nonce = nonces
+        .next()
+        .flatten()
+        .ok_or(IssuerError::new(IssuerStatus::InvalidNonce))?;
+    if nonces.any(|value| value != Some(nonce)) {
         return Err(IssuerError::new(IssuerStatus::InvalidNonce));
     }
-    nonce_manager.consume(nonce, authorization.rate_limit_partition(), now_unix)
+    consume(nonce)
 }
 
 /// Implements the Credential Endpoint as pure business logic.
@@ -194,25 +200,45 @@ fn issue_credential_request(
     nonce_manager: &dyn NonceManager,
     now_unix: u64,
 ) -> IssuerResult<CredentialResponse> {
-    let (selector, verified) = validate_and_verify_credential_request(
+    let validated = validate_and_verify_credential_request(
         authorization,
         request,
         config,
         proof_verifier,
         now_unix,
+    );
+    let ((_, verified), outcome) = dispatch_credential_issuance(
+        validated,
+        |(_, verified)| {
+            if let Some(verified) = verified {
+                consume_verified_nonces(verified, authorization, nonce_manager, now_unix)?;
+            }
+            Ok(())
+        },
+        |(selector, verified)| {
+            issuer
+                .issue(authorization, request, selector, verified.as_ref())
+                .map_err(|error| specialize_unknown_credential(error, selector))
+        },
     )?;
-    if let Some(verified) = &verified {
-        consume_verified_nonces(verified, authorization, nonce_manager, now_unix)?;
-    }
-    let outcome = issuer
-        .issue(authorization, request, &selector, verified.as_ref())
-        .map_err(|error| specialize_unknown_credential(error, &selector))?;
     let response = outcome.into_response();
     response
         .validate()
         .map_err(|_| IssuerError::new(IssuerStatus::EncodingFailed))?;
     validate_response_credential_count_with_verified_proofs(request, verified.as_ref(), &response)?;
     Ok(response)
+}
+
+/// Runs the issuance callback after request validation and nonce consumption.
+pub(crate) fn dispatch_credential_issuance<Request, Output>(
+    validated: IssuerResult<Request>,
+    consume: impl FnOnce(&Request) -> IssuerResult<()>,
+    issue: impl FnOnce(&Request) -> IssuerResult<Output>,
+) -> IssuerResult<(Request, Output)> {
+    let validated = validated?;
+    consume(&validated)?;
+    let output = issue(&validated)?;
+    Ok((validated, output))
 }
 
 fn select_and_validate_encryption<'a>(

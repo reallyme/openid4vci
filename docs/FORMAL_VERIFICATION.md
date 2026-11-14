@@ -105,6 +105,29 @@ responsible for embedding the supplied key in the signed credential. The HTTP
 example tests inspect the resulting SD-JWT and mdoc credentials, and the
 issuer tests exercise immediate and deferred encoding with concrete payloads.
 
+## Proof request binding
+
+The [proof harnesses](../crates/issuer/src/tests/proof_request_binding_proofs.rs)
+check the protected JWT type and the production issuance dispatch for a single
+JWT proof. The JWT type must be `openid4vci-proof+jwt`. Dispatch stops if
+validation rejects a receipt whose proof family differs from the request.
+
+The endpoint harness uses the JWT verifier's production claim validation with
+bounded parsed values. The audience must match the configured Credential Issuer
+Identifier. A supplied `iss` must match the authorized OAuth client, and an
+anonymous grant must omit it. With a required nonce, a missing nonce or a
+rejection from the nonce manager prevents the issuance callback. The harness
+checks that nonce consumption receives the original proof nonce. It models
+signature verification as successful and nonce authentication as a two-value
+decision. A second dispatch harness checks that two proofs with different or
+missing nonces stop before nonce consumption.
+
+The [signed-proof regression](../crates/issuer/tests/jose_proof_tests/request_binding.rs)
+exercises the full endpoint with the production JOSE verifier and nonce manager.
+It checks that the endpoint rejects an unadvertised proof family, a wrong JWT
+type, incorrect audience and client claims, and unknown, foreign, expired,
+and replayed nonces.
+
 ## Nonce replay state
 
 The [TLA+ nonce model](../conformance/formal/NonceReplay.tla) explores all interleavings of
@@ -148,7 +171,6 @@ bash scripts/check-formal-models.sh /path/to/tla2tools-1.7.4.jar
 
 | Priority | Boundary | Property and method |
 | --- | --- | --- |
-| 1 | Proof request binding | Use Kani to check proof family, issuer, client, and nonce binding in claim validation. |
 | 1 | Encrypted requests and deferred responses | Verify response-key propagation through the Rust endpoint and parameter validation before nonce consumption or deferred resolution. Validate durable store implementations against the deferred issuance model. |
 | 2 | Authorization codes and pushed authorization requests | Use TLA+ to check single-use redemption across concurrent requests. Use Kani to check that dispatch requires the applicable PKCE and client bindings. |
 | 2 | Wallet issuance context | Use Kani to check binding to trusted issuer metadata, offered configurations, the approved authorization server, and the selected grant. |

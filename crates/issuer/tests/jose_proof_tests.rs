@@ -37,6 +37,8 @@ use jose_proof_fixtures::{
 
 #[path = "jose_proof_tests/etsi.rs"]
 mod etsi_profile_tests;
+#[path = "jose_proof_tests/request_binding.rs"]
+mod request_binding;
 
 const ISSUER: &str = "https://issuer.example";
 const NONCE: &str = "nonce-1";

@@ -13,7 +13,8 @@ use crate::encode::expected_credential_count;
 use crate::encrypt::validate_response_encryption_parameters;
 use crate::error::{IssuerError, IssuerResult, IssuerStatus};
 use crate::proof::{
-    CredentialRequestProfile, ProofKind, ProofVerificationContext, ProofVerifier, VerifiedProofSet,
+    CredentialRequestProfile, ProofKind, ProofVerificationContext, ProofVerifier, VerifiedProof,
+    VerifiedProofSet,
 };
 
 /// Refines a generic unknown-credential error into its selector-specific code.
@@ -123,13 +124,13 @@ pub(crate) fn validate_and_verify_credential_request(
                 credential_request_profile: config.credential_request_profile,
             };
             let verified = proof_verifier.verify(proofs, &context)?;
-            if verified
-                .proofs()
-                .iter()
-                .any(|proof| proof.kind() != proof_kind)
-                || (proof_kind == ProofKind::Jwt
-                    && config.credential_request_profile == CredentialRequestProfile::OpenId4Vci
-                    && verified.proofs().len() != proofs.jwt.len())
+            enforce_verified_proof_family(
+                verified.proofs().iter().map(VerifiedProof::kind),
+                proof_kind,
+            )?;
+            if proof_kind == ProofKind::Jwt
+                && config.credential_request_profile == CredentialRequestProfile::OpenId4Vci
+                && verified.proofs().len() != proofs.jwt.len()
             {
                 return Err(IssuerError::new(IssuerStatus::InvalidProof));
             }
@@ -143,6 +144,16 @@ pub(crate) fn validate_and_verify_credential_request(
         None => None,
     };
     Ok((selector, verified))
+}
+
+pub(crate) fn enforce_verified_proof_family(
+    mut kinds: impl Iterator<Item = ProofKind>,
+    submitted: ProofKind,
+) -> IssuerResult<()> {
+    if kinds.any(|kind| kind != submitted) {
+        return Err(IssuerError::new(IssuerStatus::InvalidProof));
+    }
+    Ok(())
 }
 
 pub(crate) fn enforce_key_attestation(required: bool, keys_covered: bool) -> IssuerResult<()> {

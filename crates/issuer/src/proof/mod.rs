@@ -7,7 +7,12 @@
 mod attestation_policy;
 mod bind_attested_keys;
 mod process;
+mod validate_claim_bindings;
 mod verify;
+
+#[cfg(kani)]
+#[path = "../tests/proof_request_binding_proofs.rs"]
+mod proof_request_binding_proofs;
 
 pub use attestation_policy::{KeyAttestationLocalPolicy, KeyAttestationPolicy};
 pub(crate) use bind_attested_keys::proof_algorithm;
