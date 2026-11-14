@@ -9,8 +9,8 @@ use axum::extract::{OriginalUri, State};
 use axum::http::{HeaderMap, Request, StatusCode};
 use axum::response::Response;
 use openid4vci_issuer::{
-    handle_credential_request_body, handle_deferred_credential_request_body, handle_nonce_request,
-    handle_notification_request,
+    handle_credential_request_body_async, handle_deferred_credential_request_body_async,
+    handle_nonce_request, handle_notification_request,
 };
 use openid4vci_types::{IssuerProblemStatus, NotificationRequest, ProblemDetails, ProblemType};
 
@@ -199,6 +199,7 @@ pub(crate) async fn post_credential(
 ) -> Response {
     let security = enforce_http_security(&state, request.headers(), &original_uri);
     let request_was_encrypted = request_body_is_encrypted(request.headers());
+    let issuance_state = &state;
     match dispatch_credential_request(
         security,
         async {
@@ -217,17 +218,18 @@ pub(crate) async fn post_credential(
                 .map_err(CredentialDispatchError::from)
         },
         |configuration_id| state.credential_configs.get(configuration_id),
-        |authorization, input, config| {
-            handle_credential_request_body(
-                authorization,
-                input,
+        |authorization, input, config| async move {
+            handle_credential_request_body_async(
+                &authorization,
+                &input,
                 config,
-                state.proof_verifier.as_ref(),
-                state.credential_issuer.as_ref(),
-                state.response_encryptor.as_ref(),
-                state.nonce_manager.as_ref(),
-                now_unix(&state),
+                issuance_state.proof_verifier.as_ref(),
+                issuance_state.credential_issuer.as_ref(),
+                issuance_state.response_encryptor.as_ref(),
+                issuance_state.nonce_manager.as_ref(),
+                now_unix(issuance_state),
             )
+            .await
             .and_then(credential_response_body)
             .map_err(issuer_problem_details)
         },
@@ -290,13 +292,14 @@ pub(crate) async fn post_deferred_credential(
             None,
         ));
     };
-    match handle_deferred_credential_request_body(
+    match handle_deferred_credential_request_body_async(
         &authorization,
         &deferred_input,
         credential_config,
         state.deferred_issuer.as_ref(),
         state.response_encryptor.as_ref(),
     )
+    .await
     .and_then(credential_response_body)
     {
         Ok(response) => response,

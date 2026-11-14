@@ -54,7 +54,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@2c7215f132e9ebf062739d9130488b56d53c060c # master
         with:
-          toolchain: 1.99.0
+          toolchain: 1.99.1
 
       - name: Cache Cargo
         uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
@@ -93,7 +93,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@2c7215f132e9ebf062739d9130488b56d53c060c # master
         with:
-          toolchain: 1.99.0
+          toolchain: 1.99.1
           components: rustfmt, clippy
           targets: wasm32-unknown-unknown
 
@@ -179,6 +179,13 @@ jobs:
       - name: Test issuer composition
         working-directory: openid4vci
         run: cargo test --locked -p openid4vci-http --example issuer --features axum,identity-jose,tls
+
+      - name: Test PostgreSQL deferred claims and restart
+        working-directory: openid4vci
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-16
+          bash scripts/test-deferred-postgres.sh /usr/lib/postgresql/16/bin
 
       - name: Build documentation
         working-directory: openid4vci

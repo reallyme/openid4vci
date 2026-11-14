@@ -10,6 +10,8 @@
 
 mod authorization;
 mod credential_policy;
+mod dispatch_credential_request;
+mod dispatch_deferred_request;
 pub mod encode;
 pub mod encrypt;
 #[cfg(feature = "identity-jose")]
@@ -36,8 +38,10 @@ mod credential_policy_proofs;
 #[path = "tests/response_encryption_proofs.rs"]
 mod response_encryption_proofs;
 
-pub use authorization::IssuanceAuthorization;
+pub use authorization::{IssuanceAuthorization, IssuanceGrantId};
 pub use credential_policy::{CredentialEndpointConfig, ProofTypeEndpointPolicy};
+pub use dispatch_credential_request::handle_credential_request_body_async;
+pub use dispatch_deferred_request::{handle_deferred_credential_request_body_async, IssuerFuture};
 pub use encode::{
     encode_immediate_response, encode_immediate_response_with_verified_proofs,
     expected_credential_count, validate_issued_credential_count,

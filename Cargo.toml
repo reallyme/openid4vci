@@ -11,6 +11,7 @@ members = [
     "crates/proto-codec",
     "crates/types",
     "crates/issuer",
+    "crates/deferred-postgres",
     "crates/wallet",
     "crates/attestation",
     "crates/profiles",
@@ -60,6 +61,7 @@ reallyme-mdoc = { version = "=0.6.2", default-features = false }
 reallyme-revocation = { version = "=0.6.2", default-features = false }
 reallyme-cose = { version = "=0.2.10", default-features = false }
 reallyme-zk-api = { version = "=0.3.2", default-features = false }
+reallyme-postgres-kit = "=0.3.5"
 
 openid4vci-types = { package = "reallyme-openid4vci-types", path = "crates/types", version = "0.3.2", default-features = false }
 openid4vci-proto = { package = "reallyme-openid4vci-proto", path = "crates/proto", version = "0.3.2", default-features = false }

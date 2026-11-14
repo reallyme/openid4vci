@@ -180,8 +180,14 @@ checks the production route with an injected grant validator and a resolver
 using the in-memory reference store. Two grants share one OAuth client. The
 other grant is denied before resolution, exactly one of two concurrent owner
 polls gets the credential, and polling at the expiry boundary fails.
-This repository exposes provider interfaces for deployments. The restart
-properties require a durable provider integration test.
+The [PostgreSQL integration test](../crates/deferred-postgres/tests/restart_claims.rs)
+uses two Axum issuer replicas with independent pools against one database. It
+compares the implemented claim with the model by exercising foreign grants,
+concurrent owner polls, expiry after waiting for a row lock, and recovery after
+an immediate database stop. It drops one claimed response before delivery and
+checks that the claim remains consumed after the database restarts. A live
+unclaimed record remains available and a record that expires while the
+database is down is rejected.
 
 ### Durable provider acceptance checks
 
@@ -214,7 +220,7 @@ bash scripts/check-formal-models.sh /path/to/tla2tools-1.7.4.jar
 
 | Priority | Boundary | Property and method |
 | --- | --- | --- |
-| 1 | Durable deferred transaction claims | Validate the production resolver and store against the deferred issuance model. Exercise grant ownership, expiry, and atomic claims across concurrent polls and replica restarts. |
+| 1 | Deferred claims under database failover | Wire the PostgreSQL adapter into the deployed issuer and test acknowledged claims across primary loss and synchronous standby promotion. |
 | 2 | Authorization codes and pushed authorization requests | Use TLA+ to check single-use redemption across concurrent requests. Use Kani to check that dispatch requires the applicable PKCE and client bindings. |
 | 2 | Wallet issuance context | Use Kani to check binding to trusted issuer metadata, offered configurations, the approved authorization server, and the selected grant. |
 | 2 | ZK issuance | Use Kani to check profile selection and issuance intent binding. Check lineage digest and leaf derivation against an independent specification. |

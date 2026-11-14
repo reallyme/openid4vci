@@ -33,7 +33,10 @@ allow = [
     "Unicode-3.0",
     "Zlib",
 ]
-exceptions = []
+exceptions = [
+    # The PostgreSQL connector uses the Mozilla trust-anchor dataset.
+    { name = "webpki-roots", version = "=1.0.11", allow = ["CDLA-Permissive-2.0"] },
+]
 
 [licenses.private]
 ignore = true
@@ -69,6 +72,12 @@ skip = [
     # X.509's asn1-rs derive graph still uses synstructure 0.13 while the
     # Unicode/ICU graph uses 0.14; neither is selected by this repository.
     { name = "synstructure", version = "=0.13.2" },
+    # The PostgreSQL TLS adapter uses the older x509-cert DER/SPKI stack.
+    { name = "const-oid", version = "=0.9.6" },
+    { name = "der", version = "=0.7.10" },
+    { name = "spki", version = "=0.7.3" },
+    # Arkworks uses rand 0.8 while PostgreSQL protocol uses 0.10.
+    { name = "rand", version = "=0.8.8" },
 ]
 skip-tree = []
 
