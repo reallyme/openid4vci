@@ -12,6 +12,7 @@ use zeroize::ZeroizeOnDrop;
 
 use super::credential_authorization::CredentialAuthorization;
 use super::issue::ExampleDpopVerifier;
+use super::store_token_families::TokenFamilyStore;
 
 #[derive(Clone, ZeroizeOnDrop)]
 pub(super) struct ParRecord {
@@ -30,7 +31,7 @@ pub(super) struct ParRecord {
     pub(super) used: bool,
 }
 
-#[derive(Clone, ZeroizeOnDrop)]
+#[derive(ZeroizeOnDrop)]
 pub(super) struct CodeRecord {
     pub(super) client_id: String,
     pub(super) client_subject: String,
@@ -75,10 +76,7 @@ pub(super) struct ExampleOAuthAuthorizationServer {
     pub(super) authorization_server_issuer: String,
     pub(super) registered_redirect_uris: HashMap<String, HashSet<String>>,
     pub(super) par_records: Mutex<HashMap<String, ParRecord>>,
-    pub(super) code_records: Mutex<HashMap<[u8; 32], CodeRecord>>,
-    pub(super) access_tokens: Mutex<HashMap<[u8; 32], AccessTokenRecord>>,
-    pub(super) refresh_tokens: Mutex<HashMap<[u8; 32], RefreshTokenRecord>>,
-    pub(super) used_code_access_tokens: Mutex<HashMap<[u8; 32], [u8; 32]>>,
+    pub(super) tokens: TokenFamilyStore,
     pub(super) dpop_verifier: Arc<ExampleDpopVerifier>,
 }
 
@@ -89,10 +87,7 @@ impl ExampleOAuthAuthorizationServer {
             authorization_server_issuer,
             registered_redirect_uris: HashMap::new(),
             par_records: Mutex::new(HashMap::new()),
-            code_records: Mutex::new(HashMap::new()),
-            access_tokens: Mutex::new(HashMap::new()),
-            refresh_tokens: Mutex::new(HashMap::new()),
-            used_code_access_tokens: Mutex::new(HashMap::new()),
+            tokens: TokenFamilyStore::default(),
             dpop_verifier: Arc::new(ExampleDpopVerifier::new()),
         }
     }

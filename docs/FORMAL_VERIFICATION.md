@@ -278,16 +278,28 @@ Recovery, expiry and garbage collection of revocation records require separate
 checks. [RFC 6749 §4.1.2](https://www.rfc-editor.org/rfc/rfc6749.html#section-4.1.2)
 recommends revoking tokens issued from a replayed authorization code.
 
-The repository's conformance provider currently records its code-to-access-token
-link after creating the token pair, and replay handling only removes the
-linked access token. The model specifies the stronger invariant the provider
-needs to implement and test. [Conformance token exchange](../crates/http/examples/issuer/exchange_token.rs)
+The conformance provider uses one in-memory store for code claims, token
+publication and replay revocation. Claiming the code leaves a state record.
+A replay changes the record to revoked even before publication. For a
+published family, replay also removes the refresh token and every access token
+indexed to the family within the same lock. An exchange that finishes proof
+verification after replay rechecks store state before publishing. The tests
+pause code redemption and refresh at proof verification, complete a replay,
+and then resume the paused request. A separate test replays a published code
+and checks that both the original and refreshed access tokens fail at the
+issuer's authorization boundaries while an unrelated code remains usable.
+[Store](../crates/http/examples/issuer/store_token_families.rs) and
+[race tests](../crates/http/examples/issuer/exchange_token_tests.rs).
+
+The conformance store retains consumed code records for the process lifetime.
+A retention policy must account for the last access token issued from an
+unexpired refresh token and for exchanges still able to reach publication.
 
 ## Further proof obligations
 
 | Priority | Boundary | Property and method |
 | --- | --- | --- |
-| 1 | Authorization code replay and token revocation | Give the conformance provider atomic revocation state per code family. Test replay before and after token publication and during refresh. |
+| 1 | Authorization code retention | Model expiry and garbage collection. Check that cleanup cannot forget a code while any token in its family remains usable or an exchange can still publish. |
 | 2 | Wallet issuance context | Use Kani to check binding to trusted issuer metadata, offered configurations, the approved authorization server, and the selected grant. |
 | 2 | ZK issuance | Use Kani to check profile selection and issuance intent binding. Check lineage digest and leaf derivation against an independent specification. |
 | Deployment | Durable deferred transaction claims | Run the acceptance checks against the chosen storage and the deployed grant validator. |

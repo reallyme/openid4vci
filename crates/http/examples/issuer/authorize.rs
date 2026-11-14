@@ -39,6 +39,7 @@ use reallyme_openid_oauth::{
     jwk_thumbprint, AttestationClientAuthentication, DpopProof, DpopValidationContext,
 };
 use serde_json::Value;
+use zeroize::Zeroizing;
 
 impl ExampleOAuthAuthorizationServer {
     /// Registers the exact redirect URI for one conformance client.
@@ -382,25 +383,22 @@ impl OAuthAuthorizationServer for ExampleOAuthAuthorizationServer {
                 record.state.as_deref(),
             )?));
         }
-        let code = Self::random_token("openid4vci-code-")?;
+        let code = Zeroizing::new(Self::random_token("openid4vci-code-")?);
         let expires_at = now
             .checked_add(AUTHORIZATION_CODE_EXPIRES_IN_SECONDS)
             .ok_or(OAuthHttpError::new(OAuthHttpErrorReason::InvalidRequest))?;
-        self.code_records
-            .lock()
-            .map_err(|_| OAuthHttpError::new(OAuthHttpErrorReason::InvalidRequest))?
-            .insert(
-                opaque_token_digest(&code),
-                CodeRecord {
-                    client_id: record.client_id.clone(),
-                    client_subject: record.client_subject.clone(),
-                    client_instance_key_thumbprint: record.client_instance_key_thumbprint.clone(),
-                    code_challenge: record.code_challenge.clone(),
-                    dpop_jkt: record.dpop_jkt.clone(),
-                    credential_authorizations: record.credential_authorizations.clone(),
-                    expires_at,
-                },
-            );
+        self.tokens.insert_code(
+            &code,
+            CodeRecord {
+                client_id: record.client_id.clone(),
+                client_subject: record.client_subject.clone(),
+                client_instance_key_thumbprint: record.client_instance_key_thumbprint.clone(),
+                code_challenge: record.code_challenge.clone(),
+                dpop_jkt: record.dpop_jkt.clone(),
+                credential_authorizations: record.credential_authorizations.clone(),
+                expires_at,
+            },
+        )?;
         Ok(AuthorizationResponse::redirect(redirect_with_code(
             &record.redirect_uri,
             &code,
@@ -436,23 +434,15 @@ impl AccessTokenValidator for ExampleOAuthAuthorizationServer {
         access_token: &str,
         transaction_id: &str,
     ) -> OAuthHttpResult<openid4vci_issuer::IssuanceAuthorization> {
-        self.validate_access_token(access_token)?;
+        let token = self.validate_access_token(access_token)?;
         if transaction_id == "transaction-1" {
-            let subject = self
-                .access_tokens
-                .lock()
-                .map_err(|_| OAuthHttpError::new(OAuthHttpErrorReason::InvalidRequest))?
-                .get(&super::store_authorization_state::opaque_token_digest(
-                    access_token,
-                ))
-                .map(|record| record.client_subject.clone())
-                .ok_or(OAuthHttpError::new(OAuthHttpErrorReason::InvalidDpopProof))?;
+            let subject = token.client_id();
             openid4vci_issuer::IssuanceAuthorization::new(
                 "pid".to_owned(),
-                subject.clone(),
-                super::store_authorization_state::opaque_token_digest(&subject),
+                subject.to_owned(),
+                opaque_token_digest(subject),
             )
-            .and_then(|authorization| authorization.with_client_id(subject))
+            .and_then(|authorization| authorization.with_client_id(subject.to_owned()))
             .map_err(|_| OAuthHttpError::new(OAuthHttpErrorReason::InvalidRequest))
         } else {
             Err(OAuthHttpError::new(

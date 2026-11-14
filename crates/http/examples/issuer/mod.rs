@@ -31,6 +31,7 @@ mod sign_metadata;
 #[cfg(test)]
 mod sign_metadata_tests;
 mod store_authorization_state;
+mod store_token_families;
 mod verify;
 #[cfg(test)]
 mod verify_tests;
