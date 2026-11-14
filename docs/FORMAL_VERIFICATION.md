@@ -164,17 +164,44 @@ algorithm or an off-curve key leaves the deferred resolver uncalled.
 
 The [TLA+ deferred issuance model](../conformance/formal/DeferredIssuance.tla)
 checks three polls of one transaction across two grants, two possible response
-keys, and three clock values. Pending polls leave the transaction available. A
-ready transaction can be claimed at most once, before expiry, by its owning
-grant and only after that poll's encryption parameters pass validation. A
-delivered response uses the key supplied by the poll that claimed it.
+keys, three clock values, and one service stop and restart. Pending polls leave
+the transaction available. A ready transaction can be claimed at most once,
+before expiry, by its owning grant and only after that poll's encryption
+parameters pass validation. A delivered response uses the claiming poll's key.
 
-The model treats the ready-record claim as an atomic, durable take. It permits
-the response to be lost after the take and preserves the consumed state on
-subsequent polls. Expiry is checked at claim time, and a response already
-claimed may finish afterward. These are safety properties of the specified
-provider behavior. Network delivery, authorization provider implementation,
-JWE cryptography, and persistence of the store are outside the model.
+A stop discards in-flight validation and undelivered responses. The model
+checks that service downtime can cross the absolute expiry, restart preserves
+the claim state, and a response lost after a committed claim cannot make the
+record available again. Expiry is checked at claim time. The model assumes an
+atomic, persistent claim and an absolute clock that never rolls back.
+
+The [HTTP claim regression](../crates/http/tests/axum_issuer_tests/deferred_claim.rs)
+checks the production route with an injected grant validator and a resolver
+using the in-memory reference store. Two grants share one OAuth client. The
+other grant is denied before resolution, exactly one of two concurrent owner
+polls gets the credential, and polling at the expiry boundary fails.
+This repository exposes provider interfaces for deployments. The restart
+properties require a durable provider integration test.
+
+### Durable provider acceptance checks
+
+Run these cases against the deployment's actual authorization, resolver, and
+persistent store. Use the same logical transaction and credential configuration
+throughout each case, and an authoritative clock at the point of claim.
+
+1. Create a ready transaction for one grant. Poll with a second grant for the
+   same client and configuration. Verify denial before claim, then verify the
+   original grant still succeeds. Treat unknown, expired, and consumed
+   transaction IDs according to the deployment's documented error policy.
+2. Release two owner polls concurrently via independent replicas against the
+   same store. Verify one committed claim and one credential response on a
+   failure-free run. Retry through either replica and verify rejection.
+3. Restart with an unexpired ready record and verify the owner can claim it
+   once. With another ready record, pass its original expiry during downtime.
+   Verify the restarted resolver rejects it at and after that deadline.
+4. Stop a replica after its claim commits and before the response is delivered.
+   Restart against the same durable state and verify a retry cannot claim it.
+   Also restart the backing store if it has a separate process lifecycle.
 
 Run both state models with Java 17 or later and the
 [TLA+ Tools 1.7.4 release](https://github.com/tlaplus/tlaplus/releases/tag/v1.7.4).

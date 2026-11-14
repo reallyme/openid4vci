@@ -25,6 +25,8 @@ use serde_json::{json, Value};
 
 use tower::ServiceExt;
 
+#[path = "axum_issuer_tests/deferred_claim.rs"]
+mod deferred_claim;
 #[path = "support/exercise_axum_issuer.rs"]
 mod exercise_axum_issuer;
 
