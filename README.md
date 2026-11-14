@@ -231,8 +231,8 @@ scripts/regenerate-openid4vci-proto.sh
 ```
 
 Published crates declare Rust 1.99 as their minimum supported Rust version.
-Repository development and primary CI use the pinned Rust 1.99.1 toolchain;
-CI also checks the public crate set with Rust 1.99.0.
+Repository development and primary CI use the pinned Rust 1.99.0 toolchain;
+CI also checks the public crate set with Rust 1.99.
 
 Run the repository gate and the core Rust checks before submitting changes:
 

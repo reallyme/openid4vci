@@ -82,10 +82,6 @@ pub trait AccessTokenValidator: Send + Sync {
     ) -> OAuthHttpResult<CredentialAuthorizationDecision>;
 
     /// Authorizes retrieval of one deferred transaction. The default fails closed.
-    ///
-    /// A resolver with atomic ownership checks can enforce transaction ownership
-    /// using the authenticated grant ID and configuration returned here. Token
-    /// validation and grant selection remain the validator's responsibility.
     fn authorize_deferred_credential_request(
         &self,
         access_token: &str,

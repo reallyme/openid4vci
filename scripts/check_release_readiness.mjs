@@ -129,7 +129,6 @@ shared.assertRepositoryShapePolicy({
     { path: "crates/attestation", role: "domain" },
     { path: "crates/profiles", role: "domain" },
     { path: "crates/http", role: "transport" },
-    { path: "crates/deferred-postgres", role: "storage" },
   ],
   subLanes: {},
   forbiddenPaths: [
@@ -748,7 +747,7 @@ if (
 }
 
 assertContains("Cargo.toml", 'rust-version = "1.99"');
-assertContains("rust-toolchain.toml", 'channel = "1.99.1"');
+assertContains("rust-toolchain.toml", 'channel = "1.99.0"');
 for (const workflow of [
   rustCiWorkflow,
   protobufWorkflow,
@@ -756,7 +755,7 @@ for (const workflow of [
   packagePreflightWorkflow,
   cratesReleaseWorkflow,
 ]) {
-  assertContains(workflow, "toolchain: 1.99.1");
+  assertContains(workflow, "toolchain: 1.99.0");
 }
 assertContains(
   rustCiWorkflow,

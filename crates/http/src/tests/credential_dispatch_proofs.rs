@@ -128,7 +128,6 @@ fn protected_credential_dispatch_requires_every_security_decision() {
         SecurityOutcome::InvalidDpop => Err(problem(DPOP_FAILURE).into()),
     };
     let stage = Cell::new(Stage::Security);
-    let issuance_stage = &stage;
     let dispatch = dispatch_credential_request(
         security,
         async {
@@ -171,8 +170,8 @@ fn protected_credential_dispatch_requires_every_security_decision() {
             assert!(configuration_id == CONFIGURATION);
             config_exists.then_some(())
         },
-        |authorization, (), ()| async move {
-            assert!(issuance_stage.replace(Stage::Issue) == Stage::Configuration);
+        |authorization, &(), ()| {
+            assert!(stage.replace(Stage::Issue) == Stage::Configuration);
             assert!(authorization.subject_handle() == SUBJECT);
             Ok(())
         },

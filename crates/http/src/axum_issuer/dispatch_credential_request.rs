@@ -32,7 +32,7 @@ pub(super) enum CredentialDispatchError {
 
 /// Poll the body reader only after HTTP security succeeds. Select issuance
 /// policy using the configuration approved by the validator for this request.
-pub(super) async fn dispatch_credential_request<Input, Config, Output, Issue>(
+pub(super) async fn dispatch_credential_request<Input, Config, Output>(
     security: Result<Zeroizing<String>, HttpSecurityError>,
     read_request: impl Future<Output = Result<Input, ProblemDetails>>,
     authorize: impl FnOnce(
@@ -40,11 +40,8 @@ pub(super) async fn dispatch_credential_request<Input, Config, Output, Issue>(
         &Input,
     ) -> Result<CredentialAuthorizationDecision, CredentialDispatchError>,
     configuration: impl FnOnce(&str) -> Option<Config>,
-    issue: impl FnOnce(IssuanceAuthorization, Input, Config) -> Issue,
-) -> Result<Output, CredentialDispatchError>
-where
-    Issue: Future<Output = Result<Output, ProblemDetails>>,
-{
+    issue: impl FnOnce(&IssuanceAuthorization, &Input, Config) -> Result<Output, ProblemDetails>,
+) -> Result<Output, CredentialDispatchError> {
     let token = security?;
     let input = read_request
         .await
@@ -63,7 +60,5 @@ where
     };
     let config = configuration(authorization.credential_configuration_id())
         .ok_or(CredentialDispatchError::UnknownConfiguration)?;
-    issue(authorization, input, config)
-        .await
-        .map_err(CredentialDispatchError::Credential)
+    issue(&authorization, &input, config).map_err(CredentialDispatchError::Credential)
 }

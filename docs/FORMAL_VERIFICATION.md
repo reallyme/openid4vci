@@ -180,14 +180,21 @@ checks the production route with an injected grant validator and a resolver
 using the in-memory reference store. Two grants share one OAuth client. The
 other grant is denied before resolution, exactly one of two concurrent owner
 polls gets the credential, and polling at the expiry boundary fails.
-The [PostgreSQL integration test](../crates/deferred-postgres/tests/restart_claims.rs)
-uses two Axum issuer replicas with independent pools against one database. It
-compares the implemented claim with the model by exercising foreign grants,
-concurrent owner polls, expiry after waiting for a row lock, and recovery after
-an immediate database stop. It drops one claimed response before delivery and
-checks that the claim remains consumed after the database restarts. A live
-unclaimed record remains available and a record that expires while the
-database is down is rejected.
+
+The [claim durability model](../conformance/formal/DeferredClaimDurability.tla)
+starts with a ready record and explores three polls over as many as three
+successive storage generations. It separates staging a claim, confirming it
+is durable, and acknowledging it. Recovery can discard a staged claim. An
+already durable claim stays consumed even when its response is lost, and
+callbacks from a superseded generation cannot acknowledge or confirm a claim.
+TLC checks that at most one poll receives an acknowledgment and that every
+acknowledged claim stays consumed after recovery. It also checks grant
+ownership, expiry at the time of claim, and monotonic time across recovery.
+
+The model assumes an atomic claim, fencing of the superseded writer, and
+recovery from authoritative durable state. These assumptions apply to whichever
+storage backend a deployment chooses. The in-memory HTTP regression covers
+the request path. Durability of a deployed adapter requires separate evidence.
 
 ### Durable provider acceptance checks
 
@@ -208,8 +215,14 @@ throughout each case, and an authoritative clock at the point of claim.
 4. Stop a replica after its claim commits and before the response is delivered.
    Restart against the same durable state and verify a retry cannot claim it.
    Also restart the backing store if it has a separate process lifecycle.
+5. If the deployment has storage failover, acknowledge a claim, fence the
+   old writer, and switch to the recovery target. Verify the acknowledged
+   claim stays consumed. Repeat with a claim interrupted before durability
+   confirmation and verify the old writer cannot acknowledge it after failover.
 
-Run both state models with Java 17 or later and the
+The [GitHub formal verification workflow](../.github/workflows/formal-verification.yml)
+runs the models on a standard runner with no database or staging service.
+Run the same checks locally with Java 17 or later and the
 [TLA+ Tools 1.7.4 release](https://github.com/tlaplus/tlaplus/releases/tag/v1.7.4).
 
 ```sh
@@ -220,10 +233,10 @@ bash scripts/check-formal-models.sh /path/to/tla2tools-1.7.4.jar
 
 | Priority | Boundary | Property and method |
 | --- | --- | --- |
-| 1 | Deferred claims under database failover | Wire the PostgreSQL adapter into the deployed issuer and test acknowledged claims across primary loss and synchronous standby promotion. |
-| 2 | Authorization codes and pushed authorization requests | Use TLA+ to check single-use redemption across concurrent requests. Use Kani to check that dispatch requires the applicable PKCE and client bindings. |
+| 1 | Authorization codes and pushed authorization requests | Use TLA+ to check single-use redemption across concurrent requests. Use Kani to check that dispatch requires the applicable PKCE and client bindings. |
 | 2 | Wallet issuance context | Use Kani to check binding to trusted issuer metadata, offered configurations, the approved authorization server, and the selected grant. |
 | 2 | ZK issuance | Use Kani to check profile selection and issuance intent binding. Check lineage digest and leaf derivation against an independent specification. |
+| Deployment | Durable deferred transaction claims | Run the acceptance checks against the chosen storage and the deployed grant validator. |
 
 Extend models and harnesses alongside the production boundaries they exercise.
 The [threat model](THREAT_MODEL.md) describes the deployment assumptions and

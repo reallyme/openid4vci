@@ -29,7 +29,6 @@ require_manifest_text "crates/profiles/Cargo.toml" 'name = "openid4vci-profiles"
 require_manifest_text "crates/profiles/Cargo.toml" 'publish = true'
 require_manifest_text "crates/issuer/Cargo.toml" 'name = "openid4vci-issuer"'
 require_manifest_text "crates/issuer/Cargo.toml" 'publish = true'
-require_manifest_text "crates/deferred-postgres/Cargo.toml" 'publish = false'
 require_manifest_text "crates/proto-codec/Cargo.toml" 'name = "openid4vci-proto-codec"'
 require_manifest_text "crates/proto-codec/Cargo.toml" 'publish = true'
 require_manifest_text "crates/http/Cargo.toml" 'name = "openid4vci-http"'
@@ -88,9 +87,6 @@ is_allowed_registry_reallyme_package() {
       ;;
     reallyme-zk-api)
       [[ "${package_version}" == "0.3.2" ]]
-      ;;
-    reallyme-postgres-kit)
-      [[ "${package_version}" == "0.3.5" ]]
       ;;
     reallyme-credential | reallyme-credential-audit | reallyme-credential-claims | reallyme-credential-status | \
       reallyme-mdoc | reallyme-sd-jwt | reallyme-openid-oauth | \
