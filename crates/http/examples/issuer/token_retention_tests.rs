@@ -11,7 +11,7 @@ use super::exchange_token_tests::{
 };
 use super::run::{ACCESS_TOKEN_EXPIRES_IN_SECONDS, REFRESH_TOKEN_EXPIRES_IN_SECONDS};
 use super::store_authorization_state::{AccessTokenRecord, ExampleOAuthAuthorizationServer};
-use super::store_token_families::TokenFamilyStore;
+use super::store_token_families::{TokenFamilyStore, CLAIM_PUBLICATION_WINDOW_SECONDS};
 
 const CODE: &str = "retention-test-code";
 const START: u64 = 10_000;
@@ -19,6 +19,7 @@ const ACCESS_EXPIRY: u64 = START + ACCESS_TOKEN_EXPIRES_IN_SECONDS;
 const REFRESH_EXPIRY: u64 = START + REFRESH_TOKEN_EXPIRES_IN_SECONDS;
 const LATE_REFRESH_TIME: u64 = REFRESH_EXPIRY - 1;
 const LATE_ACCESS_EXPIRY: u64 = LATE_REFRESH_TIME + ACCESS_TOKEN_EXPIRES_IN_SECONDS;
+const CLAIM_DEADLINE: u64 = START + CLAIM_PUBLICATION_WINDOW_SECONDS;
 
 #[test]
 fn family_is_collected_at_the_exact_latest_expiry() -> OAuthHttpResult<()> {
@@ -88,13 +89,64 @@ fn stalled_code_claim_stays_while_it_can_publish_and_collects_after_abandonment(
     server.tokens.insert_code(CODE, record)?;
     let claim = server.tokens.take_code(CODE)?;
 
-    clock.set(LATE_ACCESS_EXPIRY)?;
+    clock.set(CLAIM_DEADLINE - 1)?;
     server.tokens.collect_consumed_codes()?;
     assert_retained(&server);
 
     drop(claim);
     server.tokens.collect_consumed_codes()?;
     server.tokens.insert_code(CODE, code_record())?;
+    Ok(())
+}
+
+#[test]
+fn code_claim_can_publish_one_second_before_its_fixed_deadline() -> OAuthHttpResult<()> {
+    let (server, clock) = server_with_clock()?;
+    let claim_time = START + 10;
+    let mut record = code_record();
+    record.expires_at = claim_time + 1;
+    server.tokens.insert_code(CODE, record)?;
+
+    clock.set(claim_time)?;
+    let claim = server.tokens.take_code(CODE)?;
+    clock.set(claim_time + CLAIM_PUBLICATION_WINDOW_SECONDS - 1)?;
+    server.tokens.collect_consumed_codes()?;
+    let issued = server.issue_tokens_for_code(&claim, valid_dpop)?;
+    assert!(server
+        .lookup_access_token_security_context(&issued.access_token)
+        .is_ok());
+    assert!(server.tokens.load_refresh(refresh_token(&issued)?).is_ok());
+    Ok(())
+}
+
+#[test]
+fn expired_claim_is_collected_and_cannot_publish_into_its_replacement() -> OAuthHttpResult<()> {
+    let (server, clock) = server_with_clock()?;
+    server.tokens.insert_code(CODE, code_record())?;
+    let stale = server.tokens.take_code(CODE)?;
+
+    clock.set(CLAIM_DEADLINE - 1)?;
+    server.tokens.collect_consumed_codes()?;
+    assert_retained(&server);
+
+    clock.set(CLAIM_DEADLINE)?;
+    // The deadline is enforced even when the sweep has yet to run.
+    assert_invalid_grant(server.issue_tokens_for_code(&stale, valid_dpop));
+    clock.set(CLAIM_DEADLINE - 1)?;
+    assert_invalid_grant(server.issue_tokens_for_code(&stale, valid_dpop));
+    clock.set(CLAIM_DEADLINE)?;
+    server.tokens.collect_consumed_codes()?;
+    assert_invalid_grant(server.issue_tokens_for_code(&stale, valid_dpop));
+
+    // Reuse the digest while the expired handle still exists. The new
+    // claim's publication window must confer no authority on that handle.
+    server.tokens.insert_code(CODE, code_record())?;
+    let replacement = server.tokens.take_code(CODE)?;
+    assert_invalid_grant(server.issue_tokens_for_code(&stale, valid_dpop));
+    let issued = server.issue_tokens_for_code(&replacement, valid_dpop)?;
+    assert!(server
+        .lookup_access_token_security_context(&issued.access_token)
+        .is_ok());
     Ok(())
 }
 

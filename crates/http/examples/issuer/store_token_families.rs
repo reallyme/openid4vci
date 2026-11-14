@@ -14,6 +14,8 @@ use super::store_authorization_state::{
 
 type Digest = [u8; 32];
 
+pub(super) const CLAIM_PUBLICATION_WINDOW_SECONDS: u64 = 60;
+
 pub(super) struct TokenFamilyStore {
     records: Mutex<Records>,
     clock: Arc<dyn Clock>,
@@ -29,9 +31,14 @@ struct Records {
 
 enum CodeState {
     Available(Box<CodeRecord>),
-    Claimed(Weak<FamilyIdentity>),
+    Claimed {
+        owner: Weak<FamilyIdentity>,
+        publish_before: u64,
+    },
     Published(PublishedFamily),
-    Revoked { retain_until: u64 },
+    Revoked {
+        retain_until: u64,
+    },
 }
 
 // A fresh allocation identifies each claim even if the same digest is
@@ -99,8 +106,16 @@ impl TokenFamilyStore {
         let state = codes.get_mut(&digest).ok_or_else(invalid_grant)?;
         match std::mem::replace(state, CodeState::Revoked { retain_until: 0 }) {
             CodeState::Available(record) if now < record.expires_at => {
+                // A live code gets one fixed publication window at claim time.
+                // Work performed outside the lock cannot extend that window.
+                let publish_before = now
+                    .checked_add(CLAIM_PUBLICATION_WINDOW_SECONDS)
+                    .ok_or_else(store_error)?;
                 let family = Arc::new(FamilyIdentity);
-                *state = CodeState::Claimed(Arc::downgrade(&family));
+                *state = CodeState::Claimed {
+                    owner: Arc::downgrade(&family),
+                    publish_before,
+                };
                 Ok(ClaimedCode {
                     digest,
                     family,
@@ -122,7 +137,7 @@ impl TokenFamilyStore {
             }
             // An unfinished exchange sees the tombstone at publication, even
             // when the replay arrives before there are any tokens to remove.
-            CodeState::Available(_) | CodeState::Claimed(_) => Err(invalid_grant()),
+            CodeState::Available(_) | CodeState::Claimed { .. } => Err(invalid_grant()),
         }
     }
 
@@ -146,10 +161,15 @@ impl TokenFamilyStore {
             ..
         } = &mut *records;
         let state = codes.get_mut(&code).ok_or_else(invalid_grant)?;
-        let CodeState::Claimed(owner) = state else {
+        let CodeState::Claimed {
+            owner,
+            publish_before,
+        } = state
+        else {
             return Err(invalid_grant());
         };
         if !owner.ptr_eq(&Arc::downgrade(&claim.family))
+            || now >= *publish_before
             || now >= access.expires_at
             || now >= refresh.expires_at
         {
@@ -246,9 +266,12 @@ impl TokenFamilyStore {
         } = &mut *records;
         codes.retain(|_, state| match state {
             CodeState::Available(_) => true,
-            // With no live claim, there are no tokens and no publisher. A
-            // revoked claim has already been fenced by the state transition.
-            CodeState::Claimed(owner) => owner.strong_count() != 0,
+            // Once the deadline is reached, publication rejects this claim
+            // even if the exchange still holds its handle.
+            CodeState::Claimed {
+                owner,
+                publish_before,
+            } => now < *publish_before && owner.strong_count() != 0,
             CodeState::Revoked { retain_until } => now < *retain_until,
             CodeState::Published(family) if now >= family.retain_until => {
                 family.remove_tokens(access, refresh);

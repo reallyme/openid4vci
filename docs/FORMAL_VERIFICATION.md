@@ -317,9 +317,10 @@ about an exchange that remains authorized to publish.
 The conformance issuer collects eligible consumed codes every 30 seconds.
 The sweep runs under the token-family store lock and removes the expired
 family's token indexes. The store keeps the latest expiry even if replay
-has already removed the tokens. A live original code claim prevents cleanup
-until publication, abandonment, or revocation. Refresh publication checks
-the current refresh deadline and family identity under the same lock.
+has already removed the tokens. An original code claim retains its slot
+while its handle is live and its publication deadline is in the future.
+Refresh publication checks the current refresh deadline and family identity
+under the same lock.
 The store uses an injectable clock and keeps its highest observed time so
 wall-clock rollback cannot restore token validity. The injected-clock tests
 cover exact expiry, late refresh, stalled claims, and stale publication
@@ -341,19 +342,21 @@ fresh claim occupies the same store slot. With time advancing and an eligible
 cleanup eventually running, every admitted claim is eventually published or
 collected. This does not depend on the exchange finishing or seeing a
 cancellation. Successful publication transfers the pair to the token-family
-retention rules. The model uses logical ticks and leaves the runtime timeout
-to the implementation.
+retention rules. The model uses logical ticks.
 
-The current conformance store fences a revoked claim and checks claim identity
-at publication. A live stalled claim still has publication authority until
-it finishes, abandons the claim, or is revoked. [Token-family store](../crates/http/examples/issuer/store_token_families.rs)
+The conformance store sets a 60-second publication window when it takes a
+code. Publication and cleanup check the stored deadline under the same lock.
+The injected-clock tests cover successful publication one second before the
+deadline, rejection at the deadline before a sweep runs, and rejection of a
+stale handle when a new claim reuses the same digest.
+[Token-family store](../crates/http/examples/issuer/store_token_families.rs) and
+[retention tests](../crates/http/examples/issuer/token_retention_tests.rs).
 
 ## Further proof obligations
 
 | Priority | Boundary | Property and method |
 | --- | --- | --- |
-| 1 | Stalled authorization code exchange | Set a fixed deadline when taking a code. Check it under the token-family store lock during publication and cleanup. Use the injected clock to test exact expiry and stale publication after replacement. |
-| 2 | Wallet issuance context | Use Kani to check binding to trusted issuer metadata, offered configurations, the approved authorization server, and the selected grant. |
+| 1 | Wallet issuance context | Use Kani to check binding to trusted issuer metadata, offered configurations, the approved authorization server, and the selected grant. |
 | 2 | ZK issuance | Use Kani to check profile selection and issuance intent binding. Check lineage digest and leaf derivation against an independent specification. |
 | Deployment | Durable deferred transaction claims | Run the acceptance checks against the chosen storage and the deployed grant validator. |
 
