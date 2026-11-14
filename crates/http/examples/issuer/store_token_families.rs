@@ -1,23 +1,22 @@
 // SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! Serializes authorization-code claims, token publication, and family revocation.
+//! Serializes authorization-code claims, token publication, revocation, and cleanup.
 
 use std::collections::{hash_map::Entry, HashMap, HashSet};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
-use openid4vci_http::{OAuthHttpError, OAuthHttpErrorReason, OAuthHttpResult};
+use openid4vci_http::{Clock, OAuthHttpError, OAuthHttpErrorReason, OAuthHttpResult, SystemClock};
 
 use super::store_authorization_state::{
-    opaque_token_digest, AccessTokenRecord, CodeRecord, ExampleOAuthAuthorizationServer,
-    RefreshTokenRecord,
+    opaque_token_digest, AccessTokenRecord, CodeRecord, RefreshTokenRecord,
 };
 
 type Digest = [u8; 32];
 
-#[derive(Default)]
 pub(super) struct TokenFamilyStore {
     records: Mutex<Records>,
+    clock: Arc<dyn Clock>,
 }
 
 #[derive(Default)]
@@ -25,32 +24,57 @@ struct Records {
     codes: HashMap<Digest, CodeState>,
     access: HashMap<Digest, AccessTokenRecord>,
     refresh: HashMap<Digest, RefreshGrant>,
+    last_observed_time: u64,
 }
 
 enum CodeState {
     Available(Box<CodeRecord>),
-    Claimed,
+    Claimed(Weak<FamilyIdentity>),
     Published(PublishedFamily),
-    Revoked,
+    Revoked { retain_until: u64 },
 }
+
+// A fresh allocation identifies each claim even if the same digest is
+// registered again after collection. Only the live claim can publish its pair.
+struct FamilyIdentity;
 
 struct PublishedFamily {
     access: HashSet<Digest>,
     refresh: Digest,
+    retain_until: u64,
 }
 
 pub(super) struct ClaimedCode {
     digest: Digest,
+    family: Arc<FamilyIdentity>,
     pub(super) record: CodeRecord,
 }
 
 #[derive(Clone)]
 pub(super) struct RefreshGrant {
     code: Digest,
+    family: Arc<FamilyIdentity>,
     pub(super) record: RefreshTokenRecord,
 }
 
+impl Default for TokenFamilyStore {
+    fn default() -> Self {
+        Self::new(Arc::new(SystemClock))
+    }
+}
+
 impl TokenFamilyStore {
+    pub(super) fn new(clock: Arc<dyn Clock>) -> Self {
+        Self {
+            records: Mutex::new(Records::default()),
+            clock,
+        }
+    }
+
+    pub(super) fn now(&self) -> OAuthHttpResult<u64> {
+        self.lock()?.observe_time(self.clock.as_ref())
+    }
+
     pub(super) fn insert_code(&self, code: &str, record: CodeRecord) -> OAuthHttpResult<()> {
         let digest = opaque_token_digest(code);
         match self.lock()?.codes.entry(digest) {
@@ -65,27 +89,40 @@ impl TokenFamilyStore {
     pub(super) fn take_code(&self, code: &str) -> OAuthHttpResult<ClaimedCode> {
         let digest = opaque_token_digest(code);
         let mut records = self.lock()?;
-        let state = records.codes.get_mut(&digest).ok_or_else(invalid_grant)?;
-        match std::mem::replace(state, CodeState::Revoked) {
-            CodeState::Available(record) => {
-                *state = CodeState::Claimed;
+        let now = records.observe_time(self.clock.as_ref())?;
+        let Records {
+            codes,
+            access,
+            refresh,
+            ..
+        } = &mut *records;
+        let state = codes.get_mut(&digest).ok_or_else(invalid_grant)?;
+        match std::mem::replace(state, CodeState::Revoked { retain_until: 0 }) {
+            CodeState::Available(record) if now < record.expires_at => {
+                let family = Arc::new(FamilyIdentity);
+                *state = CodeState::Claimed(Arc::downgrade(&family));
                 Ok(ClaimedCode {
                     digest,
+                    family,
                     record: *record,
                 })
             }
             CodeState::Published(family) => {
                 // Take and revoke under the publication lock. Removing every
                 // index entry also drops and clears the stored token context.
-                records.refresh.remove(&family.refresh);
-                for access in family.access {
-                    records.access.remove(&access);
-                }
+                *state = CodeState::Revoked {
+                    retain_until: family.retain_until,
+                };
+                family.remove_tokens(access, refresh);
+                Err(invalid_grant())
+            }
+            CodeState::Revoked { retain_until } => {
+                *state = CodeState::Revoked { retain_until };
                 Err(invalid_grant())
             }
             // An unfinished exchange sees the tombstone at publication, even
             // when the replay arrives before there are any tokens to remove.
-            CodeState::Claimed | CodeState::Revoked => Err(invalid_grant()),
+            CodeState::Available(_) | CodeState::Claimed(_) => Err(invalid_grant()),
         }
     }
 
@@ -101,13 +138,21 @@ impl TokenFamilyStore {
         let access_digest = opaque_token_digest(access_token);
         let refresh_digest = opaque_token_digest(refresh_token);
         let mut records = self.lock()?;
+        let now = records.observe_time(self.clock.as_ref())?;
         let Records {
             codes,
             access: access_tokens,
             refresh: refresh_tokens,
+            ..
         } = &mut *records;
         let state = codes.get_mut(&code).ok_or_else(invalid_grant)?;
-        if !matches!(state, CodeState::Claimed) {
+        let CodeState::Claimed(owner) = state else {
+            return Err(invalid_grant());
+        };
+        if !owner.ptr_eq(&Arc::downgrade(&claim.family))
+            || now >= access.expires_at
+            || now >= refresh.expires_at
+        {
             return Err(invalid_grant());
         }
         if access_tokens.contains_key(&access_digest)
@@ -115,25 +160,29 @@ impl TokenFamilyStore {
         {
             return Err(store_error());
         }
+        let retain_until = access.expires_at.max(refresh.expires_at);
         access_tokens.insert(access_digest, access);
         refresh_tokens.insert(
             refresh_digest,
             RefreshGrant {
                 code,
+                family: claim.family.clone(),
                 record: refresh,
             },
         );
         *state = CodeState::Published(PublishedFamily {
             access: HashSet::from([access_digest]),
             refresh: refresh_digest,
+            retain_until,
         });
         Ok(())
     }
 
     pub(super) fn load_refresh(&self, refresh_token: &str) -> OAuthHttpResult<RefreshGrant> {
         let digest = opaque_token_digest(refresh_token);
-        let records = self.lock()?;
-        Ok(records.live_refresh(&digest)?.clone())
+        let mut records = self.lock()?;
+        let now = records.observe_time(self.clock.as_ref())?;
+        Ok(records.live_refresh(&digest, now)?.clone())
     }
 
     pub(super) fn publish_refresh(
@@ -146,12 +195,14 @@ impl TokenFamilyStore {
         let refresh_digest = opaque_token_digest(presented);
         let access_digest = opaque_token_digest(access_token);
         let mut records = self.lock()?;
+        let now = records.observe_time(self.clock.as_ref())?;
         // The earlier refresh lookup only authorizes proof verification. A
         // concurrent replay or expiry can invalidate it before publication.
-        let code = records.live_refresh(&refresh_digest)?.code;
-        if code != grant.code {
+        let current = records.live_refresh(&refresh_digest, now)?;
+        if !Arc::ptr_eq(&current.family, &grant.family) || now >= access.expires_at {
             return Err(invalid_grant());
         }
+        let code = current.code;
         let Records {
             codes,
             access: access_tokens,
@@ -163,6 +214,7 @@ impl TokenFamilyStore {
         let Entry::Vacant(entry) = access_tokens.entry(access_digest) else {
             return Err(store_error());
         };
+        family.retain_until = family.retain_until.max(access.expires_at);
         family.access.insert(access_digest);
         entry.insert(access);
         Ok(())
@@ -174,12 +226,37 @@ impl TokenFamilyStore {
         use_record: impl FnOnce(&AccessTokenRecord) -> OAuthHttpResult<T>,
     ) -> OAuthHttpResult<T> {
         let digest = opaque_token_digest(access_token);
-        let records = self.lock()?;
+        let mut records = self.lock()?;
+        let now = records.observe_time(self.clock.as_ref())?;
         let record = records.access.get(&digest).ok_or_else(invalid_access)?;
-        if ExampleOAuthAuthorizationServer::now_unix_seconds()? >= record.expires_at {
+        if now >= record.expires_at {
             return Err(invalid_access());
         }
         use_record(record)
+    }
+
+    pub(super) fn collect_consumed_codes(&self) -> OAuthHttpResult<()> {
+        let mut records = self.lock()?;
+        let now = records.observe_time(self.clock.as_ref())?;
+        let Records {
+            codes,
+            access,
+            refresh,
+            ..
+        } = &mut *records;
+        codes.retain(|_, state| match state {
+            CodeState::Available(_) => true,
+            // With no live claim, there are no tokens and no publisher. A
+            // revoked claim has already been fenced by the state transition.
+            CodeState::Claimed(owner) => owner.strong_count() != 0,
+            CodeState::Revoked { retain_until } => now < *retain_until,
+            CodeState::Published(family) if now >= family.retain_until => {
+                family.remove_tokens(access, refresh);
+                false
+            }
+            CodeState::Published(_) => true,
+        });
+        Ok(())
     }
 
     fn lock(&self) -> OAuthHttpResult<MutexGuard<'_, Records>> {
@@ -188,12 +265,35 @@ impl TokenFamilyStore {
 }
 
 impl Records {
-    fn live_refresh(&self, digest: &Digest) -> OAuthHttpResult<&RefreshGrant> {
+    fn observe_time(&mut self, clock: &dyn Clock) -> OAuthHttpResult<u64> {
+        let now = u64::try_from(clock.now_unix()).map_err(|_| store_error())?;
+        if now == 0 {
+            return Err(store_error());
+        }
+        // A wall-clock correction cannot make an expired grant usable again.
+        self.last_observed_time = self.last_observed_time.max(now);
+        Ok(self.last_observed_time)
+    }
+
+    fn live_refresh(&self, digest: &Digest, now: u64) -> OAuthHttpResult<&RefreshGrant> {
         let refresh = self.refresh.get(digest).ok_or_else(invalid_grant)?;
-        if ExampleOAuthAuthorizationServer::now_unix_seconds()? >= refresh.record.expires_at {
+        if now >= refresh.record.expires_at {
             return Err(invalid_grant());
         }
         Ok(refresh)
+    }
+}
+
+impl PublishedFamily {
+    fn remove_tokens(
+        &self,
+        access: &mut HashMap<Digest, AccessTokenRecord>,
+        refresh: &mut HashMap<Digest, RefreshGrant>,
+    ) {
+        refresh.remove(&self.refresh);
+        for digest in &self.access {
+            access.remove(digest);
+        }
     }
 }
 

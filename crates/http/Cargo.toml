@@ -131,6 +131,7 @@ reallyme-sd-jwt = { version = "=0.6.2", default-features = false, features = ["n
 reallyme-trust-core = { workspace = true }
 serde_json = { workspace = true }
 time = { workspace = true }
+tokio = { workspace = true, features = ["time"] }
 tower = { workspace = true, features = ["util"] }
 
 [lints]

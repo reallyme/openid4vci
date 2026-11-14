@@ -311,15 +311,27 @@ The model checks that eligible records are eventually collected under weak
 fairness for cleanup. This requires the cleanup worker to run eventually
 when deletion stays eligible. It assumes monotonic time, one atomic store
 boundary, and a non-reusable code identity. It makes no progress assumption
-about an exchange that remains authorized to publish. The current in-memory
-store retains consumed codes for the process lifetime.
+about an exchange that remains authorized to publish.
 [TLA+ weak fairness](https://lamport.azurewebsites.net/tla/book-01-08-21.pdf)
+
+The conformance issuer collects eligible consumed codes every 30 seconds.
+The sweep runs under the token-family store lock and removes the expired
+family's token indexes. The store keeps the latest expiry even if replay
+has already removed the tokens. A live original code claim prevents cleanup
+until publication, abandonment, or revocation. Refresh publication checks
+the current refresh deadline and family identity under the same lock.
+The store uses an injectable clock and keeps its highest observed time so
+wall-clock rollback cannot restore token validity. The injected-clock tests
+cover exact expiry, late refresh, stalled claims, and stale publication
+after a family is replaced.
+[Token-family store](../crates/http/examples/issuer/store_token_families.rs) and
+[retention tests](../crates/http/examples/issuer/token_retention_tests.rs).
 
 ## Further proof obligations
 
 | Priority | Boundary | Property and method |
 | --- | --- | --- |
-| 1 | Authorization code retention | Implement collection under the token-family store lock. Use an injected clock to test the expiry boundary, late refresh, and stalled publication. |
+| 1 | Stalled authorization code exchange | Model a publication deadline or cancellation that permanently fences a stalled exchange and makes its claim eligible for cleanup. |
 | 2 | Wallet issuance context | Use Kani to check binding to trusted issuer metadata, offered configurations, the approved authorization server, and the selected grant. |
 | 2 | ZK issuance | Use Kani to check profile selection and issuance intent binding. Check lineage digest and leaf derivation against an independent specification. |
 | Deployment | Durable deferred transaction claims | Run the acceptance checks against the chosen storage and the deployed grant validator. |

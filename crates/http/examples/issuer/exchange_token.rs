@@ -91,13 +91,7 @@ impl ExampleOAuthAuthorizationServer {
                 subject: &client.subject,
                 instance: &client.instance_key_thumbprint,
             },
-            || {
-                let claim = self.tokens.take_code(code)?;
-                if Self::now_unix_seconds()? >= claim.record.expires_at {
-                    return Err(OAuthHttpError::new(OAuthHttpErrorReason::InvalidGrant));
-                }
-                Ok(claim)
-            },
+            || self.tokens.take_code(code),
             |claim| code_binding(&claim.record),
             derive_s256_challenge,
             |claim| issue(&claim),
@@ -120,13 +114,15 @@ impl ExampleOAuthAuthorizationServer {
         }
         let mut access_token = Zeroizing::new(Self::random_token(ACCESS_TOKEN_PREFIX)?);
         let mut refresh_token = Zeroizing::new(Self::random_token(REFRESH_TOKEN_PREFIX)?);
+        let now = self.tokens.now()?;
         let access = access_record(
             proof_jkt,
             &record.client_subject,
             &record.credential_authorizations,
-        )?;
+            expires_after(now, ACCESS_TOKEN_EXPIRES_IN_SECONDS)?,
+        );
         let refresh = RefreshTokenRecord {
-            expires_at: expires_after(REFRESH_TOKEN_EXPIRES_IN_SECONDS)?,
+            expires_at: expires_after(now, REFRESH_TOKEN_EXPIRES_IN_SECONDS)?,
             client_id: record.client_id.clone(),
             client_subject: record.client_subject.clone(),
             client_instance_key_thumbprint: record.client_instance_key_thumbprint.clone(),
@@ -168,7 +164,8 @@ impl ExampleOAuthAuthorizationServer {
             proof_jkt,
             &record.client_subject,
             &record.credential_authorizations,
-        )?;
+            expires_after(self.tokens.now()?, ACCESS_TOKEN_EXPIRES_IN_SECONDS)?,
+        );
         self.tokens
             .publish_refresh(presented, &grant, &access_token, access)?;
         Ok(self.token_response(
@@ -274,17 +271,17 @@ fn access_record(
     mut proof_jkt: Zeroizing<String>,
     client_subject: &str,
     credential_authorizations: &[CredentialAuthorization],
-) -> OAuthHttpResult<AccessTokenRecord> {
-    Ok(AccessTokenRecord {
-        expires_at: expires_after(ACCESS_TOKEN_EXPIRES_IN_SECONDS)?,
+    expires_at: u64,
+) -> AccessTokenRecord {
+    AccessTokenRecord {
+        expires_at,
         dpop_jkt: std::mem::take(&mut *proof_jkt),
         client_subject: client_subject.to_owned(),
         credential_authorizations: credential_authorizations.to_vec(),
-    })
+    }
 }
 
-fn expires_after(lifetime: u64) -> OAuthHttpResult<u64> {
-    ExampleOAuthAuthorizationServer::now_unix_seconds()?
-        .checked_add(lifetime)
+fn expires_after(now: u64, lifetime: u64) -> OAuthHttpResult<u64> {
+    now.checked_add(lifetime)
         .ok_or(OAuthHttpError::new(OAuthHttpErrorReason::InvalidRequest))
 }

@@ -10,9 +10,11 @@ use std::io::ErrorKind;
 use std::net::SocketAddr;
 use std::net::TcpListener;
 use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use axum::routing::get;
+use axum::Router;
+use axum_server::tls_rustls::RustlsConfig;
 use openid4vci_http::{
     default_max_body_bytes, issuer_router_at_path, AxumIssuerParts, AxumIssuerSecurityPolicy,
     AxumIssuerState, DpopHttpConfig, IssuerHttpSecurityConfig, SystemClock,
@@ -23,6 +25,7 @@ use openid4vci_issuer::{
     JoseJwtProofVerifier,
 };
 use thiserror::Error;
+use tokio::time::{interval, MissedTickBehavior};
 
 use super::configure::{
     authorization_server_metadata, example_request_encryption_keypair, key_attestation_policy,
@@ -34,6 +37,7 @@ use super::store_authorization_state::ExampleOAuthAuthorizationServer;
 use super::verify::ExampleKeyAttestationTrustVerifier;
 
 const EXAMPLE_NONCE_TTL_SECONDS: u64 = 300;
+const CODE_CLEANUP_INTERVAL: Duration = Duration::from_secs(30);
 pub(super) const PAR_EXPIRES_IN_SECONDS: u64 = 90;
 pub(super) const AUTHORIZATION_CODE_EXPIRES_IN_SECONDS: u64 = 60;
 pub(super) const ACCESS_TOKEN_EXPIRES_IN_SECONDS: u64 = 300;
@@ -93,6 +97,8 @@ pub(crate) enum ExampleIssuerError {
     InvalidTlsListener,
     #[error("serve_failed")]
     ServeFailed,
+    #[error("token_cleanup_failed")]
+    TokenCleanupFailed,
 }
 
 pub(crate) async fn run() -> Result<(), ExampleIssuerError> {
@@ -166,7 +172,7 @@ pub(crate) async fn run() -> Result<(), ExampleIssuerError> {
         metadata,
         authorization_server_metadata: Some(authorization_server_metadata),
         oauth_authorization_server: Some(oauth_authorization_server.clone()),
-        access_token_validator: oauth_authorization_server,
+        access_token_validator: oauth_authorization_server.clone(),
         metadata_signer: Some(Arc::new(super::sign_metadata::ExampleIssuerMetadataSigner)),
         credential_configs,
         nonce_manager: Arc::new(
@@ -207,7 +213,19 @@ pub(crate) async fn run() -> Result<(), ExampleIssuerError> {
     let tls_required = url::Url::parse(&issuer_base_url)
         .map(|url| url.scheme() == "https")
         .map_err(|_| ExampleIssuerError::InvalidMetadata)?;
-    match tls_config_from_env(tls_required).await? {
+    let tls_config = tls_config_from_env(tls_required).await?;
+    tokio::select! {
+        result = serve_issuer(router, bind_address, tls_config) => result,
+        result = collect_consumed_codes(&oauth_authorization_server) => result,
+    }
+}
+
+async fn serve_issuer(
+    router: Router,
+    bind_address: SocketAddr,
+    tls_config: Option<RustlsConfig>,
+) -> Result<(), ExampleIssuerError> {
+    match tls_config {
         Some(tls_config) => {
             let listener = tls_listener(bind_address)?;
             axum_server::from_tcp_rustls(listener, tls_config)
@@ -222,6 +240,22 @@ pub(crate) async fn run() -> Result<(), ExampleIssuerError> {
                 .map_err(bind_error)?;
             axum::serve(listener, router).await.map_err(serve_error)
         }
+    }
+}
+
+async fn collect_consumed_codes(
+    server: &ExampleOAuthAuthorizationServer,
+) -> Result<(), ExampleIssuerError> {
+    let mut ticks = interval(CODE_CLEANUP_INTERVAL);
+    // The sweep only needs to observe current time. Replaying missed ticks
+    // would acquire the store lock repeatedly without expiring new records.
+    ticks.set_missed_tick_behavior(MissedTickBehavior::Skip);
+    loop {
+        ticks.tick().await;
+        server
+            .tokens
+            .collect_consumed_codes()
+            .map_err(|_| ExampleIssuerError::TokenCleanupFailed)?;
     }
 }
 

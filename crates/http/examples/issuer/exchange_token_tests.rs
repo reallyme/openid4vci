@@ -331,7 +331,7 @@ fn replay_while_verifying_dpop(
     })
 }
 
-fn publish_pair(
+pub(super) fn publish_pair(
     server: &ExampleOAuthAuthorizationServer,
     code: &str,
 ) -> OAuthHttpResult<TokenResponse> {
@@ -351,7 +351,7 @@ fn exchange_code(
     })
 }
 
-fn refresh_exchange(
+pub(super) fn refresh_exchange(
     server: &ExampleOAuthAuthorizationServer,
     refresh: &str,
     verify_dpop: impl FnOnce() -> OAuthHttpResult<String>,
@@ -361,18 +361,18 @@ fn refresh_exchange(
     server.dispatch_refresh_exchange(&parameters, &client(), verify_dpop)
 }
 
-fn refresh_token(response: &TokenResponse) -> OAuthHttpResult<&str> {
+pub(super) fn refresh_token(response: &TokenResponse) -> OAuthHttpResult<&str> {
     response
         .refresh_token
         .as_deref()
         .ok_or_else(|| thread_error(()))
 }
 
-fn valid_dpop() -> OAuthHttpResult<String> {
+pub(super) fn valid_dpop() -> OAuthHttpResult<String> {
     Ok(DPOP_KEY.to_owned())
 }
 
-fn assert_invalid_grant<T>(result: OAuthHttpResult<T>) {
+pub(super) fn assert_invalid_grant<T>(result: OAuthHttpResult<T>) {
     assert_eq!(
         result.err().map(|error| error.reason),
         Some(OAuthHttpErrorReason::InvalidGrant)
@@ -425,7 +425,7 @@ fn client() -> AuthenticatedClient {
     }
 }
 
-fn code_record() -> CodeRecord {
+pub(super) fn code_record() -> CodeRecord {
     CodeRecord {
         client_id: "wallet-1".to_owned(),
         client_subject: "wallet-subject".to_owned(),
