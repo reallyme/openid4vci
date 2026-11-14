@@ -199,8 +199,7 @@ fn invalid_response_encryption_is_rejected_before_nonce_or_issuance() -> IssuerR
     request.credential_response_encryption = Some(encryption_with_zip());
     let config = encryption_credential_config();
     let issuer = CountingIssuer::default();
-    let nonce_manager = TestNonceManager::seeded(TEST_NONCE, 1_700_000_100);
-
+    let nonce_manager = CountingNonceManager::default();
     let result = handle_credential_request_body(
         &authorization(),
         &credential_input(&request, true)?,
@@ -216,7 +215,7 @@ fn invalid_response_encryption_is_rejected_before_nonce_or_issuance() -> IssuerR
         Some(IssuerStatus::InvalidEncryptionParameters)
     );
     assert_eq!(issuer.issue_count(), 0);
-
+    assert_eq!(nonce_manager.consume_count.load(Ordering::SeqCst), 0);
     let mut retry = request;
     retry
         .credential_response_encryption
@@ -234,6 +233,7 @@ fn invalid_response_encryption_is_rejected_before_nonce_or_issuance() -> IssuerR
         1_700_000_000,
     )?;
     assert_eq!(issuer.issue_count(), 1);
+    assert_eq!(nonce_manager.consume_count.load(Ordering::SeqCst), 1);
     Ok(())
 }
 

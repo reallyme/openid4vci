@@ -146,6 +146,22 @@ of replica-shared stores are outside the model's state space.
 
 ## Deferred issuance state
 
+The [response encryption harnesses](../crates/issuer/src/tests/response_encryption_proofs.rs)
+check the shared Rust dispatch used by the Credential and Deferred Credential
+Endpoints. Transport policy and response encryption validation run before the
+issuance callback can consume a nonce or the deferred callback can resolve a
+transaction. The harnesses vary transport, policy, and parameter validation
+outcomes and check that response encoding receives the same parameters that
+passed validation for that request.
+
+The deferred harness uses two symbolic poll keys and independent validation
+and resolution outcomes, including pending and ready responses. It models
+cryptographic validation and response encryption as provider callbacks.
+The [JWE regression](../crates/issuer/tests/jose_jwe_tests/deferred_poll.rs)
+uses the real JOSE providers. It checks that each response decrypts with its
+poll's key, that the other key cannot decrypt it, and that an unadvertised
+algorithm or an off-curve key leaves the deferred resolver uncalled.
+
 The [TLA+ deferred issuance model](../conformance/formal/DeferredIssuance.tla)
 checks three polls of one transaction across two grants, two possible response
 keys, and three clock values. Pending polls leave the transaction available. A
@@ -171,7 +187,7 @@ bash scripts/check-formal-models.sh /path/to/tla2tools-1.7.4.jar
 
 | Priority | Boundary | Property and method |
 | --- | --- | --- |
-| 1 | Encrypted requests and deferred responses | Verify response-key propagation through the Rust endpoint and parameter validation before nonce consumption or deferred resolution. Validate durable store implementations against the deferred issuance model. |
+| 1 | Durable deferred transaction claims | Validate the production resolver and store against the deferred issuance model. Exercise grant ownership, expiry, and atomic claims across concurrent polls and replica restarts. |
 | 2 | Authorization codes and pushed authorization requests | Use TLA+ to check single-use redemption across concurrent requests. Use Kani to check that dispatch requires the applicable PKCE and client bindings. |
 | 2 | Wallet issuance context | Use Kani to check binding to trusted issuer metadata, offered configurations, the approved authorization server, and the selected grant. |
 | 2 | ZK issuance | Use Kani to check profile selection and issuance intent binding. Check lineage digest and leaf derivation against an independent specification. |

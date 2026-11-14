@@ -24,6 +24,9 @@ use serde_json::{json, Value};
 
 use openid4vci_issuer::{IssuerError, IssuerResult, IssuerStatus};
 
+#[path = "jose_jwe_tests/deferred_poll.rs"]
+mod deferred_poll;
+
 #[test]
 fn jose_jwe_response_encryptor_roundtrips_p256_ecdh_es() -> IssuerResult<()> {
     let recipient_secret = private_scalar(5);

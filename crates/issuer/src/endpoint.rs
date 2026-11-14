@@ -5,15 +5,15 @@
 //! Pure endpoint functions for issuer flows.
 
 use openid4vci_types::{
-    CredentialRequest, CredentialResponse, CredentialSelector, DeferredCredentialRequest,
-    NonceResponse, NotificationRequest,
+    CredentialRequest, CredentialResponse, CredentialResponseEncryption, CredentialSelector,
+    DeferredCredentialRequest, NonceResponse, NotificationRequest,
 };
 
 use crate::authorization::IssuanceAuthorization;
 use crate::credential_policy::CredentialEndpointConfig;
 use crate::encode::validate_response_credential_count_with_verified_proofs;
 use crate::encrypt::{
-    require_encrypted_request_for_response_encryption, select_response_encryption_parameters,
+    require_encrypted_request_for_response_encryption, validate_response_encryption_parameters,
     CredentialRequestInput, CredentialResponseBody, CredentialResponseEncryptor,
     DeferredCredentialRequestInput,
 };
@@ -241,25 +241,71 @@ pub(crate) fn dispatch_credential_issuance<Request, Output>(
     Ok((validated, output))
 }
 
-fn select_and_validate_encryption<'a>(
-    request: &'a CredentialRequest,
+fn respond_to_request(
+    response_encryption: Option<&CredentialResponseEncryption>,
     config: &CredentialEndpointConfig,
+    was_decrypted: bool,
     encryptor: &dyn CredentialResponseEncryptor,
-) -> IssuerResult<Option<std::borrow::Cow<'a, openid4vci_types::CredentialResponseEncryption>>> {
-    let selected = request
-        .credential_response_encryption
-        .as_ref()
-        .map(|encryption| {
-            select_response_encryption_parameters(
+    respond: impl FnOnce() -> IssuerResult<CredentialResponse>,
+) -> IssuerResult<CredentialResponseBody> {
+    dispatch_response_encryption(
+        response_encryption,
+        ResponseEncryptionPolicy {
+            request_encryption_required: config.request_encryption_required,
+            request_was_decrypted: was_decrypted,
+            response_encryption_required: config.response_encryption_required,
+        },
+        |encryption| {
+            validate_response_encryption_parameters(
                 encryption,
                 config.response_encryption_metadata.as_ref(),
-            )
-        })
-        .transpose()?;
-    if let Some(encryption) = selected.as_deref() {
-        encryptor.validate_parameters(encryption)?;
+            )?;
+            encryptor.validate_parameters(encryption)
+        },
+        respond,
+        |response, encryption| match encryption {
+            Some(encryption) => {
+                let deferred = response.transaction_id.is_some();
+                let encrypted = encryptor.encrypt_response(&response, encryption)?;
+                Ok(CredentialResponseBody::Jwt {
+                    encrypted,
+                    deferred,
+                })
+            }
+            None => Ok(CredentialResponseBody::Json(response)),
+        },
+    )
+}
+
+pub(crate) struct ResponseEncryptionPolicy {
+    pub(crate) request_encryption_required: bool,
+    pub(crate) request_was_decrypted: bool,
+    pub(crate) response_encryption_required: bool,
+}
+
+/// Validates the current request's parameters before issuance or resolution.
+/// The response uses the same borrow across the state-changing operation.
+pub(crate) fn dispatch_response_encryption<Parameters, Response, Output>(
+    current_encryption: Option<&Parameters>,
+    policy: ResponseEncryptionPolicy,
+    validate: impl FnOnce(&Parameters) -> IssuerResult<()>,
+    respond: impl FnOnce() -> IssuerResult<Response>,
+    encode: impl FnOnce(Response, Option<&Parameters>) -> IssuerResult<Output>,
+) -> IssuerResult<Output> {
+    enforce_request_transport(
+        current_encryption.is_some(),
+        policy.request_encryption_required,
+        policy.request_was_decrypted,
+    )?;
+    match current_encryption {
+        Some(encryption) => validate(encryption)?,
+        None if policy.response_encryption_required => {
+            return Err(IssuerError::new(IssuerStatus::EncryptionRequired));
+        }
+        None => {}
     }
-    Ok(selected)
+    let response = respond()?;
+    encode(response, current_encryption)
 }
 
 /// Implements the Credential Endpoint and returns the transport response body.
@@ -278,33 +324,23 @@ pub fn handle_credential_request_body(
     now_unix: u64,
 ) -> IssuerResult<CredentialResponseBody> {
     let request = input.request();
-    enforce_request_transport(
-        request.credential_response_encryption.is_some(),
-        config.request_encryption_required,
-        input.was_decrypted(),
-    )?;
-    let selected_encryption = select_and_validate_encryption(request, config, encryptor)?;
-    let response = issue_credential_request(
-        authorization,
-        request,
+    respond_to_request(
+        request.credential_response_encryption.as_ref(),
         config,
-        proof_verifier,
-        issuer,
-        nonce_manager,
-        now_unix,
-    )?;
-    match selected_encryption {
-        Some(encryption) => {
-            let deferred = response.transaction_id.is_some();
-            encryptor
-                .encrypt_response(&response, encryption.as_ref())
-                .map(|encrypted| CredentialResponseBody::Jwt {
-                    encrypted,
-                    deferred,
-                })
-        }
-        None => Ok(CredentialResponseBody::Json(response)),
-    }
+        input.was_decrypted(),
+        encryptor,
+        || {
+            issue_credential_request(
+                authorization,
+                request,
+                config,
+                proof_verifier,
+                issuer,
+                nonce_manager,
+                now_unix,
+            )
+        },
+    )
 }
 
 /// Validates a Credential Request and verifies proofs without issuing.
@@ -368,40 +404,13 @@ pub fn handle_deferred_credential_request_body(
     encryptor: &dyn CredentialResponseEncryptor,
 ) -> IssuerResult<CredentialResponseBody> {
     let request = input.request();
-    enforce_request_transport(
-        request.credential_response_encryption.is_some(),
-        config.request_encryption_required,
+    respond_to_request(
+        request.credential_response_encryption.as_ref(),
+        config,
         input.was_decrypted(),
-    )?;
-    if config.response_encryption_required && request.credential_response_encryption.is_none() {
-        return Err(IssuerError::new(IssuerStatus::EncryptionRequired));
-    }
-    let selected_encryption = request
-        .credential_response_encryption
-        .as_ref()
-        .map(|encryption| {
-            select_response_encryption_parameters(
-                encryption,
-                config.response_encryption_metadata.as_ref(),
-            )
-        })
-        .transpose()?;
-    if let Some(encryption) = selected_encryption.as_deref() {
-        encryptor.validate_parameters(encryption)?;
-    }
-    let response = resolve_deferred_credential_request(authorization, request, issuer)?;
-    match selected_encryption {
-        Some(encryption) => {
-            let deferred = response.transaction_id.is_some();
-            encryptor
-                .encrypt_response(&response, encryption.as_ref())
-                .map(|encrypted| CredentialResponseBody::Jwt {
-                    encrypted,
-                    deferred,
-                })
-        }
-        None => Ok(CredentialResponseBody::Json(response)),
-    }
+        encryptor,
+        || resolve_deferred_credential_request(authorization, request, issuer),
+    )
 }
 
 pub(crate) fn enforce_request_transport(

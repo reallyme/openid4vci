@@ -32,6 +32,9 @@ mod credential_dispatch_tests;
 #[cfg(kani)]
 #[path = "tests/credential_policy_proofs.rs"]
 mod credential_policy_proofs;
+#[cfg(kani)]
+#[path = "tests/response_encryption_proofs.rs"]
+mod response_encryption_proofs;
 
 pub use authorization::IssuanceAuthorization;
 pub use credential_policy::{CredentialEndpointConfig, ProofTypeEndpointPolicy};
