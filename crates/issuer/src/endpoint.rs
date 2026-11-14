@@ -33,7 +33,7 @@ pub struct CredentialRequestPreflight {
     pub binding_key_count: u32,
     /// Number of proof entries accepted by proof verification.
     pub verified_proof_count: u32,
-    /// Whether the verified proof set includes a key attestation proof.
+    /// Whether verified attestation covers every credential-binding key.
     pub includes_key_attestation: bool,
     /// Whether the wallet requested encrypted credential responses.
     pub response_encryption_requested: bool,
@@ -44,7 +44,9 @@ pub trait CredentialIssuer {
     /// Issues or defers the requested credential.
     ///
     /// For multiple verified binding keys, the provider must issue one
-    /// credential per key in [`VerifiedProofSet::ordered_public_jwks`] order.
+    /// credential per key in verified order. Use
+    /// [`VerifiedProofSet::issue_in_public_jwk_order`] for JWK binding or
+    /// [`VerifiedProofSet::issue_in_confirmation_key_order`] for normalized keys.
     /// This is the same provider boundary used by composed product hosts; HTTP
     /// and conformance adapters must not reimplement credential issuance.
     fn issue(

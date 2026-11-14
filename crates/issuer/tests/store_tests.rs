@@ -241,7 +241,16 @@ fn deferred_record_retains_verified_multi_key_count() -> IssuerResult<()> {
         &PassThroughCredentialEncoder::new(CredentialFormat::SdJwtVc),
         None,
     )?;
-    assert_eq!(response.credentials.as_ref().map(Vec::len), Some(2));
+    let credentials = response.credentials.as_deref().unwrap_or_default();
+    assert_eq!(credentials.len(), 2);
+    assert_eq!(
+        credentials[0].credential,
+        openid4vci_types::CredentialPayload::Compact("credential-1.jwt".to_owned())
+    );
+    assert_eq!(
+        credentials[1].credential,
+        openid4vci_types::CredentialPayload::Compact("credential-2.jwt".to_owned())
+    );
     Ok(())
 }
 

@@ -107,9 +107,10 @@ impl CredentialEndpointConfig {
                     },
                 );
             }
-            key_attestation_required = proof_type_policies
-                .values()
-                .all(|policy| policy.key_attestation_policy.is_some());
+            key_attestation_required = !proof_type_policies.is_empty()
+                && proof_type_policies
+                    .values()
+                    .all(|policy| policy.key_attestation_policy.is_some());
         }
         let key_attestation_policy = if proof_type_policies.len() == 1 {
             proof_type_policies

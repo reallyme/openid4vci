@@ -145,21 +145,13 @@ impl CredentialIssuer for ExampleCredentialIssuer {
         }
         let credentials = match selected_authorization {
             CredentialAuthorization::SdJwtPid => {
-                let binding_keys = verified_proofs.ordered_public_jwks()?;
-                let mut credentials = Vec::with_capacity(binding_keys.len());
-                for proof_jwk in binding_keys {
-                    let credential = build_sd_jwt_credential(&self.credential_issuer, proof_jwk)?;
-                    credentials.push(CredentialEnvelope::compact(credential));
-                }
-                credentials
+                verified_proofs.issue_in_public_jwk_order(|key| {
+                    build_sd_jwt_credential(&self.credential_issuer, key)
+                        .map(CredentialEnvelope::compact)
+                })?
             }
             CredentialAuthorization::MdocPid => {
-                let binding_keys = verified_proofs.ordered_confirmation_keys()?;
-                let mut credentials = Vec::with_capacity(binding_keys.len());
-                for binding_key in binding_keys {
-                    credentials.push(issue_pid_mdoc(binding_key)?);
-                }
-                credentials
+                verified_proofs.issue_in_confirmation_key_order(issue_pid_mdoc)?
             }
         };
         Ok(IssuanceOutcome::Immediate(

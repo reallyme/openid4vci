@@ -65,19 +65,15 @@ fn submitted_proof_kind(proofs: &Proofs) -> ProofKind {
     }
 }
 
-fn requires_key_attestation(
-    request: &CredentialRequest,
-    config: &CredentialEndpointConfig,
-) -> bool {
-    request.proofs.as_ref().is_some_and(|proofs| {
-        let kind = submitted_proof_kind(proofs);
-        config
-            .proof_type_policies
-            .get(&kind)
-            .is_some_and(|policy| policy.key_attestation_policy.is_some())
-            || (config.proof_type_policies.is_empty()
-                && (config.key_attestation_required || config.key_attestation_policy.is_some()))
-    })
+fn proof_required(config: &CredentialEndpointConfig) -> bool {
+    config.proof_required
+        || config.key_attestation_required
+        || config.key_attestation_policy.is_some()
+        || (!config.proof_type_policies.is_empty()
+            && config
+                .proof_type_policies
+                .values()
+                .all(|policy| policy.key_attestation_policy.is_some()))
 }
 
 pub(crate) fn validate_and_verify_credential_request(
@@ -114,6 +110,8 @@ pub(crate) fn validate_and_verify_credential_request(
                 .map_err(|_| IssuerError::new(IssuerStatus::InvalidProof))?;
             let proof_kind = submitted_proof_kind(proofs);
             let proof_policy = config.proof_policy(proof_kind)?;
+            let attestation_required =
+                config.key_attestation_required || proof_policy.key_attestation_policy.is_some();
             let context = ProofVerificationContext {
                 credential_issuer: config.credential_issuer.clone(),
                 selector: selector.clone(),
@@ -121,7 +119,7 @@ pub(crate) fn validate_and_verify_credential_request(
                 accepted_proof_algorithms: proof_policy.accepted_algorithms,
                 nonce_required: config.nonce_required,
                 current_time,
-                key_attestation_policy: proof_policy.key_attestation_policy.clone(),
+                key_attestation_policy: proof_policy.key_attestation_policy,
                 credential_request_profile: config.credential_request_profile,
             };
             let verified = proof_verifier.verify(proofs, &context)?;
@@ -136,17 +134,20 @@ pub(crate) fn validate_and_verify_credential_request(
                 return Err(IssuerError::new(IssuerStatus::InvalidProof));
             }
             enforce_verified_binding_count(&verified, config)?;
+            enforce_key_attestation(attestation_required, verified.includes_key_attestation())?;
             Some(verified)
         }
-        None if config.proof_required => return Err(IssuerError::new(IssuerStatus::ProofRequired)),
+        None if proof_required(config) => {
+            return Err(IssuerError::new(IssuerStatus::ProofRequired));
+        }
         None => None,
     };
-    if requires_key_attestation(request, config)
-        && !verified
-            .as_ref()
-            .is_some_and(VerifiedProofSet::includes_key_attestation)
-    {
+    Ok((selector, verified))
+}
+
+pub(crate) fn enforce_key_attestation(required: bool, keys_covered: bool) -> IssuerResult<()> {
+    if required && !keys_covered {
         return Err(IssuerError::new(IssuerStatus::InvalidProof));
     }
-    Ok((selector, verified))
+    Ok(())
 }

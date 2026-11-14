@@ -131,7 +131,16 @@ fn issuance_emits_one_credential_per_verified_binding_key() -> IssuerResult<()> 
         None,
     )?;
 
-    assert_eq!(response.credentials.as_ref().map(Vec::len), Some(2));
+    let payloads = response.credentials.as_deref().unwrap_or_default();
+    assert_eq!(payloads.len(), 2);
+    assert_eq!(
+        payloads[0].credential,
+        CredentialPayload::Compact("sd-jwt-vc-1".to_owned())
+    );
+    assert_eq!(
+        payloads[1].credential,
+        CredentialPayload::Compact("sd-jwt-vc-2".to_owned())
+    );
     Ok(())
 }
 

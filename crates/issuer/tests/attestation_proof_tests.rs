@@ -100,8 +100,12 @@ fn direct_attestation_exposes_every_attested_key_for_credential_binding(
         .proofs()
         .iter()
         .all(|proof| proof.public_jwk().is_some()));
+    assert!(verified.includes_key_attestation());
     Ok(())
 }
+
+#[path = "attestation_proof_tests/binding.rs"]
+mod binding;
 
 #[test]
 fn direct_attestation_enforces_security_property_policy() -> Result<(), AttestationProofTestError> {

@@ -7,14 +7,14 @@
 use std::sync::Arc;
 
 use openid4vci_attestation::{
-    verify_key_attestation, AttestationStatus, BindingKeyAlgorithm, KeyAttestationJwt,
-    KeyAttestationTrustVerifier, KeyAttestationValidationContext,
+    verify_key_attestation, AttestationStatus, KeyAttestationJwt, KeyAttestationTrustVerifier,
+    KeyAttestationValidationContext,
 };
 use openid4vci_types::Proofs;
 
 use crate::error::{IssuerError, IssuerResult, IssuerStatus};
 use crate::proof::{
-    ConfirmationJwk, ProofAlgorithm, ProofKind, ProofVerificationContext, ProofVerifier,
+    proof_algorithm, ConfirmationJwk, ProofKind, ProofVerificationContext, ProofVerifier,
     VerifiedProof, VerifiedProofSet,
 };
 
@@ -88,11 +88,7 @@ impl ProofVerifier for KeyAttestationProofVerifier {
         policy.validate(&verified)?;
         let mut binding_proofs = Vec::with_capacity(verified.attested_keys().len());
         for key in verified.attested_keys() {
-            let algorithm = match key.algorithm() {
-                BindingKeyAlgorithm::P256 => ProofAlgorithm::Es256,
-                BindingKeyAlgorithm::Secp256K1 => ProofAlgorithm::Es256k,
-                BindingKeyAlgorithm::Ed25519 => ProofAlgorithm::EdDsa,
-            };
+            let algorithm = proof_algorithm(key.algorithm());
             if context.accepted_proof_algorithms.is_empty()
                 || !context.accepted_proof_algorithms.contains(&algorithm)
             {

@@ -12,6 +12,7 @@ use zeroize::Zeroize;
 use crate::error::{IssuerError, IssuerResult, IssuerStatus};
 
 use super::attestation_policy::KeyAttestationPolicy;
+use super::bind_attested_keys::{attestations_cover_proofs, AttestationLayout};
 
 /// Proof families accepted at the credential endpoint.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -206,7 +207,7 @@ impl Drop for VerifiedProof {
 pub struct VerifiedProofSet {
     /// Number of credential-binding keys accepted.
     binding_key_count: u32,
-    /// Whether a key attestation proof was accepted.
+    /// Whether verified attestation covers every credential-binding key.
     includes_key_attestation: bool,
     /// Trusted key-attestation evidence retained for issuance policy.
     key_attestations: Vec<VerifiedKeyAttestation>,
@@ -216,6 +217,8 @@ pub struct VerifiedProofSet {
 
 impl VerifiedProofSet {
     /// Builds a self-consistent aggregate receipt from individual provider receipts.
+    /// JWT attestations are paired in proof order when the evidence covers the
+    /// entire batch. A direct attestation covers its keys in attested order.
     pub fn new(
         proofs: Vec<VerifiedProof>,
         key_attestations: Vec<VerifiedKeyAttestation>,
@@ -230,8 +233,12 @@ impl VerifiedProofSet {
         let binding_key_count = u32::try_from(proofs.len())
             .map_err(|_| IssuerError::new(IssuerStatus::InvalidProof))?;
         let includes_key_attestation = match first_kind {
-            ProofKind::Attestation => key_attestations.len() == 1,
-            ProofKind::Jwt => key_attestations.len() == proofs.len(),
+            ProofKind::Attestation => {
+                attestations_cover_proofs(&proofs, &key_attestations, AttestationLayout::Shared)
+            }
+            ProofKind::Jwt => {
+                attestations_cover_proofs(&proofs, &key_attestations, AttestationLayout::PerProof)
+            }
             ProofKind::DiVp => false,
         };
         Ok(Self {
@@ -249,25 +256,18 @@ impl VerifiedProofSet {
         proofs: Vec<VerifiedProof>,
         key_attestation: VerifiedKeyAttestation,
     ) -> IssuerResult<Self> {
-        if proofs.is_empty()
-            || proofs.iter().any(|proof| proof.kind != ProofKind::Jwt)
-            || usize::try_from(key_attestation.attested_key_count())
-                .map_err(|_| IssuerError::new(IssuerStatus::InvalidProof))?
-                != proofs.len()
+        let key_attestations = vec![key_attestation];
+        if proofs.iter().any(|proof| proof.kind != ProofKind::Jwt)
+            || !attestations_cover_proofs(&proofs, &key_attestations, AttestationLayout::Shared)
         {
             return Err(IssuerError::new(IssuerStatus::InvalidProof));
-        }
-        for (proof, attested_key) in proofs.iter().zip(key_attestation.attested_keys()) {
-            if proof.public_jwk.as_ref() != Some(attested_key.public_jwk()) {
-                return Err(IssuerError::new(IssuerStatus::InvalidProof));
-            }
         }
         let binding_key_count = u32::try_from(proofs.len())
             .map_err(|_| IssuerError::new(IssuerStatus::InvalidProof))?;
         Ok(Self {
             binding_key_count,
             includes_key_attestation: true,
-            key_attestations: vec![key_attestation],
+            key_attestations,
             proofs,
         })
     }
@@ -299,45 +299,76 @@ impl VerifiedProofSet {
     /// Returns credential-binding keys in the verified proof order.
     ///
     /// Issuers must preserve this order when producing a multi-credential
-    /// response so credential `n` is bound to proof `n`. The method also keeps
-    /// provider implementations from silently accepting a verifier that
-    /// reports a cardinality inconsistent with its sanitized proof records.
+    /// response so credential `n` is bound to proof `n`. Prefer
+    /// [`Self::issue_in_public_jwk_order`] when issuing one credential per key.
     pub fn ordered_public_jwks(&self) -> IssuerResult<Vec<&Value>> {
-        let binding_key_count = usize::try_from(self.binding_key_count)
-            .map_err(|_| IssuerError::new(IssuerStatus::InvalidProof))?;
-        if binding_key_count == 0 || self.proofs.len() != binding_key_count {
-            return Err(IssuerError::new(IssuerStatus::InvalidProof));
-        }
-        let mut keys = Vec::with_capacity(binding_key_count);
-        for proof in &self.proofs {
-            keys.push(
-                proof
-                    .public_jwk
-                    .as_ref()
-                    .ok_or(IssuerError::new(IssuerStatus::InvalidProof))?,
-            );
-        }
-        Ok(keys)
+        self.ordered_keys(VerifiedProof::public_jwk)
     }
 
     /// Returns normalized credential-binding keys in verified proof order.
+    /// Prefer [`Self::issue_in_confirmation_key_order`] when issuing one
+    /// credential per key.
     pub fn ordered_confirmation_keys(&self) -> IssuerResult<Vec<&ConfirmationJwk>> {
+        self.ordered_keys(VerifiedProof::confirmation_key)
+    }
+
+    /// Issues one output per verified public JWK in binding order.
+    /// The callback receives the key for the credential it must bind. A
+    /// callback error stops the batch and is returned to the caller.
+    pub fn issue_in_public_jwk_order<Output>(
+        &self,
+        issue: impl FnMut(&Value) -> IssuerResult<Output>,
+    ) -> IssuerResult<Vec<Output>> {
+        let keys = self.ordered_public_jwks()?;
+        issue_for_keys(&keys, issue)
+    }
+
+    /// Issues one output per normalized confirmation key in binding order.
+    /// The callback must bind each credential to the supplied key.
+    pub fn issue_in_confirmation_key_order<Output>(
+        &self,
+        issue: impl FnMut(&ConfirmationJwk) -> IssuerResult<Output>,
+    ) -> IssuerResult<Vec<Output>> {
+        let keys = self.ordered_confirmation_keys()?;
+        issue_for_keys(&keys, issue)
+    }
+
+    fn ordered_keys<Key>(
+        &self,
+        key: impl Fn(&VerifiedProof) -> Option<&Key>,
+    ) -> IssuerResult<Vec<&Key>> {
         let binding_key_count = usize::try_from(self.binding_key_count)
             .map_err(|_| IssuerError::new(IssuerStatus::InvalidProof))?;
-        if binding_key_count == 0 || self.proofs.len() != binding_key_count {
-            return Err(IssuerError::new(IssuerStatus::InvalidProof));
-        }
-        let mut keys = Vec::with_capacity(binding_key_count);
-        for proof in &self.proofs {
-            keys.push(
-                proof
-                    .confirmation_key
-                    .as_ref()
-                    .ok_or(IssuerError::new(IssuerStatus::InvalidProof))?,
-            );
-        }
-        Ok(keys)
+        map_binding_keys_in_order(&self.proofs, binding_key_count, |proof| {
+            key(proof).ok_or(IssuerError::new(IssuerStatus::InvalidProof))
+        })
     }
+}
+
+pub(super) fn issue_for_keys<Key, Output>(
+    keys: &[&Key],
+    mut issue: impl FnMut(&Key) -> IssuerResult<Output>,
+) -> IssuerResult<Vec<Output>> {
+    // Collect and check every key before invoking a signer. The mapper then
+    // keeps the credential output in the same slot as its verified key.
+    map_binding_keys_in_order(keys, keys.len(), |key| issue(key))
+}
+
+/// Maps each verified slot exactly once, in order, and fails the entire batch
+/// if cardinality or any individual binding fails.
+pub(crate) fn map_binding_keys_in_order<'a, Input, Output>(
+    input: &'a [Input],
+    expected: usize,
+    mut map: impl FnMut(&'a Input) -> IssuerResult<Output>,
+) -> IssuerResult<Vec<Output>> {
+    if input.is_empty() || input.len() != expected {
+        return Err(IssuerError::new(IssuerStatus::InvalidProof));
+    }
+    let mut output = Vec::with_capacity(expected);
+    for item in input {
+        output.push(map(item)?);
+    }
+    Ok(output)
 }
 
 /// Transport-neutral verifier boundary for credential request proofs.

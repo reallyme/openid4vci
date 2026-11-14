@@ -12,7 +12,7 @@
 use std::sync::Arc;
 
 use openid4vci_attestation::{
-    verify_key_attestation, BindingKeyAlgorithm, KeyAttestationJwt, KeyAttestationTrustVerifier,
+    verify_key_attestation, KeyAttestationJwt, KeyAttestationTrustVerifier,
     KeyAttestationValidationContext, VerifiedKeyAttestation,
 };
 use openid4vci_types::Proofs;
@@ -25,9 +25,9 @@ use serde_json::Value;
 
 use crate::error::{IssuerError, IssuerResult, IssuerStatus};
 use crate::proof::{
-    validate_common_proof_claims, CompactProofJwtParser, ConfirmationJwk, CredentialRequestProfile,
-    ProofAlgorithm, ProofKind, ProofVerificationContext, ProofVerifier, UnverifiedProofClaims,
-    UnverifiedProofKeyBinding, VerifiedProof, VerifiedProofSet,
+    proof_algorithm, validate_common_proof_claims, CompactProofJwtParser, ConfirmationJwk,
+    CredentialRequestProfile, ProofAlgorithm, ProofKind, ProofVerificationContext, ProofVerifier,
+    UnverifiedProofClaims, UnverifiedProofKeyBinding, VerifiedProof, VerifiedProofSet,
 };
 
 use crate::proof::PROOF_JWT_TYP;
@@ -357,11 +357,7 @@ fn etsi_binding_proofs(
     }
     let mut proofs = Vec::with_capacity(binding_count);
     for key in key_attestation.attested_keys() {
-        let algorithm = match key.algorithm() {
-            BindingKeyAlgorithm::P256 => ProofAlgorithm::Es256,
-            BindingKeyAlgorithm::Secp256K1 => ProofAlgorithm::Es256k,
-            BindingKeyAlgorithm::Ed25519 => ProofAlgorithm::EdDsa,
-        };
+        let algorithm = proof_algorithm(key.algorithm());
         proofs.push(VerifiedProof::new(
             ProofKind::Jwt,
             claims.nonce.clone(),

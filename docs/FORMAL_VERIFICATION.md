@@ -78,6 +78,33 @@ grant-to-selector mapping are outside this proof.
 cargo kani -p openid4vci-http --no-default-features --features axum
 ```
 
+## Attestation binding and batch order
+
+The [issuer harnesses](../crates/issuer/src/tests/attestation_binding_proofs.rs)
+exercise the production key comparison, attestation coverage, and batch mapping.
+The issuer command above runs these harnesses alongside the authorization and
+transport checks.
+
+- A credential-binding key matches trusted attestation evidence only when its
+  public JWK coordinates, normalized public key bytes, and algorithm agree
+  with the same attested key. The harness varies each comparison independently.
+- For ordinary JWT proofs, each proof needs a matching key in its own receipt.
+  Direct attestation and ETSI JWT expansion require a single receipt covering
+  every binding key in attested order. The coverage harnesses use up to two
+  proof and receipt slots and two symbolic keys per receipt. Required attestation
+  rejects uncovered keys before nonce consumption or issuance.
+- For batches of up to two symbolic keys, the issuance and response encoding
+  helpers each preserve count and order. An empty or mismatched batch fails
+  before the first callback. A callback failure stops the batch at that slot
+  and returns the typed error.
+
+Attestation trust and proof signature validation remain provider obligations.
+The batch proof models signing and encoding as callbacks and checks how the
+issuer supplies and retains their outputs. Each credential provider is
+responsible for embedding the supplied key in the signed credential. The HTTP
+example tests inspect the resulting SD-JWT and mdoc credentials, and the
+issuer tests exercise immediate and deferred encoding with concrete payloads.
+
 ## Nonce replay state
 
 The [TLA+ nonce model](../conformance/formal/NonceReplay.tla) explores all interleavings of
@@ -121,7 +148,7 @@ bash scripts/check-formal-models.sh /path/to/tla2tools-1.7.4.jar
 
 | Priority | Boundary | Property and method |
 | --- | --- | --- |
-| 1 | Proof, attestation, and batch binding | Use Kani to check proof family, issuer, client, nonce, and key selection. Check that each output uses its corresponding verified key and that required attestation applies to that key. |
+| 1 | Proof request binding | Use Kani to check proof family, issuer, client, and nonce binding in claim validation. |
 | 1 | Encrypted requests and deferred responses | Verify response-key propagation through the Rust endpoint and parameter validation before nonce consumption or deferred resolution. Validate durable store implementations against the deferred issuance model. |
 | 2 | Authorization codes and pushed authorization requests | Use TLA+ to check single-use redemption across concurrent requests. Use Kani to check that dispatch requires the applicable PKCE and client bindings. |
 | 2 | Wallet issuance context | Use Kani to check binding to trusted issuer metadata, offered configurations, the approved authorization server, and the selected grant. |

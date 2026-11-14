@@ -18,7 +18,7 @@ use serde_json::Value;
 use zeroize::Zeroize;
 
 use crate::error::{IssuerError, IssuerResult, IssuerStatus};
-use crate::proof::VerifiedProofSet;
+use crate::proof::{map_binding_keys_in_order, VerifiedProofSet};
 
 mod reallyme_zk;
 
@@ -228,13 +228,9 @@ pub(crate) fn encode_immediate_response_with_expected_count(
     notification_id: Option<String>,
     expected_count: usize,
 ) -> IssuerResult<CredentialResponse> {
-    if issued.is_empty() || issued.len() != expected_count {
-        return Err(IssuerError::new(IssuerStatus::InvalidProof));
-    }
-    let mut credentials = Vec::with_capacity(expected_count);
-    for credential in issued {
-        credentials.push(encoder.encode(request, credential)?);
-    }
+    let credentials = map_binding_keys_in_order(issued, expected_count, |credential| {
+        encoder.encode(request, credential)
+    })?;
     CredentialResponse::immediate(credentials, notification_id)
         .map_err(|_| IssuerError::new(IssuerStatus::EncodingFailed))
 }
