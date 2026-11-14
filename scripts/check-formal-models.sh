@@ -23,7 +23,8 @@ trap 'rm -rf -- "$model_dir"' EXIT
 # Keep model state and any generated counterexample files out of the checkout.
 jar="$(cd "$(dirname -- "$1")" && pwd)/$(basename -- "$1")"
 cd "$model_dir"
-for model in NonceReplay DeferredIssuance DeferredClaimDurability OAuthRedemption OAuthReplayRevocation; do
+for model in NonceReplay DeferredIssuance DeferredClaimDurability \
+    OAuthRedemption OAuthReplayRevocation OAuthCodeRetention; do
   cp "$repo_root/conformance/formal/$model.tla" \
     "$repo_root/conformance/formal/$model.cfg" "$model_dir/"
   java -Xmx512m -XX:+UseParallelGC -cp "$jar" tlc2.TLC -workers 2 "$model"

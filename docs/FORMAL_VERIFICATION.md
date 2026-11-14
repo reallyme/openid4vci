@@ -274,8 +274,8 @@ The model assumes that a consumed code remains identifiable while its tokens
 can be used, that every token in the family has the same revocation authority,
 and that publication and revocation serialize against that authority. It
 checks token usability even if a response was already being delivered.
-Recovery, expiry and garbage collection of revocation records require separate
-checks. [RFC 6749 §4.1.2](https://www.rfc-editor.org/rfc/rfc6749.html#section-4.1.2)
+Recovery from persistent storage requires separate checks.
+[RFC 6749 §4.1.2](https://www.rfc-editor.org/rfc/rfc6749.html#section-4.1.2)
 recommends revoking tokens issued from a replayed authorization code.
 
 The conformance provider uses one in-memory store for code claims, token
@@ -291,15 +291,35 @@ issuer's authorization boundaries while an unrelated code remains usable.
 [Store](../crates/http/examples/issuer/store_token_families.rs) and
 [race tests](../crates/http/examples/issuer/exchange_token_tests.rs).
 
-The conformance store retains consumed code records for the process lifetime.
-A retention policy must account for the last access token issued from an
-unexpired refresh token and for exchanges still able to reach publication.
+### Consumed-code retention
+
+The [TLA+ retention model](../conformance/formal/OAuthCodeRetention.tla)
+starts after an authorization code has been taken. It tracks the original
+token pair, two refresh attempts, and each access token issued through
+refresh. The store's latest expiry is checked against the individual token
+lifetimes. An access token published just before refresh expiry can extend
+retention beyond that refresh token's lifetime.
+
+Cleanup checks the latest expiry and the ability of an outstanding exchange
+to publish in the same atomic transition as deletion. The model continues to
+track those facts after deletion so that removing a record cannot by itself
+satisfy either invariant. Replay fences publishers and the model preserves
+the natural expiry of tokens already issued. An exchange with an expired
+refresh token cannot publish, even if it is still running.
+
+The model checks that eligible records are eventually collected under weak
+fairness for cleanup. This requires the cleanup worker to run eventually
+when deletion stays eligible. It assumes monotonic time, one atomic store
+boundary, and a non-reusable code identity. It makes no progress assumption
+about an exchange that remains authorized to publish. The current in-memory
+store retains consumed codes for the process lifetime.
+[TLA+ weak fairness](https://lamport.azurewebsites.net/tla/book-01-08-21.pdf)
 
 ## Further proof obligations
 
 | Priority | Boundary | Property and method |
 | --- | --- | --- |
-| 1 | Authorization code retention | Model expiry and garbage collection. Check that cleanup cannot forget a code while any token in its family remains usable or an exchange can still publish. |
+| 1 | Authorization code retention | Implement collection under the token-family store lock. Use an injected clock to test the expiry boundary, late refresh, and stalled publication. |
 | 2 | Wallet issuance context | Use Kani to check binding to trusted issuer metadata, offered configurations, the approved authorization server, and the selected grant. |
 | 2 | ZK issuance | Use Kani to check profile selection and issuance intent binding. Check lineage digest and leaf derivation against an independent specification. |
 | Deployment | Durable deferred transaction claims | Run the acceptance checks against the chosen storage and the deployed grant validator. |
