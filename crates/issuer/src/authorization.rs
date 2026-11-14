@@ -6,6 +6,8 @@
 
 use zeroize::Zeroizing;
 
+use openid4vci_types::CredentialSelector;
+
 use crate::error::{IssuerError, IssuerResult, IssuerStatus};
 
 const MAX_AUTHORIZATION_SUBJECT_HANDLE_BYTES: usize = 4_096;
@@ -79,4 +81,19 @@ impl IssuanceAuthorization {
     pub(crate) const fn rate_limit_partition(&self) -> &[u8; 32] {
         &self.rate_limit_partition
     }
+}
+
+/// The token validator has already resolved any opaque credential identifier.
+/// A configuration selector can also be checked directly against the grant.
+pub(crate) fn enforce_authorized_configuration(
+    selector: &CredentialSelector,
+    approved_configuration: &str,
+) -> IssuerResult<()> {
+    if matches!(
+        selector,
+        CredentialSelector::ConfigurationId(requested) if requested != approved_configuration
+    ) {
+        return Err(IssuerError::new(IssuerStatus::UnsupportedCredential));
+    }
+    Ok(())
 }

@@ -13,7 +13,7 @@ on:
       - "crates/**/*.rs"
       - "crates/**/Cargo.toml"
       - "conformance/formal/**"
-      - "scripts/check-nonce-replay-model.sh"
+      - "scripts/check-formal-models.sh"
   push:
     branches: [main]
     paths:
@@ -24,15 +24,15 @@ on:
       - "crates/**/*.rs"
       - "crates/**/Cargo.toml"
       - "conformance/formal/**"
-      - "scripts/check-nonce-replay-model.sh"
+      - "scripts/check-formal-models.sh"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  issuer-dispatch:
-    name: Credential Endpoint dispatch (Kani)
+  issuer-policy:
+    name: Issuer authorization and transport (Kani)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -53,8 +53,8 @@ jobs:
           cargo kani -p openid4vci-issuer --no-default-features --features native
           git diff --exit-code HEAD -- Cargo.lock
 
-  nonce-replay:
-    name: Nonce replay model (TLC)
+  protocol-models:
+    name: Issuance state models (TLC)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -63,10 +63,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Verify nonce replay model
+      - name: Verify issuance state models
         run: |
           jar="$RUNNER_TEMP/tla2tools-1.7.4.jar"
           curl --fail --location --silent --show-error --retry 3 \
             --output "$jar" \
             https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
-          bash scripts/check-nonce-replay-model.sh "$jar"
+          bash scripts/check-formal-models.sh "$jar"

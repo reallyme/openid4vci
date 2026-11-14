@@ -21,8 +21,10 @@ model_dir=$(mktemp -d)
 trap 'rm -rf -- "$model_dir"' EXIT
 
 # Keep model state and any generated counterexample files out of the checkout.
-cp "$repo_root/conformance/formal/NonceReplay.tla" \
-  "$repo_root/conformance/formal/NonceReplay.cfg" "$model_dir/"
 jar="$(cd "$(dirname -- "$1")" && pwd)/$(basename -- "$1")"
 cd "$model_dir"
-java -Xmx512m -XX:+UseParallelGC -cp "$jar" tlc2.TLC -workers 2 NonceReplay
+for model in NonceReplay DeferredIssuance; do
+  cp "$repo_root/conformance/formal/$model.tla" \
+    "$repo_root/conformance/formal/$model.cfg" "$model_dir/"
+  java -Xmx512m -XX:+UseParallelGC -cp "$jar" tlc2.TLC -workers 2 "$model"
+done

@@ -7,7 +7,7 @@
 use openid4vci_profiles::validate_etsi_credential_request_proofs;
 use openid4vci_types::{CredentialRequest, CredentialSelector, Proofs};
 
-use crate::authorization::IssuanceAuthorization;
+use crate::authorization::{enforce_authorized_configuration, IssuanceAuthorization};
 use crate::credential_policy::CredentialEndpointConfig;
 use crate::encode::expected_credential_count;
 use crate::encrypt::validate_response_encryption_parameters;
@@ -106,16 +106,7 @@ pub(crate) fn validate_and_verify_credential_request(
     let selector = request
         .selector()
         .map_err(|_| IssuerError::new(IssuerStatus::InvalidRequest))?;
-    // Both preflight and issuance must enforce the configuration authorized by
-    // the grant before calling the proof verifier. Opaque credential identifiers
-    // are resolved to that configuration by the access-token validator.
-    if matches!(
-        &selector,
-        CredentialSelector::ConfigurationId(configuration_id)
-            if configuration_id != authorization.credential_configuration_id()
-    ) {
-        return Err(IssuerError::new(IssuerStatus::UnsupportedCredential));
-    }
+    enforce_authorized_configuration(&selector, authorization.credential_configuration_id())?;
     let verified = match &request.proofs {
         Some(proofs) => {
             enforce_batch_size(request, config)?;

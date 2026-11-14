@@ -27,12 +27,11 @@ mod validate_credential_request;
 pub mod verify_attestation;
 
 #[cfg(test)]
-#[cfg(not(kani))]
 #[path = "tests/credential_dispatch_tests.rs"]
 mod credential_dispatch_tests;
 #[cfg(kani)]
-#[path = "tests/credential_dispatch_tests.rs"]
-mod credential_dispatch_tests;
+#[path = "tests/credential_policy_proofs.rs"]
+mod credential_policy_proofs;
 
 pub use authorization::IssuanceAuthorization;
 pub use credential_policy::{CredentialEndpointConfig, ProofTypeEndpointPolicy};

@@ -13,8 +13,9 @@ use crate::authorization::IssuanceAuthorization;
 use crate::credential_policy::CredentialEndpointConfig;
 use crate::encode::validate_response_credential_count_with_verified_proofs;
 use crate::encrypt::{
-    select_response_encryption_parameters, CredentialRequestInput, CredentialResponseBody,
-    CredentialResponseEncryptor, DeferredCredentialRequestInput,
+    require_encrypted_request_for_response_encryption, select_response_encryption_parameters,
+    CredentialRequestInput, CredentialResponseBody, CredentialResponseEncryptor,
+    DeferredCredentialRequestInput,
 };
 use crate::error::{IssuerError, IssuerResult, IssuerStatus};
 use crate::nonce::{NonceManager, MAX_NONCE_TTL_SECONDS};
@@ -163,10 +164,12 @@ pub fn handle_credential_request(
     nonce_manager: &dyn NonceManager,
     now_unix: u64,
 ) -> IssuerResult<CredentialResponse> {
-    if config.request_encryption_required
-        || config.response_encryption_required
-        || request.credential_response_encryption.is_some()
-    {
+    enforce_request_transport(
+        request.credential_response_encryption.is_some(),
+        config.request_encryption_required,
+        false,
+    )?;
+    if config.response_encryption_required {
         return Err(IssuerError::new(IssuerStatus::EncryptionRequired));
     }
     issue_credential_request(
@@ -373,15 +376,18 @@ pub fn handle_deferred_credential_request_body(
     }
 }
 
-fn enforce_request_transport(
+pub(crate) fn enforce_request_transport(
     response_encryption_requested: bool,
     request_encryption_required: bool,
     request_was_decrypted: bool,
 ) -> IssuerResult<()> {
-    if (response_encryption_requested || request_encryption_required) && !request_was_decrypted {
+    if request_encryption_required && !request_was_decrypted {
         return Err(IssuerError::new(IssuerStatus::EncryptionRequired));
     }
-    Ok(())
+    require_encrypted_request_for_response_encryption(
+        response_encryption_requested,
+        request_was_decrypted,
+    )
 }
 
 /// Implements the Notification Endpoint as pure business logic.

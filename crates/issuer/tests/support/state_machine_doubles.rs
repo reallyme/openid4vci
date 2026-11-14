@@ -72,6 +72,40 @@ impl CredentialResponseEncryptor for TestResponseEncryptor {
     }
 }
 
+pub(crate) struct ExpectedResponseKeyEncryptor<'a>(pub(crate) &'a CredentialResponseEncryption);
+
+impl CredentialResponseEncryptor for ExpectedResponseKeyEncryptor<'_> {
+    fn validate_parameters(&self, encryption: &CredentialResponseEncryption) -> IssuerResult<()> {
+        assert_eq!(encryption, self.0);
+        Ok(())
+    }
+
+    fn encrypt_response(
+        &self,
+        response: &CredentialResponse,
+        encryption: &CredentialResponseEncryption,
+    ) -> IssuerResult<EncryptedCredentialResponse> {
+        assert_eq!(encryption, self.0);
+        TestResponseEncryptor.encrypt_response(response, encryption)
+    }
+}
+
+pub(crate) struct FailingResponseEncryptor;
+
+impl CredentialResponseEncryptor for FailingResponseEncryptor {
+    fn validate_parameters(&self, _encryption: &CredentialResponseEncryption) -> IssuerResult<()> {
+        Ok(())
+    }
+
+    fn encrypt_response(
+        &self,
+        _response: &CredentialResponse,
+        _encryption: &CredentialResponseEncryption,
+    ) -> IssuerResult<EncryptedCredentialResponse> {
+        Err(IssuerError::new(IssuerStatus::EncodingFailed))
+    }
+}
+
 pub(crate) struct RejectingZipResponseEncryptor;
 
 impl CredentialResponseEncryptor for RejectingZipResponseEncryptor {

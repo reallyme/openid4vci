@@ -11,11 +11,11 @@ use openid4vci_issuer::{
     handle_credential_request, handle_credential_request_body,
     handle_deferred_credential_request_body, handle_nonce_request, preflight_credential_request,
     ConfirmationJwk, CredentialEndpointConfig, CredentialIssuer, CredentialRequestInput,
-    CredentialRequestJson, DeferredCredentialRequestInput, DeferredIssuance, DeferredIssuer,
-    DeferredResolution, DeferredStore, InMemoryDeferredStore, IssuanceAuthorization,
-    IssuanceOutcome, IssuedCredential, IssuerError, IssuerResult, IssuerStatus, ProofAlgorithm,
-    ProofKind, ProofVerificationContext, ProofVerifier, VerifiedProof, VerifiedProofSet,
-    MAX_NONCE_TTL_SECONDS,
+    CredentialRequestJson, CredentialResponseEncryptor, DeferredCredentialRequestInput,
+    DeferredIssuance, DeferredIssuer, DeferredResolution, DeferredStore, InMemoryDeferredStore,
+    IssuanceAuthorization, IssuanceOutcome, IssuedCredential, IssuerError, IssuerResult,
+    IssuerStatus, ProofAlgorithm, ProofKind, ProofVerificationContext, ProofVerifier,
+    VerifiedProof, VerifiedProofSet, MAX_NONCE_TTL_SECONDS,
 };
 use openid4vci_types::{
     CredentialEnvelope, CredentialFormat, CredentialRequest, CredentialResponse,
@@ -30,8 +30,8 @@ use support::{authenticated_request_json, TestNonceManager};
 #[path = "support/state_machine_doubles.rs"]
 mod state_machine_doubles;
 use state_machine_doubles::{
-    CountingDeferredIssuer, RejectingZipResponseEncryptor, StoreBackedDeferredIssuer,
-    TestResponseEncryptor,
+    CountingDeferredIssuer, ExpectedResponseKeyEncryptor, FailingResponseEncryptor,
+    RejectingZipResponseEncryptor, StoreBackedDeferredIssuer, TestResponseEncryptor,
 };
 
 const ISSUER: &str = "https://issuer.example";
@@ -474,12 +474,16 @@ fn deferred_poll_uses_fresh_response_encryption_key() -> IssuerResult<()> {
         }),
     };
 
+    let expected_encryption = request
+        .credential_response_encryption
+        .as_ref()
+        .ok_or_else(|| IssuerError::new(IssuerStatus::InvalidEncryptionParameters))?;
     let response = handle_deferred_credential_request_body(
         &authorization(),
         &deferred_input(&request, true)?,
         &config,
         &DeterministicDeferredIssuer,
-        &TestResponseEncryptor,
+        &ExpectedResponseKeyEncryptor(expected_encryption),
     )?;
     assert!(matches!(
         response,
@@ -490,6 +494,19 @@ fn deferred_poll_uses_fresh_response_encryption_key() -> IssuerResult<()> {
 
 #[test]
 fn restored_deferred_transaction_completes_once_then_replay_fails() -> IssuerResult<()> {
+    assert_deferred_transaction_is_consumed(&TestResponseEncryptor, None)
+}
+
+#[test]
+fn deferred_transaction_stays_consumed_after_encryption_failure() -> IssuerResult<()> {
+    let expected = Some(IssuerStatus::EncodingFailed);
+    assert_deferred_transaction_is_consumed(&FailingResponseEncryptor, expected)
+}
+
+fn assert_deferred_transaction_is_consumed(
+    encryptor: &dyn CredentialResponseEncryptor,
+    expected_error: Option<IssuerStatus>,
+) -> IssuerResult<()> {
     let store = InMemoryDeferredStore::new();
     let record = DeferredIssuance::new(
         credential_request(None),
@@ -501,19 +518,28 @@ fn restored_deferred_transaction_completes_once_then_replay_fails() -> IssuerRes
     store.put("restored-1", record, 1_000, 2_000)?;
 
     let issuer = StoreBackedDeferredIssuer { store: &store };
-    let first = handle_deferred_credential_request_body(
+    let mut request = deferred_request("restored-1");
+    let mut encryption = encryption_with_zip();
+    encryption.zip = None;
+    request.credential_response_encryption = Some(encryption);
+    let input = deferred_input(&request, true)?;
+    let config = encryption_credential_config();
+    let response = handle_deferred_credential_request_body(
         &authorization(),
-        &deferred_input(&deferred_request("restored-1"), false)?,
-        &credential_config(),
+        &input,
+        &config,
         &issuer,
-        &TestResponseEncryptor,
-    )?;
-    assert!(!first.is_deferred());
+        encryptor,
+    );
+    if let Ok(response) = &response {
+        assert!(!response.is_deferred());
+    }
+    assert_eq!(response.err().map(|error| error.status()), expected_error);
 
     let replay = handle_deferred_credential_request_body(
         &authorization(),
-        &deferred_input(&deferred_request("restored-1"), false)?,
-        &credential_config(),
+        &input,
+        &config,
         &issuer,
         &TestResponseEncryptor,
     );

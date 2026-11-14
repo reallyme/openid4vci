@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! Bounded checks of the production Credential Endpoint and its provider calls.
+//! Regression tests for the Credential Endpoint and its provider calls.
 
 use std::cell::Cell;
 use std::collections::BTreeMap;
@@ -21,9 +21,7 @@ use crate::{
     ProofKind, ProofVerificationContext, ProofVerifier, VerifiedProof, VerifiedProofSet,
 };
 
-// Distinct synthetic values exercise routing and equality while keeping
-// string traversal within the bounded proof scope.
-const ISSUER: &str = "issuer";
+const ISSUER: &str = "https://issuer.example";
 const CLIENT: &str = "c";
 const NONCE: &str = "n";
 const AUTHORIZED_CONFIGURATION: &str = "a";
@@ -33,7 +31,6 @@ const SUBJECT_HANDLE: &str = "s";
 const NOW: u64 = 10;
 
 #[derive(Clone, Copy)]
-#[cfg_attr(kani, derive(kani::Arbitrary))]
 enum SelectorCase {
     Configuration,
     Identifier,
@@ -43,7 +40,6 @@ enum SelectorCase {
 }
 
 #[derive(Clone, Copy)]
-#[cfg_attr(kani, derive(kani::Arbitrary))]
 enum ProofCase {
     Missing,
     Rejected,
@@ -198,8 +194,8 @@ impl ProofVerifier for ObserveVerifier {
             ProofKind::Jwt
         };
         let nonce = (!matches!(self.case, ProofCase::MissingNonce)).then(|| NONCE.to_owned());
-        // The receipt carries a symbolic key marker so substitution at dispatch
-        // is observable without executing external cryptographic verification.
+        // A key marker makes substitution at dispatch observable through the
+        // verifier's receipt.
         let proof = VerifiedProof::new(
             kind,
             nonce,
@@ -389,7 +385,6 @@ fn check_proof(
     );
 }
 
-#[cfg(test)]
 #[test]
 fn credential_selector_dispatch() {
     for case in [
@@ -407,7 +402,6 @@ fn credential_selector_dispatch() {
     }
 }
 
-#[cfg(test)]
 #[test]
 fn credential_proof_dispatch() {
     for case in [
@@ -424,24 +418,4 @@ fn credential_proof_dispatch() {
             }
         }
     }
-}
-
-#[cfg(kani)]
-#[kani::proof]
-#[kani::unwind(12)]
-fn credential_selector_authorization_dispatch() {
-    check_selector(kani::any(), kani::any(), kani::any());
-}
-
-#[cfg(kani)]
-#[kani::proof]
-#[kani::unwind(12)]
-fn credential_binding_proof_dispatch() {
-    check_proof(
-        kani::any(),
-        kani::any(),
-        kani::any(),
-        kani::any(),
-        kani::any(),
-    );
 }
