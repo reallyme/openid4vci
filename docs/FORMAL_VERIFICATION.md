@@ -51,6 +51,33 @@ cargo kani -p openid4vci-issuer --no-default-features --features native
 The configuration harness sets a loop bound for its fixed-size inputs and
 keeps unwinding checks enabled. See the [Kani user guide](https://model-checking.github.io/kani/usage.html).
 
+## HTTP Credential Endpoint
+
+The [HTTP harnesses](../crates/http/src/tests/credential_dispatch_proofs.rs)
+check the production token-binding and dispatch functions used by the Axum
+route. The first harness varies token validation, DPoP policy and verification,
+and the token's confirmation binding. The second checks how the dispatcher
+handles those security outcomes, parsing errors, selector authorization, and
+credential configuration availability.
+
+- Failed token validation and failed required DPoP verification stop dispatch
+  before it reads the body or authorizes the selector. The adapter also rejects
+  a sender-constrained token on the bearer-only lane and a token without a
+  confirmation binding on the DPoP lane.
+- Validator errors, unknown selectors, insufficient authorization, and missing
+  policy prevent the issuance call. Success forwards the authenticated token
+  to the selector validator and uses the configuration approved by that
+  validator to select the policy.
+
+The harnesses model provider results and a bounded body reader. Route
+regressions exercise the HTTP wiring and observe the selector validator and
+issuer calls. Verifier cryptography, token format parsing, and the deployment's
+grant-to-selector mapping are outside this proof.
+
+```sh
+cargo kani -p openid4vci-http --no-default-features --features axum
+```
+
 ## Nonce replay state
 
 The [TLA+ nonce model](../conformance/formal/NonceReplay.tla) explores all interleavings of
@@ -94,7 +121,6 @@ bash scripts/check-formal-models.sh /path/to/tla2tools-1.7.4.jar
 
 | Priority | Boundary | Property and method |
 | --- | --- | --- |
-| 1 | Protected Credential Endpoint | Use Kani to check fail-closed dispatch for token and DPoP validation results, selector authorization, and configuration lookup in the HTTP adapter. |
 | 1 | Proof, attestation, and batch binding | Use Kani to check proof family, issuer, client, nonce, and key selection. Check that each output uses its corresponding verified key and that required attestation applies to that key. |
 | 1 | Encrypted requests and deferred responses | Verify response-key propagation through the Rust endpoint and parameter validation before nonce consumption or deferred resolution. Validate durable store implementations against the deferred issuance model. |
 | 2 | Authorization codes and pushed authorization requests | Use TLA+ to check single-use redemption across concurrent requests. Use Kani to check that dispatch requires the applicable PKCE and client bindings. |

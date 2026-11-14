@@ -478,6 +478,10 @@ pub(super) struct TestAuthorizationServer;
 
 struct TestAccessTokenValidator;
 
+pub(super) fn dpop_token_validator() -> Arc<dyn AccessTokenValidator> {
+    Arc::new(TestAccessTokenValidator)
+}
+
 struct TestBearerAccessTokenValidator;
 
 impl AccessTokenValidator for TestBearerAccessTokenValidator {

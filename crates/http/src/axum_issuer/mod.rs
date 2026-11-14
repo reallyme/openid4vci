@@ -4,10 +4,14 @@
 
 //! Axum adapter for issuer and authorization-server routes.
 
-mod authorize_credential_access;
 mod configure;
+mod dispatch_credential_request;
 mod handle;
 mod respond;
+
+#[cfg(kani)]
+#[path = "../tests/credential_dispatch_proofs.rs"]
+mod credential_dispatch_proofs;
 
 pub use configure::{
     default_max_body_bytes, issuer_router, issuer_router_at_path, AxumIssuerError, AxumIssuerParts,

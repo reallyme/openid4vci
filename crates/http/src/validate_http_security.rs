@@ -18,7 +18,8 @@ use reallyme_openid_oauth::{
     OAUTH_CLIENT_ATTESTATION_POP_HEADER,
 };
 
-use crate::validate_access_token::AccessTokenValidator;
+use crate::serve_oauth::OAuthHttpResult;
+use crate::validate_access_token::{AccessTokenValidator, ValidatedAccessToken};
 use zeroize::Zeroizing;
 
 const DPOP_HEADER: &str = "dpop";
@@ -170,41 +171,15 @@ pub(crate) fn validate_http_security(
     now_unix: i64,
 ) -> Result<Zeroizing<String>, HttpSecurityError> {
     let access_token = authorization_token(validation.headers, config.dpop.is_some())?;
-    let validated_access_token = validation
-        .access_token_validator
-        .validate_access_token(access_token.as_str())
-        .map_err(|_| HttpSecurityError::InvalidAccessToken)?;
-    if config.dpop.is_none() && validated_access_token.confirmed_jkt().is_some() {
-        return Err(HttpSecurityError::InvalidAccessToken);
-    }
-    if let Some(dpop_config) = &config.dpop {
-        let verifier = validation
-            .dpop_verifier
-            .ok_or_else(|| ProblemDetails::new(ProblemType::ServerError, None))?;
-        let proof = dpop_proof_from_headers(validation.headers)?;
-        let (earliest_iat, latest_iat) = iat_window(
-            now_unix,
-            dpop_config.max_age_seconds,
-            dpop_config.max_future_skew_seconds,
-        )?;
-        let confirmed_jkt = validated_access_token
-            .confirmed_jkt()
-            .ok_or(HttpSecurityError::InvalidAccessToken)?;
-        proof
-            .validate(
-                &DpopValidationContext {
-                    method: "POST".to_owned(),
-                    target_uri: absolute_target_uri(validation.issuer, validation.uri)?,
-                    access_token: Some(access_token.as_str().to_owned()),
-                    nonce: dpop_config.nonce.clone(),
-                    earliest_iat,
-                    latest_iat,
-                    confirmed_jkt: Some(confirmed_jkt.to_owned()),
-                },
-                verifier.as_ref(),
-            )
-            .map_err(oauth_problem)?;
-    }
+    let validated_access_token = validate_resource_token_binding(
+        validation
+            .access_token_validator
+            .validate_access_token(&access_token),
+        config.dpop.is_some(),
+        |confirmed_jkt| {
+            validate_dpop_binding(config, &validation, &access_token, confirmed_jkt, now_unix)
+        },
+    )?;
     if let Some(attestation_config) = &config.wallet_attestation {
         let verifier = validation
             .attestation_verifier
@@ -241,6 +216,54 @@ pub(crate) fn validate_http_security(
             .map_err(|_| ProblemDetails::new(ProblemType::ServerError, None))?;
     }
     Ok(access_token)
+}
+
+/// Authenticate the token before checking its proof and reject either form of
+/// sender-constraint mismatch before authorizing any resource operation.
+pub(crate) fn validate_resource_token_binding(
+    token: OAuthHttpResult<ValidatedAccessToken>,
+    dpop_required: bool,
+    validate_dpop: impl FnOnce(&str) -> Result<(), HttpSecurityError>,
+) -> Result<ValidatedAccessToken, HttpSecurityError> {
+    let token = token.map_err(|_| HttpSecurityError::InvalidAccessToken)?;
+    match (dpop_required, token.confirmed_jkt()) {
+        (true, Some(confirmed_jkt)) => validate_dpop(confirmed_jkt)?,
+        (false, None) => {}
+        _ => return Err(HttpSecurityError::InvalidAccessToken),
+    }
+    Ok(token)
+}
+
+fn validate_dpop_binding(
+    config: &IssuerHttpSecurityConfig,
+    validation: &HttpSecurityValidation<'_>,
+    access_token: &str,
+    confirmed_jkt: &str,
+    now_unix: i64,
+) -> Result<(), HttpSecurityError> {
+    let unavailable = || ProblemDetails::new(ProblemType::ServerError, None);
+    let dpop_config = config.dpop.as_ref().ok_or_else(unavailable)?;
+    let verifier = validation.dpop_verifier.ok_or_else(unavailable)?;
+    let proof = dpop_proof_from_headers(validation.headers)?;
+    let (earliest_iat, latest_iat) = iat_window(
+        now_unix,
+        dpop_config.max_age_seconds,
+        dpop_config.max_future_skew_seconds,
+    )?;
+    proof
+        .validate(
+            &DpopValidationContext {
+                method: "POST".to_owned(),
+                target_uri: absolute_target_uri(validation.issuer, validation.uri)?,
+                access_token: Some(access_token.to_owned()),
+                nonce: dpop_config.nonce.clone(),
+                earliest_iat,
+                latest_iat,
+                confirmed_jkt: Some(confirmed_jkt.to_owned()),
+            },
+            verifier.as_ref(),
+        )
+        .map_err(|error| oauth_problem(error).into())
 }
 
 fn dpop_proof_from_headers(headers: &HeaderMap) -> Result<DpopProof, ProblemDetails> {

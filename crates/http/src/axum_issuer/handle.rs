@@ -15,13 +15,12 @@ use openid4vci_issuer::{
 use openid4vci_types::{IssuerProblemStatus, NotificationRequest, ProblemDetails, ProblemType};
 
 use crate::serve_oauth::{parse_oauth_form, OAuthHttpError, OAuthHttpErrorReason};
-use crate::validate_access_token::CredentialAuthorizationDecision;
 use crate::validate_http_security::{
     validate_http_security, HttpSecurityError, HttpSecurityValidation,
 };
 
-use super::authorize_credential_access::authorize_credential_access;
 use super::configure::AxumIssuerState;
+use super::dispatch_credential_request::{dispatch_credential_request, CredentialDispatchError};
 use super::respond::{
     authorization_error_response, cacheable_json_response, cacheable_jwt_response,
     credential_error_response, credential_response_body, deferred_credential_error_response,
@@ -198,69 +197,61 @@ pub(crate) async fn post_credential(
     OriginalUri(original_uri): OriginalUri,
     request: Request<Body>,
 ) -> Response {
-    let access_token = match enforce_http_security(&state, request.headers(), &original_uri) {
-        Ok(value) => value,
-        Err(error) => return http_security_error_response(&state, error),
-    };
+    let security = enforce_http_security(&state, request.headers(), &original_uri);
     let request_was_encrypted = request_body_is_encrypted(request.headers());
-    let body = match read_request_body(request, &state, request_was_encrypted).await {
-        Ok(body) => body,
-        Err(problem) => return credential_error_response(problem),
-    };
-    let credential_input = match body.parse_credential_request() {
-        Ok(value) => value,
-        Err(error) => return credential_error_response(issuer_problem_details(error)),
-    };
-    let credential_request = credential_input.request();
-    let selector = match credential_request.selector() {
-        Ok(value) => value,
-        Err(error) => return credential_error_response(ProblemDetails::from_error(error, None)),
-    };
-    let authorization =
-        match authorize_credential_access(&state, Some(access_token.as_str()), &selector) {
-            Ok(CredentialAuthorizationDecision::Authorized(context)) => context,
-            Ok(CredentialAuthorizationDecision::UnknownCredentialConfiguration) => {
-                return credential_error_response(ProblemDetails::from_issuer_status(
-                    IssuerProblemStatus::UnsupportedCredential,
-                    None,
-                ));
-            }
-            Ok(CredentialAuthorizationDecision::UnknownCredentialIdentifier) => {
-                return credential_error_response(ProblemDetails::from_issuer_status(
-                    IssuerProblemStatus::UnknownCredentialIdentifier,
-                    None,
-                ));
-            }
-            Ok(CredentialAuthorizationDecision::InsufficientAuthorization) => {
-                return oauth_error_response(OAuthHttpError::new(
-                    OAuthHttpErrorReason::InsufficientAuthorization,
-                ));
-            }
-            Err(problem) => return oauth_error_response(problem),
-        };
-    let Some(credential_config) = state
-        .credential_configs
-        .get(authorization.credential_configuration_id())
-    else {
-        return credential_error_response(ProblemDetails::from_issuer_status(
-            IssuerProblemStatus::UnsupportedCredential,
-            None,
-        ));
-    };
-    match handle_credential_request_body(
-        &authorization,
-        &credential_input,
-        credential_config,
-        state.proof_verifier.as_ref(),
-        state.credential_issuer.as_ref(),
-        state.response_encryptor.as_ref(),
-        state.nonce_manager.as_ref(),
-        now_unix(&state),
+    match dispatch_credential_request(
+        security,
+        async {
+            read_request_body(request, &state, request_was_encrypted)
+                .await?
+                .parse_credential_request()
+                .map_err(issuer_problem_details)
+        },
+        |access_token, input| {
+            let selector = input.request().selector().map_err(|error| {
+                CredentialDispatchError::Credential(ProblemDetails::from_error(error, None))
+            })?;
+            state
+                .access_token_validator
+                .authorize_credential_request(access_token, &selector)
+                .map_err(CredentialDispatchError::from)
+        },
+        |configuration_id| state.credential_configs.get(configuration_id),
+        |authorization, input, config| {
+            handle_credential_request_body(
+                authorization,
+                input,
+                config,
+                state.proof_verifier.as_ref(),
+                state.credential_issuer.as_ref(),
+                state.response_encryptor.as_ref(),
+                state.nonce_manager.as_ref(),
+                now_unix(&state),
+            )
+            .and_then(credential_response_body)
+            .map_err(issuer_problem_details)
+        },
     )
-    .and_then(credential_response_body)
+    .await
     {
         Ok(response) => response,
-        Err(error) => credential_error_response(issuer_problem_details(error)),
+        Err(CredentialDispatchError::Security(error)) => {
+            http_security_error_response(&state, error)
+        }
+        Err(CredentialDispatchError::Credential(problem)) => credential_error_response(problem),
+        Err(CredentialDispatchError::Authorization(error)) => oauth_error_response(error),
+        Err(CredentialDispatchError::UnknownConfiguration) => credential_error_response(
+            ProblemDetails::from_issuer_status(IssuerProblemStatus::UnsupportedCredential, None),
+        ),
+        Err(CredentialDispatchError::UnknownIdentifier) => {
+            credential_error_response(ProblemDetails::from_issuer_status(
+                IssuerProblemStatus::UnknownCredentialIdentifier,
+                None,
+            ))
+        }
+        Err(CredentialDispatchError::InsufficientAuthorization) => oauth_error_response(
+            OAuthHttpError::new(OAuthHttpErrorReason::InsufficientAuthorization),
+        ),
     }
 }
 
