@@ -239,8 +239,8 @@ Denial and failure after a claim leave the PAR consumed. At the token endpoint,
 at most one request takes the issued code, and leaving the verifier blank fails
 before taking it. After a take, successful exchange requires a live code and
 the correct client and PKCE binding. The store steps are atomic in the model.
-Replay-triggered token revocation and recovery of a deployed store are separate
-properties. See [RFC 9126](https://www.rfc-editor.org/rfc/rfc9126.html#section-4)
+Recovery of a deployed store requires separate evidence.
+See [RFC 9126](https://www.rfc-editor.org/rfc/rfc9126.html#section-4)
 and [RFC 6749](https://www.rfc-editor.org/rfc/rfc6749.html#section-4.1.2).
 
 The [Kani exchange harness](../crates/http/src/tests/code_exchange_proofs.rs)
@@ -255,12 +255,40 @@ code exchanges through the shared store. The [authorization route tests](../crat
 race two PAR completions. External authorization servers must enforce these
 checks in their own implementations. See [RFC 7636](https://www.rfc-editor.org/rfc/rfc7636.html#appendix-B).
 
+## Token revocation after authorization-code replay
+
+The [TLA+ revocation model](../conformance/formal/OAuthReplayRevocation.tla)
+explores interleavings for two independent authorization codes. It separates
+claiming a code, preparing tokens, publishing their validity, sending a
+response, and exchanging a refresh token. A recognized replay revokes the code's
+token family atomically with its rejection. The model checks these outcomes.
+
+- A replay before publication prevents the original exchange from activating
+  its prepared access and refresh tokens.
+- A replay after publication invalidates the original access token, the
+  refresh token, and any access token derived from refresh. A refresh already
+  in flight cannot activate another access token after revocation.
+- Repeated replays preserve revocation and leave unrelated code families alone.
+
+The model assumes that a consumed code remains identifiable while its tokens
+can be used, that every token in the family has the same revocation authority,
+and that publication and revocation serialize against that authority. It
+checks token usability even if a response was already being delivered.
+Recovery, expiry and garbage collection of revocation records require separate
+checks. [RFC 6749 §4.1.2](https://www.rfc-editor.org/rfc/rfc6749.html#section-4.1.2)
+recommends revoking tokens issued from a replayed authorization code.
+
+The repository's conformance provider currently records its code-to-access-token
+link after creating the token pair, and replay handling only removes the
+linked access token. The model specifies the stronger invariant the provider
+needs to implement and test. [Conformance token exchange](../crates/http/examples/issuer/exchange_token.rs)
+
 ## Further proof obligations
 
 | Priority | Boundary | Property and method |
 | --- | --- | --- |
-| 1 | Wallet issuance context | Use Kani to check binding to trusted issuer metadata, offered configurations, the approved authorization server, and the selected grant. |
-| 2 | Authorization code replay and token revocation | Model a replay that overlaps token issuance and check that revocation covers the token even if it has yet to be recorded. |
+| 1 | Authorization code replay and token revocation | Give the conformance provider atomic revocation state per code family. Test replay before and after token publication and during refresh. |
+| 2 | Wallet issuance context | Use Kani to check binding to trusted issuer metadata, offered configurations, the approved authorization server, and the selected grant. |
 | 2 | ZK issuance | Use Kani to check profile selection and issuance intent binding. Check lineage digest and leaf derivation against an independent specification. |
 | Deployment | Durable deferred transaction claims | Run the acceptance checks against the chosen storage and the deployed grant validator. |
 
