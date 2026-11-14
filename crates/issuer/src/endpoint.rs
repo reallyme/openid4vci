@@ -196,13 +196,6 @@ fn issue_credential_request(
         proof_verifier,
         now_unix,
     )?;
-    if matches!(
-        &selector,
-        CredentialSelector::ConfigurationId(configuration_id)
-            if configuration_id != authorization.credential_configuration_id()
-    ) {
-        return Err(IssuerError::new(IssuerStatus::UnsupportedCredential));
-    }
     if let Some(verified) = &verified {
         consume_verified_nonces(verified, authorization, nonce_manager, now_unix)?;
     }

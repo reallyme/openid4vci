@@ -106,6 +106,16 @@ pub(crate) fn validate_and_verify_credential_request(
     let selector = request
         .selector()
         .map_err(|_| IssuerError::new(IssuerStatus::InvalidRequest))?;
+    // Both preflight and issuance must enforce the configuration authorized by
+    // the grant before calling the proof verifier. Opaque credential identifiers
+    // are resolved to that configuration by the access-token validator.
+    if matches!(
+        &selector,
+        CredentialSelector::ConfigurationId(configuration_id)
+            if configuration_id != authorization.credential_configuration_id()
+    ) {
+        return Err(IssuerError::new(IssuerStatus::UnsupportedCredential));
+    }
     let verified = match &request.proofs {
         Some(proofs) => {
             enforce_batch_size(request, config)?;

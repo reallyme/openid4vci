@@ -1,0 +1,72 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+name: Formal verification
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/formal-verification.yml"
+      - "Cargo.lock"
+      - "Cargo.toml"
+      - "rust-toolchain.toml"
+      - "crates/**/*.rs"
+      - "crates/**/Cargo.toml"
+      - "conformance/formal/**"
+      - "scripts/check-nonce-replay-model.sh"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/formal-verification.yml"
+      - "Cargo.lock"
+      - "Cargo.toml"
+      - "rust-toolchain.toml"
+      - "crates/**/*.rs"
+      - "crates/**/Cargo.toml"
+      - "conformance/formal/**"
+      - "scripts/check-nonce-replay-model.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  issuer-dispatch:
+    name: Credential Endpoint dispatch (Kani)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout openid4vci
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Kani
+        run: |
+          cargo install --locked kani-verifier --version '=0.68.0'
+          cargo kani setup
+          cargo kani --version -v
+
+      - name: Verify issuer harnesses
+        run: |
+          cargo metadata --locked --format-version 1 > /dev/null
+          cargo kani -p openid4vci-issuer --no-default-features --features native
+          git diff --exit-code HEAD -- Cargo.lock
+
+  nonce-replay:
+    name: Nonce replay model (TLC)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout openid4vci
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify nonce replay model
+        run: |
+          jar="$RUNNER_TEMP/tla2tools-1.7.4.jar"
+          curl --fail --location --silent --show-error --retry 3 \
+            --output "$jar" \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
+          bash scripts/check-nonce-replay-model.sh "$jar"

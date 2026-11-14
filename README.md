@@ -219,6 +219,7 @@ run is not an OpenID Foundation certification claim.
 | Trust and attacker model | [Threat model](docs/THREAT_MODEL.md) and [trust evidence profile](docs/TRUST_EVIDENCE_PROFILE.md) |
 | Vulnerability reporting | [Security policy](docs/SECURITY.md) |
 | Conformance testing | [Conformance guide](conformance/README.md) |
+| Formal verification | [Proof and model-checking guide](docs/FORMAL_VERIFICATION.md) |
 | Reusable protocol cases | [Test vectors](vectors/README.md) |
 
 ## Development

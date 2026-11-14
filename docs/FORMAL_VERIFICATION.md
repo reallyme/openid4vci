@@ -1,0 +1,84 @@
+# Formal verification
+
+OpenID4VCI verification focuses on credential authorization, binding data to
+the issuance transaction, and ordering security-sensitive state changes. The
+HTTP adapter composes token validation with the issuer engine. The engine
+uses provider interfaces for proof verification, issuance, and storage. Each
+check states the provider behavior it assumes.
+
+## Credential Endpoint dispatch
+
+The [Kani harnesses](../crates/issuer/src/tests/credential_dispatch_tests.rs)
+call the production issuer engine on parsed requests using a bounded set of
+selectors and single JWT proof outcomes. The same assertions run as ordinary
+Rust regression tests with concrete inputs.
+
+- A request naming a credential configuration reaches the issuance provider
+  only when it matches the grant's approved configuration. Conflicting,
+  missing, and empty selectors fail. A configuration mismatch stops both
+  issuance and preflight before the proof verifier runs.
+- The provider receives the original authorization context, including the
+  opaque subject/grant handle, and the exact request selector. This applies to
+  both immediate issuance and the creation of a deferred transaction.
+- When the selected policy requires a proof, dispatch requires an accepted JWT
+  verification receipt and successful nonce consumption. Missing proofs,
+  rejected proofs, wrong proof families, missing nonces, and rejected nonce
+  consumption each prevent issuance. The provider receives the key from the
+  receipt, and nonce consumption receives the grant's rate-limit partition.
+
+The harnesses start with an authorization supplied by the caller. The
+access-token validator authenticates the token and establishes the exact
+mapping from an opaque `credential_identifier` to an approved configuration.
+The verifier authenticates the proof and its key, the nonce manager enforces
+single use, and the issuance provider binds the returned key to the credential
+it signs. The checked cases use the baseline OpenID4VCI policy and plaintext
+transport, with fixed representative selectors and a symbolic key marker and
+partition. Encrypted requests, batches, attestation, and deferred polling have
+separate proof obligations.
+
+```sh
+cargo install --locked kani-verifier --version '=0.68.0'
+cargo kani setup
+cargo kani -p openid4vci-issuer --no-default-features --features native
+```
+
+The harnesses have explicit loop bounds and keep unwinding checks enabled. An
+unwinding failure means verification is incomplete at that bound. See the
+[Kani user guide](https://model-checking.github.io/kani/usage.html).
+
+## Nonce replay state
+
+The [TLA+ nonce model](../conformance/formal/NonceReplay.tla) explores all interleavings of
+three consumption attempts and clock advancement for three distinct nonce
+identifiers and two grants. TLC checks that each identifier is accepted at most
+once across all grants, acceptance requires an authentic and unexpired nonce,
+and replay capacity tracks only live accepted identifiers. The model checks the
+transition between full and available capacity as entries expire.
+
+The model assumes an atomic replay lookup and insert, nondecreasing timestamps
+in admission order, a fixed authenticated expiry per nonce, and a replay
+domain shared by every consumer. Deployments must establish these conditions.
+The in-process `AuthenticatedNonceManager` uses a mutex for the atomic step.
+Per-grant admission limits and eviction, HMAC verification, and the durability
+of replica-shared stores are outside the model's state space.
+
+With Java 17 or later and the [TLA+ Tools 1.7.4 release](https://github.com/tlaplus/tlaplus/releases/tag/v1.7.4):
+
+```sh
+bash scripts/check-nonce-replay-model.sh /path/to/tla2tools-1.7.4.jar
+```
+
+## Further proof obligations
+
+| Priority | Boundary | Property and method |
+| --- | --- | --- |
+| 1 | Protected Credential Endpoint | Use Kani to check fail-closed dispatch for token and DPoP validation results, selector authorization, and configuration lookup in the HTTP adapter. |
+| 1 | Proof, attestation, and batch binding | Use Kani to check proof family, issuer, client, nonce, and key selection. Check that each output uses its corresponding verified key and that required attestation applies to that key. |
+| 1 | Encrypted requests and deferred responses | Use Kani to check that response keys come from the authenticated request and parameter validation precedes nonce consumption or deferred resolution. Use TLA+ to model requester binding, pending polls, expiry, and concurrent completion under crash and retry. |
+| 2 | Authorization codes and pushed authorization requests | Use TLA+ to check single-use redemption across concurrent requests. Use Kani to check that dispatch requires the applicable PKCE and client bindings. |
+| 2 | Wallet issuance context | Use Kani to check binding to trusted issuer metadata, offered configurations, the approved authorization server, and the selected grant. |
+| 2 | ZK issuance | Use Kani to check profile selection and issuance intent binding. Check lineage digest and leaf derivation against an independent specification. |
+
+Extend models and harnesses alongside the production boundaries they exercise.
+The [threat model](THREAT_MODEL.md) describes the deployment assumptions and
+the remaining protocol surface.

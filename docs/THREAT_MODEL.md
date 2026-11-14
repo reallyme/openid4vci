@@ -28,10 +28,10 @@ until validated.
   `c_nonce`. The Nonce Endpoint returns a versioned expiry and random identifier
   authenticated with HMAC, without allocating server-side issuance state. The
   Credential Endpoint authenticates the nonce and records the identifier in a
-  bounded replay set, partitioned by the validated access-token grant, only
-  after successful validation. One token can exhaust only its own partition;
-  a replayed request fails because the nonce is already consumed, while forged
-  and expired values fail before they can occupy replay capacity.
+  bounded issuer-wide replay set. Admission limits use the validated
+  access-token grant as a rate-limit partition. An identifier already consumed
+  under any grant is rejected, and forged or expired values fail before they
+  can occupy replay capacity.
 - **DPoP / attestation PoP replay.** DPoP and wallet-attestation PoP proofs bind
   a unique `jti` and an `iat`; the `check_replay` hook is mandatory (no default
   implementation) and always invoked, so an adapter cannot silently skip it.
