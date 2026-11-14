@@ -229,12 +229,38 @@ Run the same checks locally with Java 17 or later and the
 bash scripts/check-formal-models.sh /path/to/tla2tools-1.7.4.jar
 ```
 
+## OAuth authorization code and PAR redemption
+
+The [TLA+ redemption model](../conformance/formal/OAuthRedemption.tla) explores
+two competing requests at each stage of one authorization flow. It checks that
+a PAR completion consumes the request URI at most once and only for the bound
+client while the URI is live. Preliminary browser visits do not consume it.
+Denial and failure after a claim leave the PAR consumed. At the token endpoint,
+at most one request takes the issued code, and leaving the verifier blank fails
+before taking it. After a take, successful exchange requires a live code and
+the correct client and PKCE binding. The store steps are atomic in the model.
+Replay-triggered token revocation and recovery of a deployed store are separate
+properties. See [RFC 9126](https://www.rfc-editor.org/rfc/rfc9126.html#section-4)
+and [RFC 6749](https://www.rfc-editor.org/rfc/rfc6749.html#section-4.1.2).
+
+The [Kani exchange harness](../crates/http/src/tests/code_exchange_proofs.rs)
+calls the same gate as the repository's conformance authorization server. It
+checks that an absent or blank verifier leaves the code store untouched, and
+that code lookup failure, a different authenticated client subject or instance,
+a mismatched supplied client ID, a malformed verifier, or a mismatched S256
+challenge prevents the issuance callback. The proof uses representative strings
+and symbolic code lookup and S256 computation. The [example tests](../crates/http/examples/issuer/exchange_token_tests.rs)
+exercise the real S256 implementation against RFC 7636 Appendix B and race two
+code exchanges through the shared store. The [authorization route tests](../crates/http/examples/issuer/authorize_tests.rs)
+race two PAR completions. External authorization servers must enforce these
+checks in their own implementations. See [RFC 7636](https://www.rfc-editor.org/rfc/rfc7636.html#appendix-B).
+
 ## Further proof obligations
 
 | Priority | Boundary | Property and method |
 | --- | --- | --- |
-| 1 | Authorization codes and pushed authorization requests | Use TLA+ to check single-use redemption across concurrent requests. Use Kani to check that dispatch requires the applicable PKCE and client bindings. |
-| 2 | Wallet issuance context | Use Kani to check binding to trusted issuer metadata, offered configurations, the approved authorization server, and the selected grant. |
+| 1 | Wallet issuance context | Use Kani to check binding to trusted issuer metadata, offered configurations, the approved authorization server, and the selected grant. |
+| 2 | Authorization code replay and token revocation | Model a replay that overlaps token issuance and check that revocation covers the token even if it has yet to be recorded. |
 | 2 | ZK issuance | Use Kani to check profile selection and issuance intent binding. Check lineage digest and leaf derivation against an independent specification. |
 | Deployment | Durable deferred transaction claims | Run the acceptance checks against the chosen storage and the deployed grant validator. |
 

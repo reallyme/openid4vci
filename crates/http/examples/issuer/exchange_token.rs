@@ -14,6 +14,8 @@ use openid4vci_http::{
     OAuthParameters, OAuthRequestHeaders, TokenResponse, ValidatedAccessToken,
 };
 use openid4vci_types::CredentialSelector;
+use reallyme_openid_oauth::{PkceChallenge, PkceVerifier};
+use secrecy::SecretString;
 
 use super::credential_authorization::{CredentialAuthorization, CredentialSelectorResolutionError};
 use super::run::{ACCESS_TOKEN_EXPIRES_IN_SECONDS, REFRESH_TOKEN_EXPIRES_IN_SECONDS};
@@ -24,6 +26,13 @@ use super::store_authorization_state::{
 
 const AUTHORIZATION_CODE_GRANT: &str = "authorization_code";
 const REFRESH_TOKEN_GRANT: &str = "refresh_token";
+
+#[path = "validate_code_exchange.rs"]
+mod validate_code_exchange;
+
+use validate_code_exchange::{
+    dispatch_code_exchange, CodeBinding, CodeClient, CodeExchangeRequest,
+};
 
 impl ExampleOAuthAuthorizationServer {
     pub(super) fn exchange_token(
@@ -65,17 +74,44 @@ impl ExampleOAuthAuthorizationServer {
         client: &AuthenticatedClient,
     ) -> OAuthHttpResult<TokenResponse> {
         let code = Self::required(parameters, "code")?;
-        let verifier = parameters
-            .get("code_verifier")
-            .map(String::as_str)
-            .filter(|value| !value.trim().is_empty())
-            .ok_or(OAuthHttpError::new(OAuthHttpErrorReason::InvalidGrant))?;
-        let record = self.consume_authorization_code(code)?;
-        if Self::now_unix_seconds()? >= record.expires_at {
-            return Err(OAuthHttpError::new(OAuthHttpErrorReason::InvalidGrant));
-        }
-        validate_client_binding(parameters, client, &record)?;
-        Self::verify_pkce_s256(verifier, &record.code_challenge)?;
+        self.dispatch_authorization_code(code, parameters, client, |record| {
+            self.issue_tokens_for_code(headers, code, record)
+        })
+    }
+
+    pub(super) fn dispatch_authorization_code<Token>(
+        &self,
+        code: &str,
+        parameters: &OAuthParameters,
+        client: &AuthenticatedClient,
+        issue: impl FnOnce(&CodeRecord) -> OAuthHttpResult<Token>,
+    ) -> OAuthHttpResult<Token> {
+        dispatch_code_exchange(
+            CodeExchangeRequest {
+                verifier: parameters.get("code_verifier").map(String::as_str),
+                declared_id: parameters.get("client_id").map(String::as_str),
+                subject: &client.subject,
+                instance: &client.instance_key_thumbprint,
+            },
+            || {
+                let record = self.consume_authorization_code(code)?;
+                if Self::now_unix_seconds()? >= record.expires_at {
+                    return Err(OAuthHttpError::new(OAuthHttpErrorReason::InvalidGrant));
+                }
+                Ok(record)
+            },
+            code_binding,
+            derive_s256_challenge,
+            |record| issue(&record),
+        )
+    }
+
+    fn issue_tokens_for_code(
+        &self,
+        headers: &OAuthRequestHeaders,
+        code: &str,
+        record: &CodeRecord,
+    ) -> OAuthHttpResult<TokenResponse> {
         let proof_jkt = self.validate_dpop(headers, self.endpoint("/token"), None, None)?;
         if record
             .dpop_jkt
@@ -280,20 +316,21 @@ impl ExampleOAuthAuthorizationServer {
     }
 }
 
-pub(super) fn validate_client_binding(
-    parameters: &OAuthParameters,
-    client: &AuthenticatedClient,
-    record: &CodeRecord,
-) -> OAuthHttpResult<()> {
-    if client.subject != record.client_subject
-        || client.instance_key_thumbprint != record.client_instance_key_thumbprint
-        || parameters
-            .get("client_id")
-            .is_some_and(|client_id| client_id != &record.client_id)
-    {
-        return Err(OAuthHttpError::new(OAuthHttpErrorReason::InvalidGrant));
+fn code_binding(record: &CodeRecord) -> CodeBinding<'_> {
+    CodeBinding {
+        client: CodeClient {
+            id: &record.client_id,
+            subject: &record.client_subject,
+            instance: &record.client_instance_key_thumbprint,
+        },
+        challenge: &record.code_challenge,
     }
-    Ok(())
+}
+
+pub(super) fn derive_s256_challenge(verifier: &str) -> OAuthHttpResult<PkceChallenge> {
+    let verifier = PkceVerifier::new(SecretString::new(verifier.to_owned().into_boxed_str()))
+        .map_err(|_| OAuthHttpError::new(OAuthHttpErrorReason::InvalidGrant))?;
+    Ok(verifier.challenge())
 }
 
 pub(super) fn validate_refresh_client_binding(

@@ -12,6 +12,15 @@ use zeroize::{Zeroize, Zeroizing};
 
 use crate::oauth_authorization_server_capabilities::OAuthAuthorizationServerCapabilities;
 
+// Share the conformance issuer's exchange gate with the library proof target.
+#[cfg(kani)]
+#[path = "../examples/issuer/validate_code_exchange.rs"]
+mod validate_code_exchange;
+
+#[cfg(kani)]
+#[path = "tests/code_exchange_proofs.rs"]
+mod code_exchange_proofs;
+
 /// Maximum JSON response emitted by the co-located OAuth adapter.
 const MAX_OAUTH_RESPONSE_JSON_BYTES: usize = 65_536;
 

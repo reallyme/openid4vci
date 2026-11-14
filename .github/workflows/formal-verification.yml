@@ -47,7 +47,7 @@ jobs:
           cargo kani setup
           cargo kani --version -v
 
-      - name: Verify issuer harnesses
+      - name: Verify issuer, HTTP, and OAuth exchange harnesses
         run: |
           cargo metadata --locked --format-version 1 > /dev/null
           cargo kani -p openid4vci-issuer --no-default-features --features native

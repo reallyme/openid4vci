@@ -35,11 +35,9 @@ use reallyme_codec::base64url::bytes_to_base64url;
 use reallyme_crypto::core::RngOutputKind;
 use reallyme_crypto::csprng::{generate_bytes, OsSecureRandom};
 use reallyme_crypto::jwk::Jwk;
-use reallyme_openid_oauth::PkceVerifier;
 use reallyme_openid_oauth::{
     jwk_thumbprint, AttestationClientAuthentication, DpopProof, DpopValidationContext,
 };
-use secrecy::SecretString;
 use serde_json::Value;
 
 impl ExampleOAuthAuthorizationServer {
@@ -236,17 +234,6 @@ impl ExampleOAuthAuthorizationServer {
             .map_err(|_| OAuthHttpError::new(OAuthHttpErrorReason::InvalidDpopProof))
     }
 
-    pub(super) fn verify_pkce_s256(verifier: &str, challenge: &str) -> OAuthHttpResult<()> {
-        let verifier = PkceVerifier::new(SecretString::new(verifier.to_owned().into_boxed_str()))
-            .map_err(|_| OAuthHttpError::new(OAuthHttpErrorReason::InvalidGrant))?;
-        let observed = verifier.challenge();
-        if observed.code_challenge == challenge {
-            Ok(())
-        } else {
-            Err(OAuthHttpError::new(OAuthHttpErrorReason::InvalidGrant))
-        }
-    }
-
     pub(super) fn now_unix_seconds() -> OAuthHttpResult<u64> {
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -338,7 +325,6 @@ impl OAuthAuthorizationServer for ExampleOAuthAuthorizationServer {
             // client registration has been checked by this provider.
             return self.direct_authorization_error(parameters);
         };
-        let now = Self::now_unix_seconds()?;
         let client_id = Self::required(parameters, "client_id")?;
         let mut records = self
             .par_records
@@ -358,6 +344,8 @@ impl OAuthAuthorizationServer for ExampleOAuthAuthorizationServer {
             // request URI. The front-channel redirect_uri remains ignored.
             return self.invalid_request_uri_response(&retained_record);
         }
+        // Time spent waiting for the store lock counts toward PAR expiry.
+        let now = Self::now_unix_seconds()?;
         if now >= record.expires_at || record.used {
             let retained_record = record.clone();
             drop(records);
