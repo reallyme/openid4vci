@@ -12,8 +12,10 @@ on:
       - "rust-toolchain.toml"
       - "crates/**/*.rs"
       - "crates/**/Cargo.toml"
+      - "crates/http/tests/fixtures/formal/**"
       - "conformance/formal/**"
       - "scripts/check-formal-models.sh"
+      - "scripts/check-formal-traces.py"
   push:
     branches: [main]
     paths:
@@ -23,8 +25,10 @@ on:
       - "rust-toolchain.toml"
       - "crates/**/*.rs"
       - "crates/**/Cargo.toml"
+      - "crates/http/tests/fixtures/formal/**"
       - "conformance/formal/**"
       - "scripts/check-formal-models.sh"
+      - "scripts/check-formal-traces.py"
   workflow_dispatch:
 
 permissions:

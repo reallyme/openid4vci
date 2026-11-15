@@ -4,8 +4,8 @@
 
 set -euo pipefail
 
-if (( $# != 1 )); then
-  printf 'Usage: %s /path/to/tla2tools-1.7.4.jar\n' "$0" >&2
+if (( $# < 1 || $# > 2 )) || [[ $# == 2 && $2 != --update-traces ]]; then
+  printf 'Usage: %s /path/to/tla2tools-1.7.4.jar [--update-traces]\n' "$0" >&2
   exit 2
 fi
 
@@ -48,3 +48,17 @@ for config in "${configs[@]}"; do
   java -Xmx512m -XX:+UseParallelGC -cp "$jar" tlc2.TLC -workers 2 \
     -config "./$config_name" "./$module_name"
 done
+
+trace_source="$model_source/traces"
+cp "$trace_source"/*.tla "$trace_source"/*.cfg "$model_dir/"
+for config in "$trace_source"/*.cfg; do
+  config_name=${config##*/}
+  model=${config_name%.cfg}
+  printf 'Exporting TLC replay %s\n' "$model"
+  java -Xmx512m -XX:+UseParallelGC -cp "$jar" tlc2.TLC -workers 1 \
+    -metadir "$model_dir/states-$model" -userFile "$model_dir/$model.rows" \
+    -config "./$config_name" "./$model.tla"
+done
+
+python3 "$repo_root/scripts/check-formal-traces.py" "$model_dir" \
+  "$repo_root/crates/http/tests/fixtures/formal" "${@:2}"

@@ -62,19 +62,22 @@ StartCode(attempt, input) ==
     /\ codeInput' = [codeInput EXCEPT ![attempt] = input]
     /\ UNCHANGED <<now, parUsed, parState, parInput, codeDeadline, codeAvailable>>
 
-\* The composed issuer takes the code atomically before checking the binding.
-\* A missing verifier fails before taking the code.
+\* The store removes an expired code without giving the exchange a claim.
+\* A missing verifier fails before the store is called.
 TakeCode(attempt) ==
     /\ codeState[attempt] = "in-flight"
-    /\ LET taken == codeAvailable /\ codeInput[attempt] # "missing-verifier"
+    /\ LET removed == codeAvailable /\ codeInput[attempt] # "missing-verifier"
+           taken == removed /\ now < codeDeadline
        IN /\ codeState' = [codeState EXCEPT ![attempt] = IF taken THEN "taken" ELSE "rejected"]
-          /\ codeAvailable' = (codeAvailable /\ ~taken)
+          /\ codeAvailable' = (codeAvailable /\ ~removed)
     /\ UNCHANGED <<now, parUsed, parState, parInput, codeDeadline, codeInput>>
 
 \* S256 and authenticated client binding are abstract input classifications.
+\* A successful take is already bound to its time. Publication has its own
+\* deadline, modeled in OAuthCodePublicationDeadline.
 ValidateExchange(attempt) ==
     /\ codeState[attempt] = "taken"
-    /\ LET allowed == now < codeDeadline /\ codeInput[attempt] = "valid"
+    /\ LET allowed == codeInput[attempt] = "valid"
        IN codeState' = [codeState EXCEPT ![attempt] = IF allowed THEN "authorized" ELSE "failed"]
     /\ UNCHANGED <<now, parUsed, parState, parInput, codeDeadline, codeAvailable, codeInput>>
 
@@ -129,7 +132,6 @@ ParRequiresBinding == \A attempt \in ParClaims : parInput[attempt] \in {"allow",
 TokenRequiresBinding == \A attempt \in TokensIssued : codeInput[attempt] = "valid"
 ClaimsRespectExpiry ==
     [][ /\ (ParClaims' \ ParClaims # {} => now < ParExpiry)
-        /\ ((\E attempt \in CodeAttempts : codeState[attempt] = "taken" /\ codeState'[attempt] = "authorized")
-             => now < codeDeadline) ]_vars
+        /\ (CodeClaims' \ CodeClaims # {} => now < codeDeadline) ]_vars
 
 =============================================================================

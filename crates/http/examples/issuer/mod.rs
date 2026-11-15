@@ -23,6 +23,8 @@ mod issue_tests;
 mod mdoc;
 #[cfg(test)]
 mod mdoc_tests;
+#[cfg(test)]
+mod oauth_replay_tests;
 mod run;
 #[cfg(test)]
 mod run_tests;

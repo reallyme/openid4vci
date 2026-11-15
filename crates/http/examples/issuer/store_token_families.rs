@@ -331,3 +331,7 @@ fn invalid_grant() -> OAuthHttpError {
 fn store_error() -> OAuthHttpError {
     OAuthHttpError::new(OAuthHttpErrorReason::InvalidRequest)
 }
+
+#[cfg(test)]
+#[path = "inspect_token_store_tests.rs"]
+mod inspect_token_store_tests;

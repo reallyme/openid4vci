@@ -289,7 +289,7 @@ impl OAuthAuthorizationServer for ExampleOAuthAuthorizationServer {
                 .get("dpop_jkt")
                 .map(|requested_jkt| requested_jkt.to_owned())
         };
-        let now = Self::now_unix_seconds()?;
+        let now = self.tokens.now()?;
         let expires_at = now
             .checked_add(PAR_EXPIRES_IN_SECONDS)
             .ok_or(OAuthHttpError::new(OAuthHttpErrorReason::InvalidRequest))?;
@@ -345,8 +345,9 @@ impl OAuthAuthorizationServer for ExampleOAuthAuthorizationServer {
             // request URI. The front-channel redirect_uri remains ignored.
             return self.invalid_request_uri_response(&retained_record);
         }
-        // Time spent waiting for the store lock counts toward PAR expiry.
-        let now = Self::now_unix_seconds()?;
+        // Sample the shared OAuth clock after acquiring the PAR lock. Token
+        // store operations never acquire the PAR lock.
+        let now = self.tokens.now()?;
         if now >= record.expires_at || record.used {
             let retained_record = record.clone();
             drop(records);

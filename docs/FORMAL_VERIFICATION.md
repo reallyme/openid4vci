@@ -259,9 +259,10 @@ two competing requests at each stage of one authorization flow. It checks that
 a PAR completion consumes the request URI at most once and only for the bound
 client while the URI is live. Preliminary browser visits do not consume it.
 Denial and failure after a claim leave the PAR consumed. At the token endpoint,
-at most one request takes the issued code, and leaving the verifier blank fails
-before taking it. After a take, successful exchange requires a live code and
-the correct client and PKCE binding. The store steps are atomic in the model.
+at most one request takes the live code. Leaving the verifier blank fails
+before store access. At exact expiry the store removes the code from available
+state without granting a claim. After a live take, exchange requires the correct
+client and PKCE binding. The store steps are atomic in the model.
 Recovery of a deployed store requires separate evidence.
 See [RFC 9126](https://www.rfc-editor.org/rfc/rfc9126.html#section-4)
 and [RFC 6749](https://www.rfc-editor.org/rfc/rfc6749.html#section-4.1.2).
@@ -433,11 +434,46 @@ Claim authorization and signing policy come from the issuer
 application. The commitment transcript and reserved Merkle leaf derivation
 come from `reallyme-zk-api`.
 
+## Store trace replay
+
+TLC runs eight selected schedules using the existing authorization redemption
+and deferred issuance model actions. The replay modules project the decisions
+and state visible at the Rust boundaries. Formal CI regenerates those
+observations and checks them against the fixtures. Rust CI replays the fixtures
+in the conformance issuer example and the Axum issuer tests.
+[Schedules](../conformance/formal/traces) and [fixtures](../crates/http/tests/fixtures/formal).
+
+- OAuth replay observes the conformance issuer's PAR redirects, retained
+  single-use flag, code availability and expiry, and published access and
+  refresh tokens. The route combines adjacent model actions at one instant.
+  The injected clock preserves the model's distance from each deadline while
+  the example issues codes with its configured lifetime. The schedules cover
+  PAR preview, denial, wrong client, expiry, missing and mismatched PKCE
+  verifiers, and successful redemption one second before expiry. Both PAR
+  completion and code redemption are exercised at exact expiry.
+  [OAuth replay test](../crates/http/examples/issuer/oauth_replay_tests.rs).
+- Deferred replay exercises the HTTP route with an injected grant validator
+  and the actual in-memory ready store. A pending transaction becomes ready
+  when the fixture inserts its credential. The replay compares poll decisions,
+  store claim counts, and final availability and capacity. It covers a wrong
+  grant, competing owner polls, and a ready transaction polled at exact
+  expiry. The schedule fixes the order in which competing operations reach
+  the store. The existing concurrent test also runs them on separate workers.
+  [Deferred replay test](../crates/http/tests/axum_issuer_tests/deferred_replay_tests.rs).
+
+Regenerate the fixtures after changing a replay schedule or its projection.
+
+```sh
+bash scripts/check-formal-models.sh /path/to/tla2tools-1.7.4.jar --update-traces
+cargo test --locked -p openid4vci-http --example issuer --features axum,identity-jose,tls tlc_oauth_redemption_traces
+cargo test --locked -p openid4vci-http --test axum_issuer_tests --features axum tlc_deferred_issuance_traces
+```
+
 ## Further proof obligations
 
 | Priority | Boundary | Property and method |
 | --- | --- | --- |
-| 1 | State models and Rust stores | Replay selected TLC traces against the real code, PAR, and deferred stores with injected clocks. Compare accepted transitions and terminal state, including cleanup at exact expiry. |
+| 1 | Token-family publication and revocation | Replay the publication deadline, cleanup, and revocation models against the token-family store. Compare live access and refresh indexes after replay, and try stale publication after a replacement claim takes the old slot. |
 | 2 | Protected HTTP routes | Extend Kani checks to Notification and Deferred Credential Endpoint authorization and the shared security-header checks. Cover rejection before a resolver or handler is called. |
 | 3 | Credential commitment wire contract | Check the salted lineage claim digest on the wire in both hash lanes against independent specification vectors. Check digest-to-leaf derivation against those vectors in the ZK implementation. |
 | Composition | End-to-end role and session binding | Check actual wallet endpoint routing, token response identifiers, and application-owned pre-signing intent checks in the issuer and wallet composition. A symbolic protocol model can check agreement across issuer, authorization server, and wallet once these roles and trust assumptions are fixed. |

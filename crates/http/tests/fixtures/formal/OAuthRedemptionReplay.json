@@ -1,0 +1,21 @@
+[
+  {"scenario": "code-at-expiry", "step": 3, "now": 0, "operation": "par", "input": "allow", "decision": "issued-code", "par_used": 1, "code_created": 1, "code_available": 1, "par_expiry": 2, "code_deadline": 2, "token_issued": 0},
+  {"scenario": "code-at-expiry", "step": 7, "now": 2, "operation": "code", "input": "valid", "decision": "rejected", "par_used": 1, "code_created": 1, "code_available": 0, "par_expiry": 2, "code_deadline": 2, "token_issued": 0},
+  {"scenario": "code-at-expiry", "step": 9, "now": 2, "operation": "code", "input": "valid", "decision": "rejected", "par_used": 1, "code_created": 1, "code_available": 0, "par_expiry": 2, "code_deadline": 2, "token_issued": 0},
+  {"scenario": "code-at-expiry", "step": 10, "now": 2, "operation": "final", "input": "", "decision": "", "par_used": 1, "code_created": 1, "code_available": 0, "par_expiry": 2, "code_deadline": 2, "token_issued": 0},
+  {"scenario": "code-binding", "step": 3, "now": 0, "operation": "par", "input": "allow", "decision": "issued-code", "par_used": 1, "code_created": 1, "code_available": 1, "par_expiry": 2, "code_deadline": 2, "token_issued": 0},
+  {"scenario": "code-binding", "step": 7, "now": 0, "operation": "code", "input": "wrong-verifier", "decision": "failed", "par_used": 1, "code_created": 1, "code_available": 0, "par_expiry": 2, "code_deadline": 2, "token_issued": 0},
+  {"scenario": "code-binding", "step": 8, "now": 0, "operation": "code", "input": "valid", "decision": "rejected", "par_used": 1, "code_created": 1, "code_available": 0, "par_expiry": 2, "code_deadline": 2, "token_issued": 0},
+  {"scenario": "code-binding", "step": 9, "now": 0, "operation": "final", "input": "", "decision": "", "par_used": 1, "code_created": 1, "code_available": 0, "par_expiry": 2, "code_deadline": 2, "token_issued": 0},
+  {"scenario": "par-at-expiry", "step": 2, "now": 0, "operation": "par", "input": "wrong-client", "decision": "rejected", "par_used": 0, "code_created": 0, "code_available": 0, "par_expiry": 2, "code_deadline": 0, "token_issued": 0},
+  {"scenario": "par-at-expiry", "step": 6, "now": 2, "operation": "par", "input": "allow", "decision": "rejected", "par_used": 0, "code_created": 0, "code_available": 0, "par_expiry": 2, "code_deadline": 0, "token_issued": 0},
+  {"scenario": "par-at-expiry", "step": 7, "now": 2, "operation": "final", "input": "", "decision": "", "par_used": 0, "code_created": 0, "code_available": 0, "par_expiry": 2, "code_deadline": 0, "token_issued": 0},
+  {"scenario": "par-denied", "step": 3, "now": 0, "operation": "par", "input": "deny", "decision": "denied", "par_used": 1, "code_created": 0, "code_available": 0, "par_expiry": 2, "code_deadline": 0, "token_issued": 0},
+  {"scenario": "par-denied", "step": 4, "now": 0, "operation": "par", "input": "allow", "decision": "rejected", "par_used": 1, "code_created": 0, "code_available": 0, "par_expiry": 2, "code_deadline": 0, "token_issued": 0},
+  {"scenario": "par-denied", "step": 5, "now": 0, "operation": "final", "input": "", "decision": "", "par_used": 1, "code_created": 0, "code_available": 0, "par_expiry": 2, "code_deadline": 0, "token_issued": 0},
+  {"scenario": "successful-exchange", "step": 2, "now": 0, "operation": "par", "input": "preview", "decision": "previewed", "par_used": 0, "code_created": 0, "code_available": 0, "par_expiry": 2, "code_deadline": 0, "token_issued": 0},
+  {"scenario": "successful-exchange", "step": 6, "now": 1, "operation": "par", "input": "allow", "decision": "issued-code", "par_used": 1, "code_created": 1, "code_available": 1, "par_expiry": 2, "code_deadline": 3, "token_issued": 0},
+  {"scenario": "successful-exchange", "step": 8, "now": 1, "operation": "code", "input": "missing-verifier", "decision": "rejected", "par_used": 1, "code_created": 1, "code_available": 1, "par_expiry": 2, "code_deadline": 3, "token_issued": 0},
+  {"scenario": "successful-exchange", "step": 13, "now": 2, "operation": "code", "input": "valid", "decision": "issued-token", "par_used": 1, "code_created": 1, "code_available": 0, "par_expiry": 2, "code_deadline": 3, "token_issued": 1},
+  {"scenario": "successful-exchange", "step": 14, "now": 2, "operation": "final", "input": "", "decision": "", "par_used": 1, "code_created": 1, "code_available": 0, "par_expiry": 2, "code_deadline": 3, "token_issued": 1}
+]

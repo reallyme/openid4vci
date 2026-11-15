@@ -4,7 +4,7 @@
 
 //! Exercises deferred claim authorization and expiry at the HTTP boundary.
 
-use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicUsize, Ordering};
 use std::sync::{Arc, Barrier};
 
 use axum::body::Body;
@@ -20,11 +20,16 @@ use openid4vci_issuer::{
     IssuanceAuthorization, IssuanceOutcome, IssuedCredential, IssuerError, IssuerResult,
     IssuerStatus, PassThroughCredentialEncoder,
 };
-use openid4vci_types::{CredentialFormat, CredentialRequest, CredentialSelector};
+use openid4vci_types::{
+    CredentialFormat, CredentialRequest, CredentialResponse, CredentialSelector,
+};
 use serde_json::{json, Value};
 use tower::ServiceExt;
 
 use super::exercise_axum_issuer::{parts, response_body, RouteTestError};
+
+#[path = "deferred_replay_tests.rs"]
+mod replay_tests;
 
 const CONFIGURATION: &str = "pid";
 const CLIENT: &str = "wallet";
@@ -52,7 +57,9 @@ async fn deferred_claims_require_the_owner_and_are_single_use_until_expiry(
     let resolver = Arc::new(ReadyResolver {
         store,
         clock: clock.clone(),
+        pending: AtomicBool::new(false),
         calls: AtomicUsize::new(0),
+        claims: AtomicUsize::new(0),
     });
     let mut configuration = parts()?;
     configuration.access_token_validator = Arc::new(GrantValidator);
@@ -179,7 +186,9 @@ impl Clock for TestTime {
 struct ReadyResolver {
     store: Arc<InMemoryDeferredStore>,
     clock: Arc<TestTime>,
+    pending: AtomicBool,
     calls: AtomicUsize,
+    claims: AtomicUsize,
 }
 
 impl DeferredIssuer for ReadyResolver {
@@ -191,9 +200,15 @@ impl DeferredIssuer for ReadyResolver {
         assert_eq!(authorization.subject_handle(), OWNER_GRANT);
         assert_eq!(authorization.client_id(), Some(CLIENT));
         self.calls.fetch_add(1, Ordering::SeqCst);
+        if self.pending.load(Ordering::SeqCst) {
+            let response = CredentialResponse::deferred(transaction.to_owned(), 1)
+                .map_err(|_| IssuerError::new(IssuerStatus::InvalidTransaction))?;
+            return Ok(DeferredResolution::new(IssuanceOutcome::Deferred(response)));
+        }
         let now = u64::try_from(self.clock.now_unix())
             .map_err(|_| IssuerError::new(IssuerStatus::InvalidTransaction))?;
         let record = self.store.take(transaction, now)?;
+        self.claims.fetch_add(1, Ordering::SeqCst);
         let response = record.encode_response(
             &PassThroughCredentialEncoder::new(CredentialFormat::SdJwtVc),
             None,

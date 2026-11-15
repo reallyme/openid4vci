@@ -20,7 +20,7 @@ use super::store_authorization_state::{
     RefreshTokenRecord,
 };
 
-const VERIFIER: &str = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+pub(super) const VERIFIER: &str = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
 const CHALLENGE: &str = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
 const CODE: &str = "recorded-authorization-code";
 const OTHER_CODE: &str = "unrelated-authorization-code";
