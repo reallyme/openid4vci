@@ -47,11 +47,12 @@ jobs:
           cargo kani setup
           cargo kani --version -v
 
-      - name: Verify issuer, HTTP, and OAuth exchange harnesses
+      - name: Verify issuer, HTTP, and wallet harnesses
         run: |
           cargo metadata --locked --format-version 1 > /dev/null
           cargo kani -p openid4vci-issuer --no-default-features --features native
           cargo kani -p openid4vci-http --no-default-features --features axum
+          cargo kani -p reallyme-openid4vci-wallet --no-default-features --features native -Z stubbing
           git diff --exit-code HEAD -- Cargo.lock
 
   protocol-models:

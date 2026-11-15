@@ -66,19 +66,34 @@ fn pre_authorized_offer_transitions_to_token_and_credential_requests() -> Wallet
         .first()
         .cloned()
         .ok_or_else(|| WalletError::new(WalletStatus::InvalidRequest))?;
+    let mut metadata = issuer_metadata()?;
+    let authorization_server = "https://as.example";
+    metadata.authorization_servers = Some(vec![authorization_server.to_owned()]);
     let issuance = ValidatedCredentialOffer::new(
         resolved,
-        &issuer_metadata()?,
+        &metadata,
         CredentialOfferGrantType::PreAuthorizedCode,
-        "https://issuer.example".to_owned(),
+        authorization_server.to_owned(),
     )?;
     let token_request = PreAuthorizedTokenRequest::new(
         &issuance,
         Some(&tx_secret),
         Some("wallet-client".to_owned()),
     )?;
+    assert_eq!(token_request.authorization_server(), authorization_server);
     let token_json = serde_json::to_value(&token_request)
         .map_err(|_| WalletError::new(WalletStatus::InvalidRequest))?;
+    assert!(token_json.get("authorization_server").is_none());
+    assert_eq!(
+        token_json.get("grant_type").and_then(Value::as_str),
+        Some("urn:ietf:params:oauth:grant-type:pre-authorized_code")
+    );
+    assert_eq!(
+        token_json
+            .get("pre-authorized_code")
+            .and_then(Value::as_str),
+        Some("pre-authorized-code")
+    );
     assert_eq!(
         token_json.get("tx_code").and_then(Value::as_str),
         Some("123456")
@@ -100,6 +115,14 @@ fn pre_authorized_offer_transitions_to_token_and_credential_requests() -> Wallet
         Some("pid")
     );
     assert_eq!(credential_request.dpop_proof_jwt(), Some("dpop.jwt"));
+    assert_eq!(
+        credential_request.credential_issuer(),
+        metadata.credential_issuer
+    );
+    assert_eq!(
+        credential_request.credential_endpoint(),
+        metadata.credential_endpoint
+    );
     Ok(())
 }
 
@@ -145,8 +168,13 @@ fn authorization_code_offer_transitions_to_token_and_credential_requests() -> Wa
         &pkce_verifier,
         Some("wallet-client".to_owned()),
     )?;
+    assert_eq!(
+        token_request.authorization_server(),
+        "https://issuer.example"
+    );
     let token_json = serde_json::to_value(&token_request)
         .map_err(|_| WalletError::new(WalletStatus::InvalidRequest))?;
+    assert!(token_json.get("authorization_server").is_none());
     assert_eq!(
         token_json.get("grant_type").and_then(Value::as_str),
         Some("authorization_code")
@@ -171,12 +199,85 @@ fn authorization_code_offer_transitions_to_token_and_credential_requests() -> Wa
     let plaintext = credential_request.plaintext_json()?;
     let plaintext: Value = serde_json::from_str(&plaintext)
         .map_err(|_| WalletError::new(WalletStatus::InvalidRequest))?;
+    assert!(plaintext.get("credential_issuer").is_none());
+    assert!(plaintext.get("credential_endpoint").is_none());
     assert_eq!(
         plaintext
             .get("credential_configuration_id")
             .and_then(Value::as_str),
         Some("pid")
     );
+    Ok(())
+}
+
+#[test]
+fn mixed_offer_with_unadvertised_configuration_cannot_start_issuance() -> WalletResult<()> {
+    let mut offer = pre_authorized_offer()?;
+    offer
+        .credential_configuration_ids
+        .push("unadvertised".to_owned());
+    let result = ValidatedIssuance::new(
+        offer,
+        &issuer_metadata()?,
+        CredentialOfferGrantType::PreAuthorizedCode,
+        "https://issuer.example".to_owned(),
+    );
+    assert_eq!(
+        result.err().map(|error| error.status()),
+        Some(WalletStatus::InvalidRequest)
+    );
+    Ok(())
+}
+
+#[test]
+fn supplied_metadata_must_retain_endpoint_server_and_configuration() -> WalletResult<()> {
+    let mut original = issuer_metadata()?;
+    let server = "https://as.example";
+    original.authorization_servers = Some(vec![server.to_owned()]);
+    let issuance = ValidatedIssuance::wallet_initiated(&original, server.to_owned())?;
+    let request = CredentialRequest {
+        credential_configuration_id: Some("pid".to_owned()),
+        credential_identifier: None,
+        proofs: None,
+        credential_response_encryption: None,
+        reallyme_zk_v1_issuance: None,
+    };
+    let bound = WalletCredentialRequest::new_with_issuer_metadata(
+        &issuance,
+        request.clone(),
+        None,
+        &original,
+    )?;
+    assert_eq!(bound.credential_endpoint(), original.credential_endpoint);
+
+    let mut different_endpoint = original.clone();
+    different_endpoint.credential_endpoint = "https://issuer.example/other".to_owned();
+    let mut different_server = original.clone();
+    different_server.authorization_servers = Some(vec!["https://other-as.example".to_owned()]);
+    let mut different_configuration = original;
+    let configuration = different_configuration
+        .credential_configurations_supported
+        .remove("pid")
+        .ok_or_else(|| WalletError::new(WalletStatus::MissingRequiredValue))?;
+    different_configuration
+        .credential_configurations_supported
+        .insert("other".to_owned(), configuration);
+    for (changed, expected) in [
+        (
+            different_endpoint,
+            WalletStatus::IssuerMetadataIssuerMismatch,
+        ),
+        (different_server, WalletStatus::InvalidAuthorizationServer),
+        (different_configuration, WalletStatus::InvalidRequest),
+    ] {
+        let result = WalletCredentialRequest::new_with_issuer_metadata(
+            &issuance,
+            request.clone(),
+            None,
+            &changed,
+        );
+        assert_eq!(result.err().map(|error| error.status()), Some(expected));
+    }
     Ok(())
 }
 

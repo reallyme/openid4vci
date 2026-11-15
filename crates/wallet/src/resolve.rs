@@ -29,6 +29,7 @@ pub struct ValidatedIssuance {
     offer: Option<CredentialOffer>,
     grant_type: CredentialOfferGrantType,
     credential_issuer: String,
+    credential_endpoint: String,
     authorization_server: String,
     credential_configuration_ids: Vec<String>,
     request_encryption: Option<CredentialRequestEncryptionMetadata>,
@@ -51,19 +52,37 @@ impl core::fmt::Debug for ValidatedIssuance {
 }
 
 impl ValidatedIssuance {
-    /// Validates an offer and binds it to one grant and authorization server.
+    /// Binds an offer to trusted issuer metadata, one grant, and one authorization server.
+    ///
+    /// Every offered configuration must be advertised by the issuer.
     pub fn new(
         offer: CredentialOffer,
         metadata: &IssuerMetadata,
         grant_type: CredentialOfferGrantType,
         authorization_server: String,
     ) -> WalletResult<Self> {
-        validate_offer_authorization_servers(&offer, metadata)?;
-        let allowed = metadata.authorization_servers.as_ref().map_or_else(
-            || authorization_server == metadata.credential_issuer,
-            |servers| servers.iter().any(|server| server == &authorization_server),
-        );
-        if !allowed {
+        validate_offer_inputs(&offer, metadata)?;
+        Self::validate_offer_binding(&offer, metadata, grant_type, &authorization_server)?;
+        Ok(Self {
+            credential_issuer: metadata.credential_issuer.clone(),
+            credential_endpoint: metadata.credential_endpoint.clone(),
+            credential_configuration_ids: offer.credential_configuration_ids.clone(),
+            offer: Some(offer),
+            grant_type,
+            authorization_server,
+            request_encryption: metadata.credential_request_encryption.clone(),
+            response_encryption: metadata.credential_response_encryption.clone(),
+        })
+    }
+
+    fn validate_offer_binding(
+        offer: &CredentialOffer,
+        metadata: &IssuerMetadata,
+        grant_type: CredentialOfferGrantType,
+        authorization_server: &str,
+    ) -> WalletResult<()> {
+        validate_offer_server_bindings(offer, metadata)?;
+        if !allows_authorization_server(metadata, authorization_server) {
             return Err(WalletError::new(WalletStatus::InvalidAuthorizationServer));
         }
         let grants = offer
@@ -87,15 +106,14 @@ impl ValidatedIssuance {
         if hint.is_some_and(|hint| hint != authorization_server) {
             return Err(WalletError::new(WalletStatus::InvalidAuthorizationServer));
         }
-        Ok(Self {
-            credential_issuer: offer.credential_issuer.clone(),
-            credential_configuration_ids: offer.credential_configuration_ids.clone(),
-            offer: Some(offer),
-            grant_type,
-            authorization_server,
-            request_encryption: metadata.credential_request_encryption.clone(),
-            response_encryption: metadata.credential_response_encryption.clone(),
-        })
+        if offer
+            .credential_configuration_ids
+            .iter()
+            .any(|id| !advertises_configuration(metadata, id))
+        {
+            return Err(WalletError::new(WalletStatus::InvalidRequest));
+        }
+        Ok(())
     }
 
     /// Binds a wallet-initiated authorization-code flow to validated metadata.
@@ -110,17 +128,14 @@ impl ValidatedIssuance {
         metadata
             .validate()
             .map_err(|_| WalletError::new(WalletStatus::InvalidIssuerMetadata))?;
-        let allowed = metadata.authorization_servers.as_ref().map_or_else(
-            || authorization_server == metadata.credential_issuer,
-            |servers| servers.iter().any(|server| server == &authorization_server),
-        );
-        if !allowed {
+        if !allows_authorization_server(metadata, &authorization_server) {
             return Err(WalletError::new(WalletStatus::InvalidAuthorizationServer));
         }
         Ok(Self {
             offer: None,
             grant_type: CredentialOfferGrantType::AuthorizationCode,
             credential_issuer: metadata.credential_issuer.clone(),
+            credential_endpoint: metadata.credential_endpoint.clone(),
             authorization_server,
             credential_configuration_ids: metadata
                 .credential_configurations_supported
@@ -136,6 +151,18 @@ impl ValidatedIssuance {
     #[must_use]
     pub fn authorization_server(&self) -> &str {
         &self.authorization_server
+    }
+
+    pub(crate) fn credential_route(
+        &self,
+        configuration_id: Option<&str>,
+    ) -> WalletResult<(&str, &str)> {
+        if configuration_id
+            .is_some_and(|configuration_id| !self.allows_configuration(configuration_id))
+        {
+            return Err(WalletError::new(WalletStatus::InvalidRequest));
+        }
+        Ok((&self.credential_issuer, &self.credential_endpoint))
     }
 
     pub(crate) fn require_grant(&self, expected: CredentialOfferGrantType) -> WalletResult<()> {
@@ -157,7 +184,7 @@ impl ValidatedIssuance {
             .ok_or_else(|| WalletError::new(WalletStatus::MissingRequiredValue))
     }
 
-    pub(crate) fn allows_configuration(&self, configuration_id: &str) -> bool {
+    fn allows_configuration(&self, configuration_id: &str) -> bool {
         self.credential_configuration_ids
             .iter()
             .any(|offered| offered == configuration_id)
@@ -175,10 +202,25 @@ impl ValidatedIssuance {
         self.response_encryption.as_ref()
     }
 
-    pub(crate) fn is_bound_to_metadata(&self, metadata: &IssuerMetadata) -> bool {
-        self.credential_issuer == metadata.credential_issuer
-            && self.request_encryption == metadata.credential_request_encryption
-            && self.response_encryption == metadata.credential_response_encryption
+    pub(crate) fn validate_request_metadata(
+        &self,
+        metadata: &IssuerMetadata,
+        configuration_id: Option<&str>,
+    ) -> WalletResult<()> {
+        if self.credential_issuer != metadata.credential_issuer
+            || self.credential_endpoint != metadata.credential_endpoint
+            || self.request_encryption != metadata.credential_request_encryption
+            || self.response_encryption != metadata.credential_response_encryption
+        {
+            return Err(WalletError::new(WalletStatus::IssuerMetadataIssuerMismatch));
+        }
+        if !allows_authorization_server(metadata, &self.authorization_server) {
+            return Err(WalletError::new(WalletStatus::InvalidAuthorizationServer));
+        }
+        if configuration_id.is_some_and(|id| !advertises_configuration(metadata, id)) {
+            return Err(WalletError::new(WalletStatus::InvalidRequest));
+        }
+        Ok(())
     }
 }
 
@@ -209,21 +251,39 @@ pub fn validate_offer_authorization_servers(
     offer: &CredentialOffer,
     metadata: &IssuerMetadata,
 ) -> WalletResult<()> {
+    validate_offer_inputs(offer, metadata)?;
+    validate_offer_server_bindings(offer, metadata)
+}
+
+fn validate_offer_inputs(offer: &CredentialOffer, metadata: &IssuerMetadata) -> WalletResult<()> {
     offer
         .validate()
         .map_err(|_| WalletError::new(WalletStatus::InvalidRequest))?;
     metadata
         .validate()
-        .map_err(|_| WalletError::new(WalletStatus::InvalidIssuerMetadata))?;
+        .map_err(|_| WalletError::new(WalletStatus::InvalidIssuerMetadata))
+}
+
+fn allows_authorization_server(metadata: &IssuerMetadata, candidate: &str) -> bool {
+    metadata.authorization_servers.as_ref().map_or_else(
+        || candidate == metadata.credential_issuer,
+        |servers| servers.iter().any(|server| server == candidate),
+    )
+}
+
+fn advertises_configuration(metadata: &IssuerMetadata, configuration_id: &str) -> bool {
+    metadata
+        .credential_configurations_supported
+        .contains_key(configuration_id)
+}
+
+fn validate_offer_server_bindings(
+    offer: &CredentialOffer,
+    metadata: &IssuerMetadata,
+) -> WalletResult<()> {
     if offer.credential_issuer != metadata.credential_issuer {
         return Err(WalletError::new(WalletStatus::IssuerMetadataIssuerMismatch));
     }
-    let is_allowed = |candidate: &str| {
-        metadata.authorization_servers.as_ref().map_or_else(
-            || candidate == metadata.credential_issuer,
-            |servers| servers.iter().any(|server| server == candidate),
-        )
-    };
     if let Some(grants) = &offer.grants {
         let authorization_code_hint = grants
             .authorization_code
@@ -233,13 +293,11 @@ pub fn validate_offer_authorization_servers(
             .pre_authorized_code
             .as_ref()
             .and_then(|grant| grant.authorization_server.as_deref());
-        for hint in [authorization_code_hint, pre_authorized_hint]
-            .into_iter()
-            .flatten()
+        let hint_is_unapproved = |hint| !allows_authorization_server(metadata, hint);
+        if authorization_code_hint.is_some_and(hint_is_unapproved)
+            || pre_authorized_hint.is_some_and(hint_is_unapproved)
         {
-            if !is_allowed(hint) {
-                return Err(WalletError::new(WalletStatus::InvalidAuthorizationServer));
-            }
+            return Err(WalletError::new(WalletStatus::InvalidAuthorizationServer));
         }
     }
     Ok(())
@@ -266,3 +324,7 @@ pub fn resolve_credential_offer_uri(
         }
     }
 }
+
+#[cfg(kani)]
+#[path = "tests/issuance_binding_proofs.rs"]
+pub(crate) mod issuance_binding_proofs;

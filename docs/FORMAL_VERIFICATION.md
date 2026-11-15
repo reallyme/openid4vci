@@ -352,12 +352,44 @@ stale handle when a new claim reuses the same digest.
 [Token-family store](../crates/http/examples/issuer/store_token_families.rs) and
 [retention tests](../crates/http/examples/issuer/token_retention_tests.rs).
 
+## Wallet issuance context
+
+The wallet [issuance](../crates/wallet/src/tests/issuance_binding_proofs.rs)
+and [token request](../crates/wallet/src/tests/token_request_binding_proofs.rs) harnesses
+check the production binding decisions using bounded issuer, authorization
+server, and configuration identifiers.
+
+- An offer must name the trusted Credential Issuer. The selected server and
+  any grant hints must be approved by issuer metadata. The selected grant
+  must be present and its hint, when supplied, must match the selected server.
+  Every offered configuration must be advertised by the issuer.
+- Each token request builder accepts only its own selected grant and keeps
+  the approved authorization server identifier for endpoint selection.
+- The Credential Request builder obtains its issuer and endpoint from the
+  checked route. The routing harness verifies that a configuration selector
+  must belong to the bound issuance context before that route is returned.
+
+The harnesses assume trusted metadata and syntactically valid offers, metadata,
+and PKCE verifiers. The offer harness models configuration lookup with one
+advertised identifier. The harnesses abstract away backing memory erasure.
+The token request and credential route harnesses take a bound issuance context
+as input.
+Token endpoint discovery, HTTP routing, and authorization of opaque credential
+identifiers from token responses are caller responsibilities.
+The [wallet transition tests](../crates/wallet/tests/state_machine_tests.rs)
+exercise the public constructors, route retention, and wire serialization. They
+also check wallet-initiated issuance and reject updated metadata that changes
+the bound endpoint or removes the approved server or selected configuration.
+
+```sh
+cargo kani -p reallyme-openid4vci-wallet --no-default-features --features native -Z stubbing
+```
+
 ## Further proof obligations
 
 | Priority | Boundary | Property and method |
 | --- | --- | --- |
-| 1 | Wallet issuance context | Use Kani to check binding to trusted issuer metadata, offered configurations, the approved authorization server, and the selected grant. |
-| 2 | ZK issuance | Use Kani to check profile selection and issuance intent binding. Check lineage digest and leaf derivation against an independent specification. |
+| 1 | ZK issuance | Use Kani to check profile selection and issuance intent binding. Check lineage digest and leaf derivation against an independent specification. |
 | Deployment | Durable deferred transaction claims | Run the acceptance checks against the chosen storage and the deployed grant validator. |
 
 Extend models and harnesses alongside the production boundaries they exercise.

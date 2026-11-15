@@ -34,6 +34,7 @@ use crate::{
 /// endpoint serialization boundary.
 pub struct AuthorizationCodeTokenRequest {
     grant_type: GrantType,
+    authorization_server: String,
     code: Zeroizing<String>,
     redirect_uri: String,
     code_verifier: Zeroizing<String>,
@@ -49,6 +50,22 @@ impl AuthorizationCodeTokenRequest {
         pkce_verifier: &PkceVerifier,
         client_id: Option<String>,
     ) -> WalletResult<Self> {
+        Self::from_verified_pkce(
+            issuance,
+            code,
+            redirect_uri,
+            pkce_verifier.expose_secret(),
+            client_id,
+        )
+    }
+
+    fn from_verified_pkce(
+        issuance: &ValidatedIssuance,
+        code: &AuthorizationCode,
+        redirect_uri: String,
+        pkce_verifier: &str,
+        client_id: Option<String>,
+    ) -> WalletResult<Self> {
         issuance.require_grant(CredentialOfferGrantType::AuthorizationCode)?;
         validate_public_string(&redirect_uri)?;
         if let Some(value) = &client_id {
@@ -56,11 +73,18 @@ impl AuthorizationCodeTokenRequest {
         }
         Ok(Self {
             grant_type: GrantType::AuthorizationCode,
+            authorization_server: issuance.authorization_server().to_owned(),
             code: Zeroizing::new(code.expose_secret().to_owned()),
             redirect_uri,
-            code_verifier: Zeroizing::new(pkce_verifier.expose_secret().to_owned()),
+            code_verifier: Zeroizing::new(pkce_verifier.to_owned()),
             client_id,
         })
+    }
+
+    /// Returns the bound authorization server identifier for token endpoint selection.
+    #[must_use]
+    pub fn authorization_server(&self) -> &str {
+        &self.authorization_server
     }
 }
 
@@ -103,6 +127,7 @@ impl Serialize for AuthorizationCodeTokenRequest {
 /// `Serialize` boundary that transmits the request to the token endpoint.
 pub struct PreAuthorizedTokenRequest {
     grant_type: GrantType,
+    authorization_server: String,
     pre_authorized_code: Zeroizing<String>,
     tx_code: Option<Zeroizing<String>>,
     client_id: Option<String>,
@@ -121,10 +146,17 @@ impl PreAuthorizedTokenRequest {
         }
         Ok(Self {
             grant_type: GrantType::PreAuthorizedCode,
+            authorization_server: issuance.authorization_server().to_owned(),
             pre_authorized_code: Zeroizing::new(pre_authorized_code.to_owned()),
             tx_code: tx_code.map(|code| Zeroizing::new(code.expose_secret().to_owned())),
             client_id,
         })
+    }
+
+    /// Returns the bound authorization server identifier for token endpoint selection.
+    #[must_use]
+    pub fn authorization_server(&self) -> &str {
+        &self.authorization_server
     }
 }
 
@@ -164,6 +196,8 @@ impl Serialize for PreAuthorizedTokenRequest {
 #[derive(PartialEq)]
 pub struct WalletCredentialRequest {
     credential_request: CredentialRequest,
+    credential_issuer: String,
+    credential_endpoint: String,
     dpop_proof_jwt: Option<String>,
     request_encryption_required: bool,
     request_encryption_metadata: Option<CredentialRequestEncryptionMetadata>,
@@ -202,9 +236,6 @@ impl WalletCredentialRequest {
         dpop_proof_jwt: Option<String>,
     ) -> WalletResult<Self> {
         validate_public_string(&credential_configuration_id)?;
-        if !issuance.allows_configuration(&credential_configuration_id) {
-            return Err(WalletError::new(WalletStatus::InvalidRequest));
-        }
         Self::new(
             issuance,
             CredentialRequest {
@@ -219,6 +250,8 @@ impl WalletCredentialRequest {
     }
 
     /// Creates a credential request for a credential identifier from token response authorization details.
+    ///
+    /// The caller must obtain the identifier from the token response for this issuance.
     pub fn for_credential_identifier(
         issuance: &ValidatedIssuance,
         credential_identifier: String,
@@ -252,11 +285,8 @@ impl WalletCredentialRequest {
         if let Some(jwt) = &dpop_proof_jwt {
             validate_public_string(jwt)?;
         }
-        if let Some(configuration_id) = &credential_request.credential_configuration_id {
-            if !issuance.allows_configuration(configuration_id) {
-                return Err(WalletError::new(WalletStatus::InvalidRequest));
-            }
-        }
+        let (credential_issuer, credential_endpoint) =
+            issuance.credential_route(credential_request.credential_configuration_id.as_deref())?;
         if let Some(encryption) = &credential_request.credential_response_encryption {
             validate_response_encryption_selection(
                 encryption,
@@ -279,16 +309,17 @@ impl WalletCredentialRequest {
                     .as_ref()
                     .is_some_and(|metadata| metadata.encryption_required),
             credential_request,
+            credential_issuer: credential_issuer.to_owned(),
+            credential_endpoint: credential_endpoint.to_owned(),
             dpop_proof_jwt,
             request_encryption_metadata,
         })
     }
 
-    /// Creates a request while enforcing the issuer's response-encryption policy.
+    /// Creates a request and checks that the supplied metadata still authorizes it.
     ///
-    /// Callers that obtained issuer metadata must use this boundary instead of
-    /// constructing a request in isolation; it prevents a required encrypted
-    /// response from being silently downgraded to plaintext.
+    /// The metadata must retain the bound issuer, endpoint, authorization server,
+    /// and encryption policy. A configuration selector must still be advertised.
     pub fn new_with_issuer_metadata(
         issuance: &ValidatedIssuance,
         credential_request: CredentialRequest,
@@ -298,10 +329,23 @@ impl WalletCredentialRequest {
         issuer_metadata
             .validate()
             .map_err(|_| WalletError::new(WalletStatus::InvalidIssuerMetadata))?;
-        if !issuance.is_bound_to_metadata(issuer_metadata) {
-            return Err(WalletError::new(WalletStatus::IssuerMetadataIssuerMismatch));
-        }
+        issuance.validate_request_metadata(
+            issuer_metadata,
+            credential_request.credential_configuration_id.as_deref(),
+        )?;
         Self::new(issuance, credential_request, dpop_proof_jwt)
+    }
+
+    /// Returns the trusted Credential Issuer identifier for this request.
+    #[must_use]
+    pub fn credential_issuer(&self) -> &str {
+        &self.credential_issuer
+    }
+
+    /// Returns the Credential Endpoint from the metadata bound to this request.
+    #[must_use]
+    pub fn credential_endpoint(&self) -> &str {
+        &self.credential_endpoint
     }
 
     /// Returns the selected credential configuration identifier, if present.
@@ -312,7 +356,7 @@ impl WalletCredentialRequest {
             .as_deref()
     }
 
-    /// Returns the token-authorized credential identifier, if present.
+    /// Returns the supplied credential identifier, if present.
     #[must_use]
     pub fn credential_identifier(&self) -> Option<&str> {
         self.credential_request.credential_identifier.as_deref()
@@ -427,3 +471,7 @@ fn validate_response_encryption_selection(
     }
     Ok(())
 }
+
+#[cfg(kani)]
+#[path = "tests/token_request_binding_proofs.rs"]
+mod token_request_binding_proofs;
