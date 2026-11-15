@@ -31,10 +31,23 @@ permissions:
   contents: read
 
 jobs:
-  issuer-policy:
-    name: Issuer and HTTP authorization (Kani)
+  kani:
+    name: ${{ matrix.package }} (Kani)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package: openid4vci-issuer
+            features: native
+            stubbing: false
+          - package: openid4vci-http
+            features: axum
+            stubbing: false
+          - package: reallyme-openid4vci-wallet
+            features: native
+            stubbing: true
     steps:
       - name: Checkout openid4vci
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,28 +60,52 @@ jobs:
           cargo kani setup
           cargo kani --version -v
 
-      - name: Verify issuer, HTTP, and wallet harnesses
+      - name: Verify Rust harnesses
+        timeout-minutes: 25
+        env:
+          KANI_PACKAGE: ${{ matrix.package }}
+          KANI_FEATURES: ${{ matrix.features }}
+          KANI_STUBBING: ${{ matrix.stubbing }}
         run: |
           cargo metadata --locked --format-version 1 > /dev/null
-          cargo kani -p openid4vci-issuer --no-default-features --features native
-          cargo kani -p openid4vci-http --no-default-features --features axum
-          cargo kani -p reallyme-openid4vci-wallet --no-default-features --features native -Z stubbing
+          flags=(-Z unstable-options --harness-timeout 10m)
+          if [[ "$KANI_STUBBING" == true ]]; then
+            flags+=(-Z stubbing)
+          fi
+          cargo kani -p "$KANI_PACKAGE" --no-default-features --features "$KANI_FEATURES" "${flags[@]}"
           git diff --exit-code HEAD -- Cargo.lock
+
+  issuer-policy:
+    name: Issuer and HTTP authorization (Kani)
+    needs: kani
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Require every Kani package to pass
+        env:
+          KANI_RESULT: ${{ needs.kani.result }}
+        run: test "$KANI_RESULT" = success
 
   protocol-models:
     name: Issuance state models (TLC)
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Checkout openid4vci
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Verify issuance state models
+      - name: Download pinned TLA+ Tools
+        timeout-minutes: 2
         run: |
           jar="$RUNNER_TEMP/tla2tools-1.7.4.jar"
           curl --fail --location --silent --show-error --retry 3 \
+            --connect-timeout 15 --max-time 60 --retry-max-time 90 \
             --output "$jar" \
             https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
-          bash scripts/check-formal-models.sh "$jar"
+
+      - name: Verify issuance state models
+        timeout-minutes: 5
+        run: bash scripts/check-formal-models.sh "$RUNNER_TEMP/tla2tools-1.7.4.jar"

@@ -290,6 +290,58 @@ fn common_root_poseidon2_issues_and_transports_authorized_claims() -> IssuerResu
 }
 
 #[test]
+fn common_root_rejects_wrong_profile_or_commitment_claimset_before_signing() -> IssuerResult<()> {
+    const COMMON_ROOT: &str = "reallyme.zk.common-root.v1";
+    const OTHER_PROFILE: &str = "reallyme.zk.common-root.v2";
+    let prepared = common_root_zk_material()?;
+    let material = &prepared.material;
+    let status = signed_active_status_list(&material.issuer_private_key)?;
+    let verifier = issuer_status_verifier(material);
+    let evidence =
+        IssuanceStatusEvidence::new(&status, &verifier, STATUS_TEST_NOW, STATUS_TEST_FRESHNESS);
+    let claims = [ZkCommonCredentialRootClaim {
+        name: "age",
+        value: b"42",
+        salt: &prepared.claim_salt,
+    }];
+
+    for (profile_id, claimset_id) in [(OTHER_PROFILE, COMMON_ROOT), (COMMON_ROOT, OTHER_PROFILE)] {
+        let mut input = p256_issue_input(
+            material.issuer_public_key.clone(),
+            material.holder_public_key.clone(),
+        );
+        input.profile_id = profile_id.to_owned();
+        input.claimset_id = COMMON_ROOT.to_owned();
+        let key = input.issuer_verification_key.clone();
+        let delegate = DispatchCredentialIssuerSigner {
+            private_key: &material.issuer_private_key,
+            verification_key: &key,
+        };
+        let signer = CountingSigner {
+            delegate: &delegate,
+            called: Cell::new(false),
+        };
+        let mut commitment = material.envelope.claims_commitment.clone();
+        commitment.claimset_id = claimset_id.to_owned();
+        let result = CommonRootIssuedCredential::issue_from_authorized_claims(
+            input,
+            commitment,
+            &signer,
+            &evidence,
+            &material.holder_public_key,
+            prepared.request_binding()?,
+            &claims,
+        );
+        assert_eq!(
+            result.err().map(|error| error.status()),
+            Some(IssuerStatus::EncodingFailed)
+        );
+        assert!(!signer.called.get());
+    }
+    Ok(())
+}
+
+#[test]
 fn common_root_poseidon2_rejects_sha256_metadata_before_signing() -> IssuerResult<()> {
     let prepared = common_root_zk_material_for_lane(ZkCredentialHashAlgorithm::Poseidon2)?;
     let mut issue_input = p256_issue_input(

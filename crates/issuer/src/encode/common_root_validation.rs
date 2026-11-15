@@ -40,15 +40,15 @@ fn common_root_payload(
     }
     Ok(Value::String(bytes_to_base64url(&encoded)))
 }
-#[derive(Zeroize, ZeroizeOnDrop)]
-struct ValidatedCommonRootPayload {
+#[derive(PartialEq, Zeroize, ZeroizeOnDrop)]
+struct CommonRootRequestFields {
     claims_root: [u8; DIGEST_BYTES],
     verified_holder_public_key: [u8; P256_SEC1_UNCOMPRESSED_BYTES],
     lineage_tag_commitment: [u8; LINEAGE_TAG_COMMITMENT_BYTES],
     wallet_opening_commitment: [u8; WALLET_OPENING_COMMITMENT_BYTES],
     opaque_lineage_claim_digest: [u8; LINEAGE_CLAIM_DIGEST_BYTES],
 }
-fn validate_common_root_payload(value: &Value) -> IssuerResult<ValidatedCommonRootPayload> {
+fn validate_common_root_payload(value: &Value) -> IssuerResult<CommonRootRequestFields> {
     let encoded = value
         .as_str()
         .ok_or(IssuerError::new(IssuerStatus::EncodingFailed))?;
@@ -79,7 +79,7 @@ fn validate_common_root_payload(value: &Value) -> IssuerResult<ValidatedCommonRo
 }
 fn validate_matching_issuance_request(
     request: &CredentialRequest,
-    payload: &ValidatedCommonRootPayload,
+    payload: &CommonRootRequestFields,
 ) -> IssuerResult<()> {
     let issuance = request
         .reallyme_zk_v1_issuance
@@ -117,22 +117,28 @@ fn validate_matching_issuance_request(
     {
         return Err(IssuerError::new(IssuerStatus::EncodingFailed));
     }
-    let requested_holder_public_key = normalize_p256_sec1(&wire.verified_holder_public_key)?;
-    if fixed_hash(&wire.claims_root)? != payload.claims_root
-        || requested_holder_public_key != payload.verified_holder_public_key
-        || fixed_lineage_tag_commitment(&wire.lineage_tag_commitment)?
-            != payload.lineage_tag_commitment
-        || fixed_wallet_opening_commitment(&wire.wallet_opening_commitment)?
-            != payload.wallet_opening_commitment
-        || fixed_lineage_claim_digest(&wire.opaque_lineage_leaf)? != payload.opaque_lineage_claim_digest
-    {
+    let requested = CommonRootRequestFields {
+        claims_root: fixed_hash(&wire.claims_root)?,
+        verified_holder_public_key: normalize_p256_sec1(&wire.verified_holder_public_key)?,
+        lineage_tag_commitment: fixed_lineage_tag_commitment(&wire.lineage_tag_commitment)?,
+        wallet_opening_commitment: fixed_wallet_opening_commitment(&wire.wallet_opening_commitment)?,
+        opaque_lineage_claim_digest: fixed_lineage_claim_digest(&wire.opaque_lineage_leaf)?,
+    };
+    require_matching_common_root_request_fields(&requested, payload)
+}
+
+fn require_matching_common_root_request_fields(
+    requested: &CommonRootRequestFields,
+    issued: &CommonRootRequestFields,
+) -> IssuerResult<()> {
+    if requested != issued {
         return Err(IssuerError::new(IssuerStatus::EncodingFailed));
     }
     Ok(())
 }
 fn validate_wire_issuance_payload(
     wire: &pb::ReallyMeZkV1Credential,
-) -> IssuerResult<ValidatedCommonRootPayload> {
+) -> IssuerResult<CommonRootRequestFields> {
     if wire.version != WIRE_VERSION
         || wire.verified_holder_public_key.len() != P256_SEC1_UNCOMPRESSED_BYTES
         || wire.lineage_tag_commitment.len() != LINEAGE_TAG_COMMITMENT_BYTES
@@ -173,7 +179,7 @@ fn validate_wire_issuance_payload(
         &status,
         &wire.verified_holder_public_key,
     )?;
-    Ok(ValidatedCommonRootPayload {
+    Ok(CommonRootRequestFields {
         claims_root: proof_binding.claims_root,
         verified_holder_public_key: normalize_p256_sec1(&wire.verified_holder_public_key)?,
         lineage_tag_commitment: fixed_lineage_tag_commitment(&wire.lineage_tag_commitment)?,
@@ -191,11 +197,7 @@ fn validate_issuance_binding(
     verified_status_list: &StatusList,
     verified_holder_public_key_sec1: &[u8],
 ) -> IssuerResult<()> {
-    if envelope.profile_id != SSI_COMMON_ROOT_PROFILE
-        || envelope.claims_commitment.claimset_id != SSI_COMMON_ROOT_PROFILE
-    {
-        return Err(IssuerError::new(IssuerStatus::EncodingFailed));
-    }
+    require_common_root_profile(&envelope.profile_id, &envelope.claims_commitment.claimset_id)?;
     common_root_hash_strategy(&envelope.claims_commitment)?;
     validate_credential_envelope(envelope)
         .map_err(|_| IssuerError::new(IssuerStatus::EncodingFailed))?;
@@ -216,6 +218,13 @@ fn validate_issuance_binding(
         .map_err(|_| IssuerError::new(IssuerStatus::EncodingFailed))
 }
 
+fn require_common_root_profile(profile_id: &str, claimset_id: &str) -> IssuerResult<()> {
+    if profile_id != SSI_COMMON_ROOT_PROFILE || claimset_id != SSI_COMMON_ROOT_PROFILE {
+        return Err(IssuerError::new(IssuerStatus::EncodingFailed));
+    }
+    Ok(())
+}
+
 fn common_root_hash_strategy(commitment: &ClaimsCommitment) -> IssuerResult<ZkCredentialHashAlgorithm> {
     if commitment.value_encoding != COMMON_CREDENTIAL_ROOT_V1_CLAIM_ENCODING
         || commitment.domain_tags.clm != "CLM1"
@@ -226,7 +235,11 @@ fn common_root_hash_strategy(commitment: &ClaimsCommitment) -> IssuerResult<ZkCr
     {
         return Err(IssuerError::new(IssuerStatus::EncodingFailed));
     }
-    match commitment.hash_alg.as_str() {
+    select_common_root_hash(&commitment.hash_alg)
+}
+
+fn select_common_root_hash(hash_alg: &str) -> IssuerResult<ZkCredentialHashAlgorithm> {
+    match hash_alg {
         SSI_SHA256_HASH_ALGORITHM => Ok(ZkCredentialHashAlgorithm::Sha256),
         SSI_POSEIDON2_HASH_ALGORITHM => Ok(ZkCredentialHashAlgorithm::Poseidon2),
         _ => Err(IssuerError::new(IssuerStatus::EncodingFailed)),

@@ -370,6 +370,16 @@ fn common_root_sha256_encoder_rejects_mismatched_requested_root() -> IssuerResul
 }
 
 #[test]
+fn common_root_encoder_rejects_a_different_valid_requested_holder_key() -> IssuerResult<()> {
+    let prepared = common_root_zk_material()?;
+    let other_key = p256_uncompressed(&prepared.material.issuer_public_key)?;
+    assert_rejects_tampered_request_field(|wire| {
+        assert_ne!(wire.verified_holder_public_key, other_key);
+        wire.verified_holder_public_key = other_key;
+    })
+}
+
+#[test]
 fn common_root_sha256_encoder_rejects_mismatched_request_commitments() -> IssuerResult<()> {
     assert_rejects_tampered_request_field(|wire| wire.lineage_tag_commitment[0] ^= 1)?;
     assert_rejects_tampered_request_field(|wire| wire.wallet_opening_commitment[0] ^= 1)?;

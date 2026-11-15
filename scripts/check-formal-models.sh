@@ -20,12 +20,31 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 model_dir=$(mktemp -d)
 trap 'rm -rf -- "$model_dir"' EXIT
 
+model_source="$repo_root/conformance/formal"
+shopt -s nullglob
+configs=("$model_source"/*.cfg)
+if (( ${#configs[@]} == 0 )); then
+  printf '%s\n' 'No TLA+ model configurations found.' >&2
+  exit 1
+fi
+
 # Keep model state and any generated counterexample files out of the checkout.
 jar="$(cd "$(dirname -- "$1")" && pwd)/$(basename -- "$1")"
 cd "$model_dir"
-for model in NonceReplay DeferredIssuance DeferredClaimDurability \
-    OAuthRedemption OAuthReplayRevocation OAuthCodeRetention OAuthCodePublicationDeadline; do
-  cp "$repo_root/conformance/formal/$model.tla" \
-    "$repo_root/conformance/formal/$model.cfg" "$model_dir/"
-  java -Xmx512m -XX:+UseParallelGC -cp "$jar" tlc2.TLC -workers 2 "$model"
+for config in "${configs[@]}"; do
+  config_name=${config##*/}
+  module_name=${config_name%.cfg}.tla
+  if [[ ! -f "$model_source/$module_name" ]]; then
+    printf 'Missing TLA+ module for %s\n' "$config_name" >&2
+    exit 1
+  fi
+done
+
+cp "$model_source"/*.tla "${configs[@]}" "$model_dir/"
+for config in "${configs[@]}"; do
+  config_name=${config##*/}
+  module_name=${config_name%.cfg}.tla
+  printf 'Checking TLA+ model %s\n' "$module_name"
+  java -Xmx512m -XX:+UseParallelGC -cp "$jar" tlc2.TLC -workers 2 \
+    -config "./$config_name" "./$module_name"
 done

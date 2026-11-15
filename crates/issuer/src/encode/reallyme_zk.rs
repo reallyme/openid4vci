@@ -291,11 +291,7 @@ impl CommonRootIssuedCredential {
         request_binding: CommonRootIssuanceRequestBinding,
         approved_claims: &[ZkCommonCredentialRootClaim<'_>],
     ) -> IssuerResult<Self> {
-        if issue_input.profile_id != SSI_COMMON_ROOT_PROFILE
-            || commitment.claimset_id != SSI_COMMON_ROOT_PROFILE
-        {
-            return Err(IssuerError::new(IssuerStatus::EncodingFailed));
-        }
+        require_common_root_profile(&issue_input.profile_id, &commitment.claimset_id)?;
         let hash_strategy = common_root_hash_strategy(&commitment)?;
         let root = fixed_hash(&commitment.merkle_root)?;
         let approved_root = verify_issuer_claims_root(
@@ -478,3 +474,7 @@ include!("common_root_validation.rs");
 #[cfg(test)]
 #[path = "common_root_tests.rs"]
 mod tests;
+
+#[cfg(kani)]
+#[path = "../tests/common_root_binding_proofs.rs"]
+mod common_root_binding_proofs;

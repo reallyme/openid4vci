@@ -6,6 +6,22 @@ HTTP adapter composes token validation with the issuer engine. The engine
 uses provider interfaces for proof verification, issuance, and storage. Each
 check states the provider behavior it assumes.
 
+## CI and proof bounds
+
+The formal verification workflow runs the issuer, HTTP, and wallet Kani
+packages in independent jobs. Each harness gets 10 minutes, and each package
+verification step gets 25 minutes.
+A timeout leaves the proof incomplete and fails its check. The other packages
+finish independently, and the aggregate check requires every package to pass.
+Keep unwinding checks enabled and use Kani's per-harness timings to distinguish
+time spent proving a property from runner setup or dependency compilation.
+[Workflow](../.github/workflows/formal-verification.yml).
+
+TLC has a separate download budget and a five-minute checking budget. Its
+runner discovers each configured model, requires the matching TLA+ module,
+and prints the module name before checking it. Each configuration fixes the
+state space and selects the invariants or temporal properties TLC explores.
+
 ## Issuer authorization and transport
 
 The [Kani harnesses](../crates/issuer/src/tests/credential_policy_proofs.rs)
@@ -385,13 +401,46 @@ the bound endpoint or removes the approved server or selected configuration.
 cargo kani -p reallyme-openid4vci-wallet --no-default-features --features native -Z stubbing
 ```
 
+## Common-root ZK issuance
+
+The common-root harnesses check the production profile, hash suite, and intent
+comparisons. The issuer requires the exact common-root profile and commitment
+claimset. Exact SHA-256
+and Poseidon2 identifiers select their respective algorithms. The profile and
+algorithm decisions run before the signing callback on the authorized-claims
+path. [Common-root harnesses](../crates/issuer/src/tests/common_root_binding_proofs.rs).
+
+The response encoder reconciles the decoded wallet intent against the issued
+payload. The harness checks acceptance of matching fixtures and rejection after
+flipping a bit at a symbolic byte position in one field. It covers the claims
+root, normalized holder key, lineage-tag commitment, wallet-opening commitment,
+and opaque lineage claim digest. The comparison runs after canonical decoding
+and key normalization and before the credential response is returned.
+
+Issuer tests observe the signer and run both hash lanes. Wire tests exercise
+canonical decoding and reject mismatched fields through the public response
+encoder. [Issuer tests](../crates/issuer/tests/encode_tests/common_root_issuance.rs)
+and [wire tests](../crates/issuer/tests/encode_tests/common_root_wire.rs).
+
+Claim authorization and signing policy come from the issuer
+application. The commitment transcript and reserved Merkle leaf derivation
+come from `reallyme-zk-api`.
+
 ## Further proof obligations
 
 | Priority | Boundary | Property and method |
 | --- | --- | --- |
-| 1 | ZK issuance | Use Kani to check profile selection and issuance intent binding. Check lineage digest and leaf derivation against an independent specification. |
-| Deployment | Durable deferred transaction claims | Run the acceptance checks against the chosen storage and the deployed grant validator. |
+| 1 | State models and Rust stores | Replay selected TLC traces against the real code, PAR, and deferred stores with injected clocks. Compare accepted transitions and terminal state, including cleanup at exact expiry. |
+| 2 | Protected HTTP routes | Extend Kani checks to Notification and Deferred Credential Endpoint authorization and the shared security-header checks. Cover rejection before a resolver or handler is called. |
+| 3 | Credential commitment wire contract | Check the salted lineage claim digest on the wire in both hash lanes against independent specification vectors. Check digest-to-leaf derivation against those vectors in the ZK implementation. |
+| Composition | End-to-end role and session binding | Check actual wallet endpoint routing, token response identifiers, and application-owned pre-signing intent checks in the issuer and wallet composition. A symbolic protocol model can check agreement across issuer, authorization server, and wallet once these roles and trust assumptions are fixed. |
+| Deployment | Durable deferred transaction claims | Run the acceptance checks against the chosen storage and deployed grant validator. |
 
-Extend models and harnesses alongside the production boundaries they exercise.
-The [threat model](THREAT_MODEL.md) describes the deployment assumptions and
-the remaining protocol surface.
+Kani checks bounded Rust decisions and TLC checks bounded transition systems.
+Use refinement checks to establish how model actions correspond to store
+behavior, and replay model traces to exercise individual transitions in code.
+Use independent vectors where byte-level interoperability matters. Fuzzing
+exercises parser and bounds handling, and conformance tests exercise the
+protocol over HTTP. Cryptographic primitive and circuit proofs belong with
+their implementations. The threat model records the trust assumptions for
+composing those guarantees. [Threat model](THREAT_MODEL.md).
