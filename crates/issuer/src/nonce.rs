@@ -233,12 +233,7 @@ impl AuthenticatedNonceManager {
 
 impl NonceManager for AuthenticatedNonceManager {
     fn issue(&self, now_unix: u64, ttl_seconds: u64) -> IssuerResult<String> {
-        if ttl_seconds == 0 || ttl_seconds > MAX_NONCE_TTL_SECONDS {
-            return Err(IssuerError::new(IssuerStatus::InvalidRequest));
-        }
-        let expires_at_unix = now_unix
-            .checked_add(ttl_seconds)
-            .ok_or_else(|| IssuerError::new(IssuerStatus::InvalidRequest))?;
+        let expires_at_unix = nonce_expiry(now_unix, ttl_seconds)?;
         let mut random = OsSecureRandom;
         let identifier =
             generate_bytes::<NONCE_IDENTIFIER_LENGTH>(&mut random, RngOutputKind::Generic)
@@ -264,7 +259,7 @@ impl NonceManager for AuthenticatedNonceManager {
         now_unix: u64,
     ) -> IssuerResult<()> {
         let verified = self.verify_nonce(nonce)?;
-        if verified.expires_at_unix <= now_unix {
+        if !nonce_is_live(verified.expires_at_unix, now_unix) {
             return Err(IssuerError::new(IssuerStatus::InvalidNonce));
         }
 
@@ -313,6 +308,20 @@ impl NonceManager for AuthenticatedNonceManager {
     }
 }
 
+fn nonce_expiry(now_unix: u64, ttl_seconds: u64) -> IssuerResult<u64> {
+    if ttl_seconds == 0 || ttl_seconds > MAX_NONCE_TTL_SECONDS {
+        return Err(IssuerError::new(IssuerStatus::InvalidRequest));
+    }
+    now_unix
+        .checked_add(ttl_seconds)
+        .ok_or_else(|| IssuerError::new(IssuerStatus::InvalidRequest))
+}
+
+fn nonce_is_live(expires_at_unix: u64, now_unix: u64) -> bool {
+    // Admission and pruning use the same exclusive expiry boundary.
+    now_unix < expires_at_unix
+}
+
 fn evict_oldest_rate_limit(rate_limits: &mut HashMap<[u8; 32], PartitionRateState>) {
     let oldest = rate_limits
         .iter()
@@ -325,7 +334,7 @@ fn evict_oldest_rate_limit(rate_limits: &mut HashMap<[u8; 32], PartitionRateStat
 
 fn prune_replay_state(replay: &mut ReplayState, now_unix: u64) {
     while let Some(Reverse((expires_at_unix, identifier))) = replay.expirations.peek().copied() {
-        if expires_at_unix > now_unix {
+        if nonce_is_live(expires_at_unix, now_unix) {
             break;
         }
         replay.expirations.pop();
@@ -334,3 +343,7 @@ fn prune_replay_state(replay: &mut ReplayState, now_unix: u64) {
         }
     }
 }
+
+#[cfg(kani)]
+#[path = "tests/nonce_expiry_proofs.rs"]
+mod nonce_expiry_proofs;

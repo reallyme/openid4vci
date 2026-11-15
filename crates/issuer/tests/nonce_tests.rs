@@ -6,6 +6,7 @@
 
 use openid4vci_issuer::{
     AuthenticatedNonceManager, IssuerError, IssuerResult, IssuerStatus, NonceManager,
+    MAX_NONCE_TTL_SECONDS,
 };
 use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
 use reallyme_crypto::hmac::HmacKey;
@@ -62,6 +63,31 @@ fn expired_nonce_is_rejected() -> IssuerResult<()> {
             .map(|error| error.status()),
         Some(IssuerStatus::InvalidNonce)
     );
+    Ok(())
+}
+
+#[test]
+fn nonce_issuance_enforces_ttl_and_timestamp_boundaries() -> IssuerResult<()> {
+    let manager = manager(8)?;
+    for (now, ttl) in [(0, 0), (0, MAX_NONCE_TTL_SECONDS + 1), (u64::MAX, 1)] {
+        assert_eq!(
+            manager.issue(now, ttl).err().map(|error| error.status()),
+            Some(IssuerStatus::InvalidRequest)
+        );
+    }
+
+    let now = u64::MAX - MAX_NONCE_TTL_SECONDS;
+    let before_expiry = manager.issue(now, MAX_NONCE_TTL_SECONDS)?;
+    let at_expiry = manager.issue(now, MAX_NONCE_TTL_SECONDS)?;
+    manager.consume(&before_expiry, &TEST_PARTITION, u64::MAX - 1)?;
+    assert_eq!(
+        manager
+            .consume(&at_expiry, &TEST_PARTITION, u64::MAX)
+            .err()
+            .map(|error| error.status()),
+        Some(IssuerStatus::InvalidNonce)
+    );
+    assert_eq!(manager.capacity_snapshot(u64::MAX)?.consumed_nonces, 0);
     Ok(())
 }
 

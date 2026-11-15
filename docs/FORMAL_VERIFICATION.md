@@ -146,6 +146,13 @@ and replayed nonces.
 
 ## Nonce replay state
 
+Kani checks nonce lifetime arithmetic across every `u64` timestamp and TTL
+input. Issuance requires a positive TTL within the configured maximum and a
+representable expiry. Admission and replay pruning share one exclusive expiry
+comparison, so a nonce expires at the exact stored timestamp. The manager
+regression exercises this boundary at the largest representable timestamp.
+[Nonce harnesses](../crates/issuer/src/tests/nonce_expiry_proofs.rs).
+
 The [TLA+ nonce model](../conformance/formal/NonceReplay.tla) explores all interleavings of
 three consumption attempts and clock advancement for three distinct nonce
 identifiers and two grants. TLC checks that each identifier is accepted at most
