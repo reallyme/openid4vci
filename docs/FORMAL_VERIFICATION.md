@@ -436,9 +436,9 @@ come from `reallyme-zk-api`.
 
 ## Store trace replay
 
-TLC runs eight selected schedules using the existing authorization redemption
-and deferred issuance model actions. The replay modules project the decisions
-and state visible at the Rust boundaries. Formal CI regenerates those
+TLC runs selected schedules using the existing authorization redemption,
+deferred issuance, and token-family model actions. The replay modules project
+the decisions and state visible at the Rust boundaries. Formal CI regenerates those
 observations and checks them against the fixtures. Rust CI replays the fixtures
 in the conformance issuer example and the Axum issuer tests.
 [Schedules](../conformance/formal/traces) and [fixtures](../crates/http/tests/fixtures/formal).
@@ -460,6 +460,19 @@ in the conformance issuer example and the Axum issuer tests.
   expiry. The schedule fixes the order in which competing operations reach
   the store. The existing concurrent test also runs them on separate workers.
   [Deferred replay test](../crates/http/tests/axum_issuer_tests/deferred_replay_tests.rs).
+- Token-family replay exercises claim, publication, refresh, code replay, and
+  cleanup directly against the conformance issuer's store. At each observed
+  transition and at the end of a schedule, it checks the code slots, the
+  access and refresh index sizes, and usability of each known token through
+  the store's lookups. The publication schedules check the last second of
+  the fixed window and rejection at expiry, after cleanup, and while a
+  replacement holds the same code digest. The retention schedules use short
+  token lifetimes to check that a late refresh extends the cleanup deadline,
+  including after revocation, and that an in-flight refresh cannot publish
+  at its own token's expiry. The revocation schedules cover a replay before
+  publication, after publication, after refresh, and during refresh. Each
+  checks that the unrelated family's access and refresh tokens remain usable.
+  [Token-family replay tests](../crates/http/examples/issuer/token_family_replay_tests.rs).
 
 Regenerate the fixtures after changing a replay schedule or its projection.
 
@@ -467,15 +480,15 @@ Regenerate the fixtures after changing a replay schedule or its projection.
 bash scripts/check-formal-models.sh /path/to/tla2tools-1.7.4.jar --update-traces
 cargo test --locked -p openid4vci-http --example issuer --features axum,identity-jose,tls tlc_oauth_redemption_traces
 cargo test --locked -p openid4vci-http --test axum_issuer_tests --features axum tlc_deferred_issuance_traces
+cargo test --locked -p openid4vci-http --example issuer --features axum,identity-jose,tls tlc_token_family_
 ```
 
 ## Further proof obligations
 
 | Priority | Boundary | Property and method |
 | --- | --- | --- |
-| 1 | Token-family publication and revocation | Replay the publication deadline, cleanup, and revocation models against the token-family store. Compare live access and refresh indexes after replay, and try stale publication after a replacement claim takes the old slot. |
-| 2 | Protected HTTP routes | Extend Kani checks to Notification and Deferred Credential Endpoint authorization and the shared security-header checks. Cover rejection before a resolver or handler is called. |
-| 3 | Credential commitment wire contract | Check the salted lineage claim digest on the wire in both hash lanes against independent specification vectors. Check digest-to-leaf derivation against those vectors in the ZK implementation. |
+| 1 | Protected HTTP routes | Extend Kani checks to Notification and Deferred Credential Endpoint authorization and the shared security-header checks. Cover rejection before a resolver or handler is called. |
+| 2 | Credential commitment wire contract | Check the salted lineage claim digest on the wire in both hash lanes against independent specification vectors. Check digest-to-leaf derivation against those vectors in the ZK implementation. |
 | Composition | End-to-end role and session binding | Check actual wallet endpoint routing, token response identifiers, and application-owned pre-signing intent checks in the issuer and wallet composition. A symbolic protocol model can check agreement across issuer, authorization server, and wallet once these roles and trust assumptions are fixed. |
 | Deployment | Durable deferred transaction claims | Run the acceptance checks against the chosen storage and deployed grant validator. |
 

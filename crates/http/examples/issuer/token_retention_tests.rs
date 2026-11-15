@@ -270,10 +270,11 @@ fn server_with_clock() -> OAuthHttpResult<(ExampleOAuthAuthorizationServer, Arc<
     Ok((server, clock))
 }
 
-struct TestClock(AtomicI64);
+#[derive(Default)]
+pub(super) struct TestClock(AtomicI64);
 
 impl TestClock {
-    fn set(&self, value: u64) -> OAuthHttpResult<()> {
+    pub(super) fn set(&self, value: u64) -> OAuthHttpResult<()> {
         let value = i64::try_from(value)
             .map_err(|_| OAuthHttpError::new(OAuthHttpErrorReason::InvalidRequest))?;
         self.0.store(value, Ordering::SeqCst);

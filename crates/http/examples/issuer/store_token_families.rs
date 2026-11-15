@@ -334,4 +334,4 @@ fn store_error() -> OAuthHttpError {
 
 #[cfg(test)]
 #[path = "inspect_token_store_tests.rs"]
-mod inspect_token_store_tests;
+pub(super) mod inspect_token_store_tests;

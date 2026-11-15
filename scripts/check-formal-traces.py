@@ -11,16 +11,24 @@ from pathlib import Path
 
 
 OBSERVATION = ("scenario", "step", "now", "operation", "input", "decision")
+TOKEN_FAMILY = OBSERVATION + (
+    "first_code", "second_code", "first_access", "first_refresh", "first_refreshed_access",
+    "second_refreshed_access", "second_access", "second_refresh", "access_entries", "refresh_entries",
+)
+TEXT_FIELDS = {"scenario", "operation", "input", "decision", "first_code", "second_code"}
 FIELDS = {
     "OAuthRedemptionReplay": OBSERVATION
     + ("par_used", "code_created", "code_available", "par_expiry", "code_deadline", "token_issued"),
     "DeferredIssuanceReplay": OBSERVATION + ("expiry", "ready", "consumed"),
+    "OAuthCodePublicationDeadlineReplay": TOKEN_FAMILY,
+    "OAuthCodeRetentionReplay": TOKEN_FAMILY,
+    "OAuthReplayRevocationReplay": TOKEN_FAMILY,
 }
 
 
 def read_rows(path, fields):
     rows = []
-    field_types = (str, int, int, str, str, str) + (int,) * (len(fields) - len(OBSERVATION))
+    field_types = tuple(str if field in TEXT_FIELDS else int for field in fields)
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         # PrintT emits a TLA+ tuple whose members use JSON string and integer syntax.
         if not line.startswith('<<"REPLAY", ') or not line.endswith(">>"):
