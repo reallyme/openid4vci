@@ -21,6 +21,7 @@ use crate::validate_http_security::{
 
 use super::configure::AxumIssuerState;
 use super::dispatch_credential_request::{dispatch_credential_request, CredentialDispatchError};
+use super::dispatch_protected_request::{dispatch_protected_request, ProtectedDispatchError};
 use super::respond::{
     authorization_error_response, cacheable_json_response, cacheable_jwt_response,
     credential_error_response, credential_response_body, deferred_credential_error_response,
@@ -260,47 +261,53 @@ pub(crate) async fn post_deferred_credential(
     OriginalUri(original_uri): OriginalUri,
     request: Request<Body>,
 ) -> Response {
-    let access_token = match enforce_http_security(&state, request.headers(), &original_uri) {
-        Ok(value) => value,
-        Err(error) => return http_security_error_response(&state, error),
-    };
-    let request_was_encrypted = request_body_is_encrypted(request.headers());
-    let body = match read_request_body(request, &state, request_was_encrypted).await {
-        Ok(body) => body,
-        Err(problem) => return deferred_credential_error_response(problem),
-    };
-    let deferred_input = match body.parse_deferred_credential_request() {
-        Ok(value) => value,
-        Err(error) => return deferred_credential_error_response(issuer_problem_details(error)),
-    };
-    let deferred_request = deferred_input.request();
-    let authorization = match state
-        .access_token_validator
-        .authorize_deferred_credential_request(&access_token, &deferred_request.transaction_id)
-    {
-        Ok(value) => value,
-        Err(error) => return oauth_error_response(error),
-    };
-    let Some(credential_config) = state
-        .credential_configs
-        .get(authorization.credential_configuration_id())
-    else {
-        return deferred_credential_error_response(ProblemDetails::from_issuer_status(
-            IssuerProblemStatus::UnsupportedCredential,
-            None,
-        ));
-    };
-    match handle_deferred_credential_request_body(
-        &authorization,
-        &deferred_input,
-        credential_config,
-        state.deferred_issuer.as_ref(),
-        state.response_encryptor.as_ref(),
+    let security = enforce_http_security(&state, request.headers(), &original_uri);
+    match dispatch_protected_request(
+        security,
+        async {
+            let request_was_encrypted = request_body_is_encrypted(request.headers());
+            read_request_body(request, &state, request_was_encrypted)
+                .await?
+                .parse_deferred_credential_request()
+                .map_err(issuer_problem_details)
+        },
+        |access_token, input| {
+            state
+                .access_token_validator
+                .authorize_deferred_credential_request(
+                    access_token,
+                    &input.request().transaction_id,
+                )
+        },
+        |authorization, input| {
+            let config = state
+                .credential_configs
+                .get(authorization.credential_configuration_id())
+                .ok_or_else(|| {
+                    ProblemDetails::from_issuer_status(
+                        IssuerProblemStatus::UnsupportedCredential,
+                        None,
+                    )
+                })?;
+            handle_deferred_credential_request_body(
+                &authorization,
+                &input,
+                config,
+                state.deferred_issuer.as_ref(),
+                state.response_encryptor.as_ref(),
+            )
+            .and_then(credential_response_body)
+            .map_err(issuer_problem_details)
+        },
     )
-    .and_then(credential_response_body)
+    .await
     {
         Ok(response) => response,
-        Err(error) => deferred_credential_error_response(issuer_problem_details(error)),
+        Err(ProtectedDispatchError::Security(error)) => http_security_error_response(&state, error),
+        Err(ProtectedDispatchError::Authorization(error)) => oauth_error_response(error),
+        Err(ProtectedDispatchError::Request(problem)) => {
+            deferred_credential_error_response(problem)
+        }
     }
 }
 
@@ -311,27 +318,30 @@ pub(crate) async fn post_notification(
 ) -> Response {
     // The Notification Endpoint is an OAuth protected resource (OpenID4VCI 1.0
     // §11.1), so it is sender-constrained under the same policy as issuance.
-    let access_token = match enforce_http_security(&state, request.headers(), &original_uri) {
-        Ok(value) => value,
-        Err(error) => return http_security_error_response(&state, error),
-    };
-    let body = match read_json_body(request, state.max_body_bytes).await {
-        Ok(body) => body,
-        Err(problem) => return notification_error_response(problem),
-    };
-    let notification = match NotificationRequest::parse_json(&body) {
-        Ok(value) => value,
-        Err(error) => return notification_error_response(ProblemDetails::from_error(error, None)),
-    };
-    if let Err(error) = state
-        .access_token_validator
-        .authorize_notification_request(&access_token, &notification.notification_id)
+    let security = enforce_http_security(&state, request.headers(), &original_uri);
+    match dispatch_protected_request(
+        security,
+        async {
+            let body = read_json_body(request, state.max_body_bytes).await?;
+            NotificationRequest::parse_json(&body)
+                .map_err(|error| ProblemDetails::from_error(error, None))
+        },
+        |access_token, notification| {
+            state
+                .access_token_validator
+                .authorize_notification_request(access_token, &notification.notification_id)
+        },
+        |(), notification| {
+            handle_notification_request(&notification, state.notification_handler.as_ref())
+                .map_err(issuer_problem_details)
+        },
+    )
+    .await
     {
-        return oauth_error_response(error);
-    }
-    match handle_notification_request(&notification, state.notification_handler.as_ref()) {
         // OpenID4VCI 1.0 §11.2 requires 204 No Content on success.
         Ok(()) => no_content_response(),
-        Err(error) => notification_error_response(issuer_problem_details(error)),
+        Err(ProtectedDispatchError::Security(error)) => http_security_error_response(&state, error),
+        Err(ProtectedDispatchError::Authorization(error)) => oauth_error_response(error),
+        Err(ProtectedDispatchError::Request(problem)) => notification_error_response(problem),
     }
 }

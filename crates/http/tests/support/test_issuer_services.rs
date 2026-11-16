@@ -28,9 +28,11 @@ impl CredentialIssuer for TestCredentialIssuer {
         selector: &CredentialSelector,
         _verified_proofs: Option<&VerifiedProofSet>,
     ) -> IssuerResult<IssuanceOutcome> {
-        if selector != &CredentialSelector::ConfigurationId("pid".to_owned())
-            || authorization.credential_configuration_id() != "pid"
-        {
+        let supported_selector = match selector {
+            CredentialSelector::ConfigurationId(id) => id == "pid",
+            CredentialSelector::CredentialIdentifier(id) => id == "pid-credential-1",
+        };
+        if !supported_selector || authorization.credential_configuration_id() != "pid" {
             return Err(IssuerError::new(IssuerStatus::UnsupportedCredential));
         }
         let credentials = (0..expected_credential_count(request))

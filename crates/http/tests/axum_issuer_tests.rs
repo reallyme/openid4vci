@@ -29,6 +29,11 @@ use tower::ServiceExt;
 mod deferred_claim;
 #[path = "support/exercise_axum_issuer.rs"]
 mod exercise_axum_issuer;
+#[path = "axum_issuer_tests/protected_dispatch.rs"]
+mod protected_dispatch;
+#[cfg(feature = "holder-harness")]
+#[path = "axum_issuer_tests/wallet_route_binding.rs"]
+mod wallet_route_binding;
 
 use exercise_axum_issuer::{
     parts, response_body, secured_state, security_headers, state,

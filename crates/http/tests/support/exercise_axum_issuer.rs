@@ -285,9 +285,15 @@ pub(super) fn secured_state_with_resource_authorization(
 fn secured_state_with_authorization(
     authorization: Option<TestResourceAuthorization>,
 ) -> Result<AxumIssuerState, RouteTestError> {
+    AxumIssuerState::new(secured_parts(authorization)?).map_err(|_| RouteTestError::State)
+}
+
+pub(super) fn secured_parts(
+    authorization: Option<TestResourceAuthorization>,
+) -> Result<AxumIssuerParts, RouteTestError> {
     let resource_validator = authorization
         .map(|authorization| Arc::new(TestResourceAuthorizationServer { authorization }));
-    AxumIssuerState::new(AxumIssuerParts {
+    Ok(AxumIssuerParts {
         security_policy: AxumIssuerSecurityPolicy::interoperability(),
         metadata: metadata()?,
         authorization_server_metadata: None,
@@ -327,7 +333,6 @@ fn secured_state_with_authorization(
         max_body_bytes: default_max_body_bytes(),
         clock: Arc::new(TestClock),
     })
-    .map_err(|_| RouteTestError::State)
 }
 
 pub(super) struct SecurityHeaders {
@@ -656,7 +661,8 @@ impl OAuthAuthorizationServer for TestAuthorizationServer {
             300,
             vec![json!({
                 "type": "openid_credential",
-                "credential_configuration_id": "pid"
+                "credential_configuration_id": "pid",
+                "credential_identifiers": ["pid-credential-1"]
             })],
         ))
     }

@@ -67,7 +67,7 @@ cargo kani -p openid4vci-issuer --no-default-features --features native
 The configuration harness sets a loop bound for its fixed-size inputs and
 keeps unwinding checks enabled. See the [Kani user guide](https://model-checking.github.io/kani/usage.html).
 
-## HTTP Credential Endpoint
+## Protected HTTP endpoints
 
 The [HTTP harnesses](../crates/http/src/tests/credential_dispatch_proofs.rs)
 check the production token-binding and dispatch functions used by the Axum
@@ -89,6 +89,18 @@ The harnesses model provider results and a bounded body reader. Route
 regressions exercise the HTTP wiring and observe the selector validator and
 issuer calls. Verifier cryptography, token format parsing, and the deployment's
 grant-to-selector mapping are outside this proof.
+
+The Notification and Deferred Credential Endpoint routes use a shared
+dispatcher. Its [Kani harness](../crates/http/src/tests/protected_dispatch_proofs.rs)
+checks that header, token, and DPoP failures stop before body polling, and that
+an invalid body or denied authorization prevents the operation callback.
+Success forwards the same request and authorization to the callback once.
+The [header harness](../crates/http/src/tests/security_header_proofs.rs) checks
+the shared cardinality and text guard used for Authorization, DPoP, and both
+client-attestation headers. It covers missing headers, duplicate values, and
+non-text values. [Axum route tests](../crates/http/tests/axum_issuer_tests/protected_dispatch.rs)
+exercise actual header parsing, token validation, DPoP target binding,
+authorization, and provider call counts on both routes.
 
 ```sh
 cargo kani -p openid4vci-http --no-default-features --features axum
@@ -404,6 +416,12 @@ The [wallet transition tests](../crates/wallet/tests/state_machine_tests.rs)
 exercise the public constructors, route retention, and wire serialization. They
 also check wallet-initiated issuance and reject updated metadata that changes
 the bound endpoint or removes the approved server or selected configuration.
+The [wallet and issuer HTTP test](../crates/http/tests/axum_issuer_tests/wallet_route_binding.rs)
+uses distinct issuer and authorization-server identifiers and injected
+providers. It sends a wallet-built token request through the Axum token route,
+then uses a credential identifier from the response in a wallet-built request
+to the issuer route. The issuer accepts the authorized identifier and denies a
+known identifier outside the token's grant.
 
 ```sh
 cargo kani -p reallyme-openid4vci-wallet --no-default-features --features native -Z stubbing
@@ -433,6 +451,17 @@ and [wire tests](../crates/issuer/tests/encode_tests/common_root_wire.rs).
 Claim authorization and signing policy come from the issuer
 application. The commitment transcript and reserved Merkle leaf derivation
 come from `reallyme-zk-api`.
+
+The [lineage wire vectors](../crates/issuer/tests/encode_tests/common_root_lineage_vectors.rs)
+check the exact `CLM1` digest in `opaque_lineage_leaf` on the v1 request and
+response. They retain the salted digest and finished `LEAF1` digest from two
+synthetic relationship cases in each upstream hash lane. The reference script
+combines each finished leaf with the approved `age` claim (UTF-8 bytes `42`
+and 16 salt bytes of `0x08`) and pads the tree to depth six. SHA-256 uses
+Python's `hashlib`, and Poseidon2 uses the pinned Noir/ACIR fixture oracle.
+The positive path reconstructs the reference root in `reallyme-zk-api` and
+reaches the issuer signer. Supplying the finished leaf as the wire digest
+fails before signing. [Reference transcript and oracle entry point](https://github.com/reallyme/zk/blob/8d586811784572ee5422edf363c763c9aab45e74/circuits/check-common-credential-root-v1-commitment-vectors.py).
 
 ## Store trace replay
 
@@ -483,14 +512,16 @@ cargo test --locked -p openid4vci-http --test axum_issuer_tests --features axum 
 cargo test --locked -p openid4vci-http --example issuer --features axum,identity-jose,tls tlc_token_family_
 ```
 
-## Further proof obligations
+## Composed application verification
 
-| Priority | Boundary | Property and method |
-| --- | --- | --- |
-| 1 | Protected HTTP routes | Extend Kani checks to Notification and Deferred Credential Endpoint authorization and the shared security-header checks. Cover rejection before a resolver or handler is called. |
-| 2 | Credential commitment wire contract | Check the salted lineage claim digest on the wire in both hash lanes against independent specification vectors. Check digest-to-leaf derivation against those vectors in the ZK implementation. |
-| Composition | End-to-end role and session binding | Check actual wallet endpoint routing, token response identifiers, and application-owned pre-signing intent checks in the issuer and wallet composition. A symbolic protocol model can check agreement across issuer, authorization server, and wallet once these roles and trust assumptions are fixed. |
-| Deployment | Durable deferred transaction claims | Run the acceptance checks against the chosen storage and deployed grant validator. |
+An integrating host supplies metadata discovery, authenticated endpoint
+routing, callback and token-response correlation, and the approved facts and
+wallet intent used at signing. Check those decisions across concurrent wallet
+sessions with the actual issuer and authorization server configuration. A
+symbolic protocol model can check agreement once the host fixes the roles,
+trust anchors, and channel assumptions. Use the
+[durable provider acceptance checks](#durable-provider-acceptance-checks) when
+the host supplies a replica-shared deferred store and grant validator.
 
 Kani checks bounded Rust decisions and TLC checks bounded transition systems.
 Use refinement checks to establish how model actions correspond to store

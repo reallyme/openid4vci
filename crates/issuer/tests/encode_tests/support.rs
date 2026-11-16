@@ -423,12 +423,7 @@ pub(crate) fn common_root_zk_material_for_lane(
         .and_then(|opening| opening.siblings().first())
         .copied()
         .ok_or_else(encoding_error)?;
-    let mut issue_input = p256_issue_input(
-        material.issuer_public_key.clone(),
-        material.holder_public_key.clone(),
-    );
-    issue_input.profile_id = "reallyme.zk.common-root.v1".to_owned();
-    issue_input.claimset_id = "reallyme.zk.common-root.v1".to_owned();
+    let issue_input = common_root_issue_input(&material);
     let issuer_verification_key = issue_input.issuer_verification_key.clone();
     let signer = DispatchCredentialIssuerSigner {
         private_key: &material.issuer_private_key,
@@ -436,26 +431,7 @@ pub(crate) fn common_root_zk_material_for_lane(
     };
     let issued = issue_credential_with_precomputed_commitment(
         issue_input,
-        ClaimsCommitment {
-            merkle_root: commitment.root().to_vec(),
-            claimset_id: "reallyme.zk.common-root.v1".to_owned(),
-            hash_alg: match hash_strategy {
-                ZkCredentialHashAlgorithm::Sha256 => "sha-256",
-                ZkCredentialHashAlgorithm::Poseidon2 => "poseidon2-bn254",
-                _ => return Err(encoding_error()),
-            }
-            .to_owned(),
-            value_encoding: COMMON_CREDENTIAL_ROOT_V1_CLAIM_ENCODING.to_owned(),
-            domain_tags: DomainTags {
-                clm: "CLM1".to_owned(),
-                leaf: "LEAF1".to_owned(),
-                node: "NODE1".to_owned(),
-            },
-            limits: CommitmentLimits {
-                max_value_len: 64,
-                salt_len: 16,
-            },
-        },
+        common_root_claims_commitment(hash_strategy, &commitment.root())?,
         &signer,
     )
     .map_err(|_| encoding_error())?;
@@ -469,7 +445,43 @@ pub(crate) fn common_root_zk_material_for_lane(
     })
 }
 
-fn issue_zk_material() -> IssuerResult<ZkIssuedMaterial> {
+pub(crate) fn common_root_issue_input(material: &ZkIssuedMaterial) -> IssueInput {
+    let mut input = p256_issue_input(
+        material.issuer_public_key.clone(),
+        material.holder_public_key.clone(),
+    );
+    input.profile_id = "reallyme.zk.common-root.v1".to_owned();
+    input.claimset_id = "reallyme.zk.common-root.v1".to_owned();
+    input
+}
+
+pub(crate) fn common_root_claims_commitment(
+    lane: ZkCredentialHashAlgorithm,
+    root: &[u8; 32],
+) -> IssuerResult<ClaimsCommitment> {
+    let hash_alg = match lane {
+        ZkCredentialHashAlgorithm::Sha256 => "sha-256",
+        ZkCredentialHashAlgorithm::Poseidon2 => "poseidon2-bn254",
+        _ => return Err(encoding_error()),
+    };
+    Ok(ClaimsCommitment {
+        merkle_root: root.to_vec(),
+        claimset_id: "reallyme.zk.common-root.v1".to_owned(),
+        hash_alg: hash_alg.to_owned(),
+        value_encoding: COMMON_CREDENTIAL_ROOT_V1_CLAIM_ENCODING.to_owned(),
+        domain_tags: DomainTags {
+            clm: "CLM1".to_owned(),
+            leaf: "LEAF1".to_owned(),
+            node: "NODE1".to_owned(),
+        },
+        limits: CommitmentLimits {
+            max_value_len: 64,
+            salt_len: 16,
+        },
+    })
+}
+
+pub(crate) fn issue_zk_material() -> IssuerResult<ZkIssuedMaterial> {
     let (issuer_public_key, issuer_private_key) =
         generate_keypair(CryptoAlgorithm::P256).map_err(|_| encoding_error())?;
     let (holder_public_key, _holder_private_key) =

@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use axum::http::header::AUTHORIZATION;
-use axum::http::{HeaderMap, Uri};
+use axum::http::{HeaderMap, HeaderValue, Uri};
 use openid4vci_types::{ProblemDetails, ProblemType};
 use reallyme_openid_oauth::{
     validate_attestation_client_authentication, AttestationClientAuthentication,
@@ -294,14 +294,8 @@ pub(crate) fn authorization_token(
 }
 
 fn access_token_header_value(headers: &HeaderMap) -> Result<&str, HttpSecurityError> {
-    let mut values = headers.get_all(AUTHORIZATION).iter();
-    let first = values.next().ok_or(HttpSecurityError::InvalidAccessToken)?;
-    if values.next().is_some() {
-        return Err(HttpSecurityError::InvalidAccessToken);
-    }
-    first
-        .to_str()
-        .map_err(|_| HttpSecurityError::InvalidAccessToken)
+    single_text_header(headers.get_all(AUTHORIZATION).iter())
+        .ok_or(HttpSecurityError::InvalidAccessToken)
 }
 
 fn is_token68(token: &str) -> bool {
@@ -324,18 +318,18 @@ fn attestation_client_authentication_from_headers(
 }
 
 fn header_value<'a>(headers: &'a HeaderMap, name: &str) -> Result<&'a str, ProblemDetails> {
+    single_text_header(headers.get_all(name).iter())
+        .ok_or_else(|| ProblemDetails::new(ProblemType::InvalidProof, None))
+}
+
+fn single_text_header<'a>(mut values: impl Iterator<Item = &'a HeaderValue>) -> Option<&'a str> {
     // RFC 9449 §4.3(1) and the attestation-based client-auth draft require
     // exactly one of each security header; reject smuggled duplicates.
-    let mut values = headers.get_all(name).iter();
-    let first = values
-        .next()
-        .ok_or_else(|| ProblemDetails::new(ProblemType::InvalidProof, None))?;
+    let first = values.next()?;
     if values.next().is_some() {
-        return Err(ProblemDetails::new(ProblemType::InvalidProof, None));
+        return None;
     }
-    first
-        .to_str()
-        .map_err(|_| ProblemDetails::new(ProblemType::InvalidProof, None))
+    first.to_str().ok()
 }
 
 fn absolute_target_uri(issuer: &str, uri: &Uri) -> Result<String, HttpSecurityError> {
@@ -391,3 +385,7 @@ fn oauth_problem(error: OauthError) -> ProblemDetails {
 #[path = "tests/validate_http_security_tests.rs"]
 #[cfg(test)]
 mod validate_http_security_tests;
+
+#[cfg(kani)]
+#[path = "tests/security_header_proofs.rs"]
+mod security_header_proofs;
