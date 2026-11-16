@@ -1,0 +1,784 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# Every entry pins an atomic taxonomy requirement. Exact implementation symbols
+# are retained where found; missing requirement-specific evidence remains blocked.
+---
+schema: reallyme.identity.conformance_evidence_map.v1
+repository: reallyme/openid4vci
+requirements:
+  claim-rule:claim_models.openid4vci.authorization_details.claims.items:
+    accepted_requirement_sha256: 3fd4178940c00f37242eb0133a5afb874c6f39f44a0da61d7bb6d146e7b5e467
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.authorization_details.claims.required:
+    accepted_requirement_sha256: dab3afa038c1e878f1debeef684689591d0b0e06266ab40b37d636c73ca6e57a
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.authorization_details.claims.when_present:
+    accepted_requirement_sha256: 33aafea1773722aae2b45e2d634dc01997e9e8a203f3e2dd4a72c16382548ee1
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.authorization_details.credential_configuration_id.required:
+    accepted_requirement_sha256: '063893d1e2254b16b07fc306a70de54bba8308bf7d57a25a9a7ff0dff28baf09'
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.authorization_details.locations.required_when_issuer_metadata_has_authorization_servers:
+    accepted_requirement_sha256: b77cdcdfa4bbcfb679351d6f6cebba7457d516f6cfe8f399bdfcc5c8ab6de2e3
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.authorization_details.locations.value:
+    accepted_requirement_sha256: cf814e6edd1bf88f3451d30b0e595c30b2e5dbec7ef1ec4947e812ebe8e1386c
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.authorization_details.type.constant:
+    accepted_requirement_sha256: e29686e2dc7da99ac2f7f554350a02a44d656fb932248c43bea4c29bcbd08925
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.authorization_details.type.required:
+    accepted_requirement_sha256: 17a86e0562934198c63bbdbd8c4077dad33b4bb5afbbb7e46e9c6a9d7e2a2a0d
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.authorization_details.unknown_fields:
+    accepted_requirement_sha256: d7b478e19c52a3014c231df96dc44c2bacb5f0697d8d43b9c342dc136e818656
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.authorization_details_claim_description.fields.mandatory.default:
+    accepted_requirement_sha256: bb6bcc8d145f92e5126232147d7ef442766573fa0be88f927ed30eac140df71a
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.authorization_details_claim_description.fields.mandatory.required:
+    accepted_requirement_sha256: ad8f9cde920dc17d66a5b33679dc6e05132ecaef2f30315be45674334818baef
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.authorization_details_claim_description.fields.mandatory.type:
+    accepted_requirement_sha256: b8bbfd7222a097a009488121149f2a2bd8ee88c91ad58804d8ed7fb67bc57856
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.authorization_details_claim_description.fields.path.required:
+    accepted_requirement_sha256: 9feb9f17b0a846c46f7b56b81a35785188edf2b01e7a2a92e8d3965f39343579
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.authorization_details_claim_description.fields.path.type:
+    accepted_requirement_sha256: faa1738a9fd011a47f476bcc5cc50810f040919f248d357b1392a54aa56287ad
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.authorization_details_claim_description.mandatory_true_semantics:
+    accepted_requirement_sha256: b729cebd43b8b4d0a6296129a695c37434d0f34da4c6066774c1087e26ff2e2e
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.claims_description_processing.array_all_and_specific_index_overlap:
+    accepted_requirement_sha256: 99902282207c1339d83c7a4d85965d2512ff862bd6b9da3975efd361e20598a4
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.claims_description_processing.array_and_object_path_contradiction:
+    accepted_requirement_sha256: 9e60f3669e0da4f8354a3c86291cb8e57af4c7dde1efd39cb67d2598bed6912e
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.claims_description_processing.repeated_same_path:
+    accepted_requirement_sha256: f74fd9afba9b9805c1da3bf54800d6b1a8bd79a13347827774dde26d43a88a8c
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.credential_metadata.claims.items:
+    accepted_requirement_sha256: 034704fe7077a2160f726e24db5bff96789ff8dd84726129117bab52711c7723
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.credential_metadata.claims.order_semantics:
+    accepted_requirement_sha256: 6d8acea804bb3a7f6987444a5acb7798d5c2a67b3e68f67fec863a64e93a9066
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.credential_metadata.claims.required:
+    accepted_requirement_sha256: 4f62c36fa89b270c4ce39372acacff9c922952cfc2252c6cdda0cba061caf5a9
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.credential_metadata.claims.when_present:
+    accepted_requirement_sha256: 79ff533b3c1ecdaa4af7ffb8faab2da1d177ebbbb25c5e54f2fda3bccaad308a
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.credential_metadata.display.required:
+    accepted_requirement_sha256: 90d63d54fc00a92f07927518f43339d607d018d560e4dfec3663e2b102e22d4a
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.credential_metadata.display.when_present:
+    accepted_requirement_sha256: b52b1753369822def0a700401473131edd362f12a5c7e84c30c68f5ea1bd88d0
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.credential_metadata.location:
+    accepted_requirement_sha256: 361d28ff682aa06920eddbb33dbe15f6e838054de2e4fcd6afe8055ba9560716
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.holder_binding_modes:
+    accepted_requirement_sha256: 98891cc7a0e498852061d5cdb8e6b500629a9cb119bf1593e8b6210c85bf61e6
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.display.items.locale.required:
+    accepted_requirement_sha256: a17caf5b792ca8f086b88d1717510d20e52f4bab226ea3206cf097478e50ceac
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.display.items.locale.type:
+    accepted_requirement_sha256: 7260f53bfad4670729a1ee8baf4dd2228626e92816d028266e2f51c86cbcd8d0
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.display.items.name.required:
+    accepted_requirement_sha256: 1ddf9e89fa19bc7063bcd83fa57261a911f91a91d3d7ddf87bfb552fb0bf7e54
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.display.items.name.type:
+    accepted_requirement_sha256: bf6397a843b9a03e60a755c32352a8c6606e3ccd34c55c83c4d25d2afe637f85
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.display.locale_uniqueness:
+    accepted_requirement_sha256: 6f47589174a0a90cb03085d2bc90ed807d6896c047d472889f616124e1697a0e
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.display.required:
+    accepted_requirement_sha256: 9f23a098709b22eaf3139e8a5f8795270da6e283d674afafa18138918beef79c
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.display.when_present:
+    accepted_requirement_sha256: e4ea5d3503055dd5aaa1d8b08ab6bfc839b672282433678d68dd978ebc662392
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.mandatory.default:
+    accepted_requirement_sha256: 6d26e77db67334c3e908dc956ed0485e29bd028a918d11d11f336a9e793ef84a
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.mandatory.required:
+    accepted_requirement_sha256: 2372f7d88a2284956e6929961aa8680cda57bed5d0eaf10a5b0bbcbdc6f0d709
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.mandatory.type:
+    accepted_requirement_sha256: 6f3df5e2eb272f090b39157ea2f02f4b1e6882d3350de3fb6e75bea0c4f0b2dc
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.path.required:
+    accepted_requirement_sha256: 13b3cb9b4772b7989f3a548e7b3199bb6d2dc5a4cda29eb91a9967c5e0d6b82e
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.path.type:
+    accepted_requirement_sha256: 90210fbe9701a684f8675ed4f2e979cade636622ca3504b38dfbdb2e63830139
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.mandatory_false_semantics:
+    accepted_requirement_sha256: d3dbd5cd332506bf9f167fdf90fd8668d2a03090473328cbcf27ef411e91de81
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.mandatory_true_semantics:
+    accepted_requirement_sha256: 598b86b8b1771ddb98159fc1ab18dcfe7ea150f765944c08fc51873709ea7306
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.authorization.continue:
+    accepted_requirement_sha256: 83ec04c664e289ccfec50fd14193c36cb96862574341c3b1c52b8863b3b41a79
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.authorization.create_authorization_details:
+    accepted_requirement_sha256: 4bc6a76d0e5f0d894395fd624c508bccb2fcbd957e98c599a7dde726e807667b
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.authorization.create_pushed_authorization_request:
+    accepted_requirement_sha256: 9247ee0d73e0ee22bae4fbefd0ae39f048f2f69e0053cbd1c819094c8d64ad55
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.authorization.create_request:
+    accepted_requirement_sha256: 3363db0ac90dde99c1513e6c4d8492d50dd52358d1add39a23247b0d0ec8edfa
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.authorization.exchange_code:
+    accepted_requirement_sha256: 0b7d040f2e41a6326a3b36e95a760dfc807f794d798cf92c5d4d47a7e8477736
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.authorization.handle_callback:
+    accepted_requirement_sha256: de54607d39974257ac300536838ec8d80421001a4e34fbc34b5787a71f3fab88
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.authorization.start:
+    accepted_requirement_sha256: c6f5b4b63d0a5d7b20c5fcc73245a34c439c2c23870c4972bd967b884c11e116
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.authorization.validate_authorization_details:
+    accepted_requirement_sha256: 3dfc3ed0db791835214ea3319ad7bb30298879eb613c1abffa996018a7b7d6b3
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.authorization.validate_request:
+    accepted_requirement_sha256: d228023e00bf1b847f0613c542faab0ae7563baf9294bfc0954645891c0432b1
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.authorization.verify_pkce:
+    accepted_requirement_sha256: f3dfcd5b9d6ba52cdd6dec287678a525ffcf95b51c7a09e75ed6c126da4f53da
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.authorization_server_metadata.cache:
+    accepted_requirement_sha256: 8708434487914b04baa1d1e6318922a6e2c03bf60daaab328a5e2b0a524bdf56
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.authorization_server_metadata.fetch:
+    accepted_requirement_sha256: b140f1e5b65826670fc3d1703969436bbf29f9a53f7f3f56f0b392641950a1eb
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.authorization_server_metadata.publish:
+    accepted_requirement_sha256: 9e0a82f908e16d799672e707efdfdd98f226839560336e783a9caed4408134df
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.authorization_server_metadata.refresh:
+    accepted_requirement_sha256: f78197a19d4d221cd8e585ffd1885c7a440d038ac8e43b709ef2b83a04966176
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.authorization_server_metadata.resolve:
+    accepted_requirement_sha256: 54fec5c7eb2290469d46021868e27d5c38cb344de84695dbaac09fd338c9dbf8
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.authorization_server_metadata.validate:
+    accepted_requirement_sha256: f378e20f6d5e332576e95c0f64ebcc414852e2931d39a44a784c43cce1834eb5
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.client_authentication.create_client_attestation_pop:
+    accepted_requirement_sha256: fda89e6b6741329ed6b149a20a6b73dfeb8489f3e7a9b926137e628bb9328198
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.client_authentication.create_dpop_proof:
+    accepted_requirement_sha256: dfdd8ea3370e9c3189e8b5771ceba54f7eb23b4881031804262631af0137ef73
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.client_authentication.prepare_wallet_attestation:
+    accepted_requirement_sha256: 4468aa067c157cbee9093ed72f6fee7ba6a4027ac540a1af21d47bc77710b13d
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.client_authentication.verify_client_attestation_pop:
+    accepted_requirement_sha256: 17eb76242add6e5bc97b481dee4c21d77a10e652e808d01e39f100ff88385754
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/http/src/validate_http_security.rs
+      symbol: pub(crate) fn validate_http_security(
+      artifact_id:
+      source_sha256: caccbf5868dab5440e86f0a59b7204c3f1b3bacf65af26fa11e35ac4a75a570e
+  command:identity.openid4vci.client_authentication.verify_dpop_proof:
+    accepted_requirement_sha256: 90f801d365469d1cf968e6bcc6b85c427889d3e4a9af2afd71b0eed05a9b4288
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/http/src/validate_http_security.rs
+      symbol: pub(crate) fn validate_http_security(
+      artifact_id:
+      source_sha256: caccbf5868dab5440e86f0a59b7204c3f1b3bacf65af26fa11e35ac4a75a570e
+  command:identity.openid4vci.client_authentication.verify_wallet_attestation:
+    accepted_requirement_sha256: 5a9cf419c4d6a36600adaa860f24becd5782b98a14537708847e8908f24bd57f
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/http/src/validate_http_security.rs
+      symbol: pub(crate) fn validate_http_security(
+      artifact_id:
+      source_sha256: caccbf5868dab5440e86f0a59b7204c3f1b3bacf65af26fa11e35ac4a75a570e
+  command:identity.openid4vci.credential_endpoint.decrypt_response:
+    accepted_requirement_sha256: 4832b53ea9a58e87110f20c36d7b52192f3d4972f4b54cd7dc745c6434e0dec6
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/credential_jwe.rs
+      symbol: pub fn decrypt_response(&self
+      artifact_id:
+      source_sha256: de7f4c90839dc092ced4df27e31d134a485a07c396a02256c819759d421ca4c5
+  command:identity.openid4vci.credential_endpoint.issue:
+    accepted_requirement_sha256: dc166993b3a9339e102b011ef6a0c0fba0f6368fe82dd4c91797d10a4e01fd7d
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/issuer/src/endpoint.rs
+      symbol: pub fn handle_credential_request(
+      artifact_id:
+      source_sha256: ed29dd25f306358874304437dfe9dcc43f0a3a081f566e024acc4330705c53c5
+  command:identity.openid4vci.credential_endpoint.issue_batch:
+    accepted_requirement_sha256: acebce11f0c145b70f5598cdf4e14166605f0ed68935d794c580099cbfb9eebc
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/issuer/src/validate_credential_request.rs
+      symbol: fn enforce_batch_size(
+      artifact_id:
+      source_sha256: e0d57a60cf731fd9e41463072a5e2b3af9a2002d3631dc4265577ad65f62f971
+  command:identity.openid4vci.credential_endpoint.request:
+    accepted_requirement_sha256: 9f0ee8fc5a48ddef808bb5a783f866e65a8295525ade9188239343e469d6fd6f
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/request.rs
+      symbol: pub struct WalletCredentialRequest
+      artifact_id:
+      source_sha256: be7d79c1c10572f31353e5845659cc6fe81d85ab228c271c464c50bd7bb167a0
+  command:identity.openid4vci.credential_endpoint.request_batch:
+    accepted_requirement_sha256: 8e08ae5519c6edf4cf9a06e74c4fd7296bca546feecc5f2d2eba80cad59e819c
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.credential_endpoint.return_error:
+    accepted_requirement_sha256: ad6b3970c13d89729ce236c9e3a1ec819201f887d9c253e632f57ddd48bd2a3a
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.deferred_endpoint.complete:
+    accepted_requirement_sha256: 206933e9406a6664440b495659e420ea50a2d8624401556e5b019a94f57ec43c
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.deferred_endpoint.request:
+    accepted_requirement_sha256: 44159b7540cf70f04b72e49f183b26a48f663adfaf6c3843f8030c88d4050c59
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.deferred_endpoint.retrieve:
+    accepted_requirement_sha256: e1c3e2d96b9ea4e660b2bf2c26adad4b759c1d3de03e96a93b8f2cd23553bdff
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/issuer/src/endpoint.rs
+      symbol: pub fn handle_deferred_credential_request_body(
+      artifact_id:
+      source_sha256: ed29dd25f306358874304437dfe9dcc43f0a3a081f566e024acc4330705c53c5
+  command:identity.openid4vci.deferred_endpoint.return_error:
+    accepted_requirement_sha256: 3e4bc7e5a9a568e2486f3bbf3eaa1c2d75c503bfc80206653a194a1ef1c42095
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.error.map:
+    accepted_requirement_sha256: 42f6d39b6ad1c3104c5ff0577666627c05f471223ef1add2003d23abd89f8b84
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/proto-codec/src/map_error_reason/convert.rs
+      symbol: pub fn identity_stack_error_from_reason(
+      artifact_id:
+      source_sha256: 18c6f26ed6b15bbbfd24e9b2a5aae2d7be3cb869ee1a544ac464407ba48a4c1e
+  command:identity.openid4vci.error.normalize:
+    accepted_requirement_sha256: 36ed627874e5d0cecc016c185a68d200f4acadeb40c8c6e3ecf7075d1cf0b76b
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.error.parse:
+    accepted_requirement_sha256: 4541db8ce2157d897e4716b6251db3ba3a0d15e4f75338d1a1bfb9ba86240611
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.error.retry_policy:
+    accepted_requirement_sha256: e14a1dae8009c47e39cfe7415540d769a848ff8768e51803074b62b923aae8bd
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.issuer_metadata.cache:
+    accepted_requirement_sha256: 1829020ddaf29b5f2789c2f374fc1f11414a873131915ac4508353b6f468ba59
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.issuer_metadata.fetch:
+    accepted_requirement_sha256: 1038d970e6517839c0f441d5440ac66ab82f73e279140195fa9fd1d5ada72496
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/resolve_metadata.rs
+      symbol: fn fetch_metadata_json(&self
+      artifact_id:
+      source_sha256: 62b4dd2397d46af33c4aa542107e10d0d8619adfc7896ac554f9b18afbfe742a
+  command:identity.openid4vci.issuer_metadata.publish:
+    accepted_requirement_sha256: c126c43e84ff9001ba4cdf7c9d826ac885a1f24f386da598b7e6ceb121ba8857
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.issuer_metadata.refresh:
+    accepted_requirement_sha256: 61b18e77bbe340c97b2724d426222f985296f2d2cb1596e2024e3634489669b0
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.issuer_metadata.resolve:
+    accepted_requirement_sha256: 2efb0538d512abeb9f8abf5d217d4cd5fc267c1f1d92b72010950e3660e900a0
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/resolve_metadata.rs
+      symbol: pub fn resolve_credential_issuer_metadata(
+      artifact_id:
+      source_sha256: 62b4dd2397d46af33c4aa542107e10d0d8619adfc7896ac554f9b18afbfe742a
+  command:identity.openid4vci.issuer_metadata.validate:
+    accepted_requirement_sha256: 38193aa1ac87cd6a2281a43b4f07afff289403b8ff106b0b244b4c0c89b486f1
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/describe.rs
+      symbol: pub fn validate(&self
+      artifact_id:
+      source_sha256: 6c41db01a565ef4a4d92eb54bccee9f5e29bc6066e9f3d61d95dd8b596bdb20a
+  command:identity.openid4vci.nonce.consume:
+    accepted_requirement_sha256: 5454c0e38b20d945764146251bbb487570b824ccf7ec6180f7f94394d2c11285
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/issuer/src/nonce.rs
+      symbol: fn consume(
+      artifact_id:
+      source_sha256: fcb403f2086637ccafa97bc328bc77698e1ddb8a496ac332b355f5e6c39843fb
+  command:identity.openid4vci.nonce.create:
+    accepted_requirement_sha256: d13328b9a8fd34b0f542cd5be59cb09b06988bbab7561edd627b14f4dcca1c98
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/issuer/src/nonce.rs
+      symbol: fn issue(&self
+      artifact_id:
+      source_sha256: fcb403f2086637ccafa97bc328bc77698e1ddb8a496ac332b355f5e6c39843fb
+  command:identity.openid4vci.nonce.expire:
+    accepted_requirement_sha256: 7f09e90dccd278539ca6b7d4cf061457b8f629c2eee95ec9b7e15be33d232d34
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.nonce.request:
+    accepted_requirement_sha256: 75459507e7f3d2bd280c8ec7a4c5e9bdf280c5652ce01256343bcb0e6acb9ae3
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/issuer/src/endpoint.rs
+      symbol: pub fn handle_nonce_request(
+      artifact_id:
+      source_sha256: ed29dd25f306358874304437dfe9dcc43f0a3a081f566e024acc4330705c53c5
+  command:identity.openid4vci.nonce.validate:
+    accepted_requirement_sha256: 3dcd05660ad94550222f105a804785b6a69b28faf4ad248dbb2d2e60d3c066f5
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/nonce.rs
+      symbol: pub fn validate(&self
+      artifact_id:
+      source_sha256: 6a47a0cfe2ed58f1fe02c9ce6a27cf1c25a8f5c8380ebf6c8f8e529394f58ebc
+  command:identity.openid4vci.notification.acknowledge:
+    accepted_requirement_sha256: c26cc76d7376133e150a9924398331e5a1b1a61550c1848ee83fe3327b3fde04
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.notification.receive:
+    accepted_requirement_sha256: 7cd8b84c6649ebf2f229337adc9dafa539f20a9c2f11efeb35c6e4444899ae35
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/issuer/src/endpoint.rs
+      symbol: pub fn handle_notification_request(
+      artifact_id:
+      source_sha256: ed29dd25f306358874304437dfe9dcc43f0a3a081f566e024acc4330705c53c5
+  command:identity.openid4vci.notification.send:
+    accepted_requirement_sha256: 67eb13c8f508af9373e37f14dc9577cc01c86b370eaf9e983b4a36acd096e1ad
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.notification.validate:
+    accepted_requirement_sha256: 84fef90433d12c50513669d5935d89406be5c55a88095857640c23481bc22e0c
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/notification.rs
+      symbol: pub fn validate(&self
+      artifact_id:
+      source_sha256: 51e4d03463dd9b49653b61b7f27dc6e3544f3007e8d328f555fd0fa69b77b6c4
+  command:identity.openid4vci.offer.encode:
+    accepted_requirement_sha256: d66adc576ba149272bc13cf76270105546b10f090efb2e49b61789d7b2eaf11e
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/offer.rs
+      symbol: pub fn build_credential_offer_uri(
+      artifact_id:
+      source_sha256: c8d4d44770fc7ce5a757622500df36827b3edf65b037e911e1c3c5eb1c586d8f
+  command:identity.openid4vci.offer.parse:
+    accepted_requirement_sha256: c54cbdd96a8b06c0b556cad143a5f984d1c5116f490ef63f78eb5530e0fa96b8
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/offer.rs
+      symbol: pub fn parse_credential_offer_uri(
+      artifact_id:
+      source_sha256: c8d4d44770fc7ce5a757622500df36827b3edf65b037e911e1c3c5eb1c586d8f
+  command:identity.openid4vci.offer.validate:
+    accepted_requirement_sha256: b07b33709bb3bff42eff5489385b71469fa7adab0762076d4dbfa9e61fab1d82
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/offer.rs
+      symbol: pub fn validate(&self
+      artifact_id:
+      source_sha256: c8d4d44770fc7ce5a757622500df36827b3edf65b037e911e1c3c5eb1c586d8f
+  command:identity.openid4vci.pre_authorized_code.create:
+    accepted_requirement_sha256: b4992d22e8020c86020cb089c408ca7a4fb6c2f016bb959e0dd838b7e27ebbe2
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.pre_authorized_code.redeem:
+    accepted_requirement_sha256: f2c3f711ff8d3defaeebd998886b768d19a879628a13ab878171e6b7b5bc2750
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.pre_authorized_code.revoke:
+    accepted_requirement_sha256: b1b3fde72b099def2e3cae5fb33659f21a612c4eb82ee0ffe7340c1d0bc2f248
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.pre_authorized_code.validate:
+    accepted_requirement_sha256: f47643c176ddf58df6ce3af96834fcda0deabed9eea9696da8430cba487bd98e
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.proof.create:
+    accepted_requirement_sha256: b8894df1c05a473d9359105cecdec2ce833df56840d0235c51acdc2c04123c73
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/build_key_proof.rs
+      symbol: pub fn sign(&self
+      artifact_id:
+      source_sha256: 639ebe6f2f08cfc664e0d5c4377be392b7947a2267cfe2290f1444f4d07230f4
+  command:identity.openid4vci.proof.validate:
+    accepted_requirement_sha256: 740003a885641bc702982fa88a74fe4a475d9354912a61a98c065df8db4d3ba1
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/issuer/src/proof/process.rs
+      symbol: pub fn validate_common_proof_claims(
+      artifact_id:
+      source_sha256: f5a394827100f7bdbae55806bc36d7fb5ce717e5961b2ea469dc5e7e3ffacb13
+  command:identity.openid4vci.token.create_request:
+    accepted_requirement_sha256: 8347e99afa5b753141788868be2e96aa40db00aeace7c57a396cc4798b6b65ce
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/request.rs
+      symbol: pub struct AuthorizationCodeTokenRequest
+      artifact_id:
+      source_sha256: be7d79c1c10572f31353e5845659cc6fe81d85ab228c271c464c50bd7bb167a0
+  command:identity.openid4vci.token.handle_request:
+    accepted_requirement_sha256: d6d55b9b151fea5059c28efc11b44a41a63d1d3c83364ef5497bba384f4a3502
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.token.introspect:
+    accepted_requirement_sha256: de4af293cbdd3a371b0221dd498ab585c75aea5dff34df75d4cec9c01f146b42
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.token.issue:
+    accepted_requirement_sha256: 7757eae1e68d2cf67b8ab14b52eceb273244858ffe712fe197d3dd1e7be39777
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.token.refresh_request:
+    accepted_requirement_sha256: a3567f2ff43d4c9dfe4c0d6e61ea37680b7fc1419ab709a2300addeda72708ac
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  command:identity.openid4vci.token.revoke:
+    accepted_requirement_sha256: 87356e0db53d1c1f2f1d3d5701a058bf35922f0e78acc34f2374f44ec7612b4c
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  oidf:vci_access_token_transport:
+    accepted_requirement_sha256: 5781a57fea0f760456e050665651cca8d482e3118b51f46ded6d4cce712e514a
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vci_authorization_details:
+    accepted_requirement_sha256: a8b520c1ba724ee0da277184154bd943f79860c393cfbd8cde0d0a909f06c2ab
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vci_batch_issuance:
+    accepted_requirement_sha256: 3c2d3e2aafdea60cb44d917e081a495de001088462397147041476117ad04e0c
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vci_client_attestation:
+    accepted_requirement_sha256: 3b76be4919a0b4978ddbeef049b60ffb6e7105283bd1533c792e9f910f3cfa8e
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vci_credential_proof:
+    accepted_requirement_sha256: 738420d17eebcce934328b59394791464aa3842626d23acceb64880317051072
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vci_credential_response_encryption:
+    accepted_requirement_sha256: dbc6136823f6d34115d93663d06af39d66d7eb3819dcd89a4f1bfe1ae9d13600
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vci_credential_selection:
+    accepted_requirement_sha256: 6b8c18dbead72b3cfdc58263503fcceecced88effa7179983b0f1dda2e08fa5b
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vci_issuance_flow:
+    accepted_requirement_sha256: 913e0b8db5eb8ad9a981743eedaba052e40396242de06193502d11f77477fe46
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vci_issuer_metadata:
+    accepted_requirement_sha256: af7abc8958f3f32dcbe1842f71bceb3de49d974c48b7e14d7fbd4185295856d2
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vci_key_attestation:
+    accepted_requirement_sha256: 99a03587ab265356458930d7ad4da32ed9c169b7b66f804607347615ae1ba880
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  oidf:vci_notification:
+    accepted_requirement_sha256: 87d898d2f845a5fe09f862067b38949c5f603b5814bd6e184965b4e38b897e6e
+    status: blocked
+    reason_code: requirement_specific_test_missing
+    evidence: []
+  type-rule:types.OpenId4VciAuthorizationDetailsClaimDescription.mandatory.default:
+    accepted_requirement_sha256: 31f27688bc77a6582bc0b35395d2f568e8bf31d610bff243bc0cd8a5cb3cb6f6
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  type-rule:types.OpenId4VciAuthorizationDetailsClaimDescription.mandatory.required:
+    accepted_requirement_sha256: 3160deab702039f1a84f64d92233bc0c5908a1617c1be20d78b67e2defd196b6
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  type-rule:types.OpenId4VciAuthorizationDetailsClaimDescription.mandatory.type:
+    accepted_requirement_sha256: 210c3339b44c79a4335b51c3c18fee4726125538730eba9ac07d64511d838566
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  type-rule:types.OpenId4VciAuthorizationDetailsClaimDescription.path.$ref:
+    accepted_requirement_sha256: 5e4094c259a00b3e070f8f26ba2469229087e418547a150e6301f5abca1a6d77
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  type-rule:types.OpenId4VciAuthorizationDetailsClaimDescription.path.required:
+    accepted_requirement_sha256: 703aad53121ee518251207b7a8fd6eedb31ef86994c97d4064a1f91963abe888
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  type-rule:types.OpenId4VciIssuerMetadataClaimDescription.display.locale_uniqueness:
+    accepted_requirement_sha256: '059e5b9d10bf0ba5176d5b2357ac04406735aaec08e750e34fe57b1d4cc741e7'
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  type-rule:types.OpenId4VciIssuerMetadataClaimDescription.display.min_items:
+    accepted_requirement_sha256: af0c2a19d9326e038143877b85c661b0be04bac910eb765a55252bf106cb3e6e
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  type-rule:types.OpenId4VciIssuerMetadataClaimDescription.display.required:
+    accepted_requirement_sha256: 78f1dbe8b3621472be316b271af6ec50ab590da72355fa2c687ee5908e9a3ce9
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  type-rule:types.OpenId4VciIssuerMetadataClaimDescription.display.type:
+    accepted_requirement_sha256: 389c38796e350962691e95435bb14d961b2fb09f8ce8a2e8a361b31917510768
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  type-rule:types.OpenId4VciIssuerMetadataClaimDescription.mandatory.default:
+    accepted_requirement_sha256: d6ba1a6bd897c098012da84629bfdc1707a41a1af013ab4a916ab4a5d587f0f0
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  type-rule:types.OpenId4VciIssuerMetadataClaimDescription.mandatory.required:
+    accepted_requirement_sha256: 3e996fc7b9983cdcc74c11189e82105ee4c71defb936a60901265b1f8ce64bb0
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  type-rule:types.OpenId4VciIssuerMetadataClaimDescription.mandatory.type:
+    accepted_requirement_sha256: 90ee04da275875c4aa818d33b2ab21929bae059ea023c79d76d0acef0b0bf784
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  type-rule:types.OpenId4VciIssuerMetadataClaimDescription.path.$ref:
+    accepted_requirement_sha256: bd31c777a1473d6a85b319e8020f9544ea4115f0969f7a305aceaa0a11ad5697
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
+  type-rule:types.OpenId4VciIssuerMetadataClaimDescription.path.required:
+    accepted_requirement_sha256: ed757d76c7843dd8216addf666bc29e082e8014176387159b4fec355c97f4a88
+    status: blocked
+    reason_code: implementation_not_found_after_review
+    evidence: []
