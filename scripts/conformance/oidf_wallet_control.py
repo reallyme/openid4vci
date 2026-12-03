@@ -8,12 +8,13 @@
 from __future__ import annotations
 
 import ssl
-import json
 import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from typing import Any
+
+from oidf_wallet_proto import APPLICATION_PROTOBUF, HarnessContractError, decode_flow_failure
 
 
 MIN_CONTROL_TOKEN_BYTES = 32
@@ -145,6 +146,8 @@ def open_authenticated_request(
     )
     try:
         with opener.open(request, timeout=timeout_seconds) as response:
+            if not has_response_type(response, APPLICATION_PROTOBUF):
+                raise ControlHttpError("invalid_wallet_harness_content_type")
             return read_bounded_response(response, maximum_response_bytes)
     except urllib.error.HTTPError as error:
         if 300 <= error.code < 400:
@@ -161,32 +164,21 @@ def open_authenticated_request(
 
 
 def wallet_flow_error_code(
-    response: urllib.error.HTTPError, maximum_response_bytes: int
+    response: urllib.error.HTTPError,
+    maximum_response_bytes: int,
 ) -> str:
-    content_type = response.headers.get("Content-Type", "")
-    if "application/problem+json" not in content_type.lower():
+    if response.code != 502 or not has_response_type(response, APPLICATION_PROTOBUF):
         return "http_server_error"
     try:
-        body = read_bounded_response(response, maximum_response_bytes)
-        problem = json.loads(body.decode("utf-8"))
-    except (ControlHttpError, UnicodeDecodeError, json.JSONDecodeError):
+        reason = decode_flow_failure(read_bounded_response(response, maximum_response_bytes))
+    except (ControlHttpError, HarnessContractError):
         return "http_server_error"
-    if not isinstance(problem, dict) or set(problem) != {
-        "type",
-        "title",
-        "status",
-        "error",
-    }:
-        return "http_server_error"
-    reason = problem.get("error")
-    if (
-        problem.get("type") != "about:blank"
-        or problem.get("title") != "wallet_flow_failed"
-        or problem.get("status") != 502
-        or reason not in WALLET_FLOW_ERROR_CODES
-    ):
-        return "http_server_error"
-    return f"wallet_flow_{reason}"
+    return f"wallet_flow_{reason}" if reason in WALLET_FLOW_ERROR_CODES else "http_server_error"
+
+
+def has_response_type(response: Any, expected: str) -> bool:
+    fields = response.headers.get_all("Content-Type", [])
+    return len(fields) == 1 and fields[0].partition(";")[0].strip().lower() == expected
 
 
 def read_bounded_response(response: Any, maximum_response_bytes: int) -> bytes:

@@ -115,7 +115,19 @@ docker compose \
 ```
 
 The wallet runner performs its own fail-closed preflight after a composed
-Wallet harness, source checkout, and executable have been selected.
+Wallet harness, source checkout, and executable have been selected. Use a
+composed host that supports the protobuf control plane. Install the pinned
+runner dependencies in the Python environment used to execute either role.
+The host and runner must support the same holder-harness contract version.
+Both runners write certification provenance to `summary.pb`. Use a certification
+framework release that supports the protobuf summary. The wallet runner writes
+one binary protobuf evidence record per suite test to
+`wallet-implementation-evidence/` with a `.pb` extension. The OIDF suite's own
+JSON exports remain the source for the suite results.
+
+```sh
+python3 -m pip install --require-hashes -r scripts/conformance/oidf-runner-requirements.lock
+```
 
 For transport integration testing, the recorder-only wallet launch harness can
 be started with `scripts/conformance/serve_oidf_oid4vci_wallet_harness.sh`.

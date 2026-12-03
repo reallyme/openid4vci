@@ -12,26 +12,26 @@ use crate::{ProtoCodecError, ProtoCodecResult};
 fn fixture() -> pb::ReallyMeZkV1Credential {
     let mut binding = pb::ReallyMeZkV1ProofBinding::default();
     binding.version = 1;
-    binding.envelope_hash = vec![1; 32];
-    binding.claims_root = vec![2; 32];
-    binding.issuer_public_key_x = vec![3; 32];
-    binding.issuer_public_key_y = vec![4; 32];
-    binding.subject_public_key_x = vec![5; 32];
-    binding.subject_public_key_y = vec![6; 32];
-    binding.issuer_envelope_signature = vec![7; 64];
-    binding.issuer_root_binding_signature = vec![8; 64];
-    binding.issuer_subject_binding_signature = vec![9; 64];
-    binding.issuer_validity_status_signature = vec![14; 64];
-    binding.issuance_binding = vec![10; 32];
+    binding.envelope_hash = vec![1; 32].into();
+    binding.claims_root = vec![2; 32].into();
+    binding.issuer_public_key_x = vec![3; 32].into();
+    binding.issuer_public_key_y = vec![4; 32].into();
+    binding.subject_public_key_x = vec![5; 32].into();
+    binding.subject_public_key_y = vec![6; 32].into();
+    binding.issuer_envelope_signature = vec![7; 64].into();
+    binding.issuer_root_binding_signature = vec![8; 64].into();
+    binding.issuer_subject_binding_signature = vec![9; 64].into();
+    binding.issuer_validity_status_signature = vec![14; 64].into();
+    binding.issuance_binding = vec![10; 32].into();
     let mut wire = pb::ReallyMeZkV1Credential::default();
     wire.version = 1;
-    wire.credential_envelope_pb = vec![11];
-    wire.status_list_pb = vec![12];
+    wire.credential_envelope_pb = vec![11].into();
+    wire.status_list_pb = vec![12].into();
     wire.proof_binding = MessageField::some(binding);
-    wire.verified_holder_public_key = vec![13; 65];
-    wire.lineage_tag_commitment = vec![14; 32];
-    wire.wallet_opening_commitment = vec![15; 32];
-    wire.opaque_lineage_leaf = vec![16; 32];
+    wire.verified_holder_public_key = vec![13; 65].into();
+    wire.lineage_tag_commitment = vec![14; 32].into();
+    wire.wallet_opening_commitment = vec![15; 32].into();
+    wire.opaque_lineage_leaf = vec![16; 32].into();
     wire
 }
 
@@ -61,11 +61,11 @@ fn rejects_missing_binding_and_wrong_fixed_lengths() -> ProtoCodecResult<()> {
         .as_option()
         .cloned()
         .ok_or(ProtoCodecError::Decode)?;
-    binding.claims_root.pop();
+    binding.claims_root = vec![2; 31].into();
     wire.proof_binding = MessageField::some(binding);
     assert!(decode_reallyme_zk_v1_credential(&bytes_to_base64url(&wire.encode_to_vec())).is_err());
     let mut wire = fixture();
-    wire.wallet_opening_commitment.pop();
+    wire.wallet_opening_commitment = vec![15; 31].into();
     assert!(decode_reallyme_zk_v1_credential(&bytes_to_base64url(&wire.encode_to_vec())).is_err());
     Ok(())
 }

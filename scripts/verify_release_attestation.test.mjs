@@ -5,7 +5,7 @@
 
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -21,23 +21,23 @@ import {
 
 const releaseSha = "a".repeat(40);
 const expected = Object.freeze({
-  repository: "reallyme/cose",
+  repository: "reallyme/openid4vci",
   runId: 123,
   releaseSha,
-  releaseVersion: "0.2.0",
+  releaseVersion: "0.4.0",
 });
 const attestation = (overrides = {}) => ({
   schema: "reallyme.openid4vci.crates_preflight.v5",
   crates: [
-    { file: "reallyme-openid4vci-proto-0.2.0.crate", sha256: "1".repeat(64), size: 101 },
-    { file: "reallyme-openid4vci-types-0.2.0.crate", sha256: "2".repeat(64), size: 102 },
-    { file: "openid4vci-attestation-0.2.0.crate", sha256: "3".repeat(64), size: 103 },
-    { file: "reallyme-openid4vci-wallet-0.2.0.crate", sha256: "4".repeat(64), size: 104 },
-    { file: "openid4vci-profiles-0.2.0.crate", sha256: "5".repeat(64), size: 105 },
-    { file: "openid4vci-issuer-0.2.0.crate", sha256: "6".repeat(64), size: 106 },
-    { file: "openid4vci-proto-codec-0.2.0.crate", sha256: "7".repeat(64), size: 107 },
-    { file: "openid4vci-http-0.2.0.crate", sha256: "8".repeat(64), size: 108 },
-    { file: "reallyme-openid4vci-0.2.0.crate", sha256: "9".repeat(64), size: 109 },
+    { file: `reallyme-openid4vci-proto-${expected.releaseVersion}.crate`, sha256: "1".repeat(64), size: 101 },
+    { file: `reallyme-openid4vci-types-${expected.releaseVersion}.crate`, sha256: "2".repeat(64), size: 102 },
+    { file: `openid4vci-attestation-${expected.releaseVersion}.crate`, sha256: "3".repeat(64), size: 103 },
+    { file: `reallyme-openid4vci-wallet-${expected.releaseVersion}.crate`, sha256: "4".repeat(64), size: 104 },
+    { file: `openid4vci-profiles-${expected.releaseVersion}.crate`, sha256: "5".repeat(64), size: 105 },
+    { file: `openid4vci-issuer-${expected.releaseVersion}.crate`, sha256: "6".repeat(64), size: 106 },
+    { file: `openid4vci-proto-codec-${expected.releaseVersion}.crate`, sha256: "7".repeat(64), size: 107 },
+    { file: `openid4vci-http-${expected.releaseVersion}.crate`, sha256: "8".repeat(64), size: 108 },
+    { file: `reallyme-openid4vci-${expected.releaseVersion}.crate`, sha256: "9".repeat(64), size: 109 },
   ],
   prerequisites: {
     fuzz: 201,
@@ -74,7 +74,7 @@ const listedWorkflowRun = (overrides = {}) => ({
   conclusion: "success",
   run_attempt: 1,
   path: ".github/workflows/crates-package-preflight.yml",
-  display_title: `Crates package preflight ${expected.releaseVersion} @ ${releaseSha}`,
+  display_title: `Preflight crates ${expected.releaseVersion} ${releaseSha}`,
   ...overrides,
 });
 
@@ -91,7 +91,7 @@ test("reviewed attestation accepts the exact run, SHA, and version", () => {
 
 test("attestation rejects mismatched inputs and unreviewed fields", () => {
   for (const candidate of [
-    attestation({ version: "0.1.0" }),
+    attestation({ version: "0.3.2" }),
     attestation({ release_sha: "b".repeat(40) }),
     attestation({ run_id: 124 }),
     attestation({ extra: true }),
@@ -189,13 +189,31 @@ test("automatic resolution selects the latest exact successful preflight", () =>
   assert.equal(latest.id, 123);
 });
 
+test("the preflight workflow title qualifies a successful 0.4.0 run", () => {
+  const workflow = readFileSync(
+    new URL("../.github/workflows/crates-package-preflight.yml", import.meta.url),
+    "utf8",
+  );
+  const runName = /^run-name: (.+)$/mu.exec(workflow);
+  assert.ok(runName);
+  const { releaseVersion } = expected;
+  const displayTitle = runName[1]
+    .replace("${{ inputs.version }}", releaseVersion)
+    .replace("${{ inputs.source_sha }}", releaseSha);
+  const run = selectLatestPreflightRun(
+    { workflow_runs: [listedWorkflowRun({ display_title: displayTitle })] },
+    { workflowId: 456, releaseSha, releaseVersion },
+  );
+  assert.equal(run.id, expected.runId);
+});
+
 test("newer failed, running, wrong-version, and rerun preflights fail closed", () => {
   const rejectedLatestRuns = [
     listedWorkflowRun({ id: 124, conclusion: "failure" }),
     listedWorkflowRun({ id: 124, conclusion: null, status: "in_progress" }),
     listedWorkflowRun({
       id: 124,
-      display_title: `Crates package preflight 0.1.0 @ ${releaseSha}`,
+      display_title: `Preflight crates 0.3.2 ${releaseSha}`,
     }),
     listedWorkflowRun({ id: 124, run_attempt: 2 }),
   ];

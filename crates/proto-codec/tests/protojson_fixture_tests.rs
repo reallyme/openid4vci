@@ -114,6 +114,26 @@ fn every_public_generated_message_has_binary_and_protojson_parity() -> Result<()
     }
 
     assert_messages!(
+        pb::LaunchOfferRequest,
+        pb::LaunchOfferResponse,
+        pb::InitiateWalletRequest,
+        pb::InitiateWalletResponse,
+        pb::GetLatestSessionRequest,
+        pb::GetLatestSessionResponse,
+        pb::ResetSessionsRequest,
+        pb::ResetSessionsResponse,
+        pb::GetHealthRequest,
+        pb::GetHealthResponse,
+        pb::HolderHarnessInlineOfferSummary,
+        pb::HolderHarnessReferencedOfferSummary,
+        pb::HolderHarnessOfferSession,
+        pb::HolderHarnessFlowOutcome,
+        pb::HolderHarnessProblem,
+        pb::HolderHarnessEvidenceRecord,
+        pb::OidfCertificationSource,
+        pb::OidfIssuerCertificationSummary,
+        pb::OidfWalletCertificationSummary,
+        pb::OidfCertificationSummary,
         pb::ProblemDetails,
         pb::TxCode,
         pb::AuthorizationCodeGrant,
@@ -157,6 +177,25 @@ fn every_public_generated_message_has_binary_and_protojson_parity() -> Result<()
         pb::OpenId4VciOperationResult,
         pb::OpenId4VciOperationResponse,
     );
+    Ok(())
+}
+
+#[test]
+fn holder_evidence_matches_the_runner_binary_record() -> Result<(), FixtureError> {
+    let expected = b"\x08\x01\x12\x04test\x1a\x06module\x20\x01\x28\x01";
+    let record = pb::HolderHarnessEvidenceRecord {
+        schema_version: pb::HolderHarnessContractVersion::V1.into(),
+        test_id: "test".into(),
+        module_id: "module".into(),
+        launch_mode: pb::HolderHarnessLaunchMode::WalletInitiated.into(),
+        flow_status: pb::HolderHarnessFlowStatus::CredentialStored.into(),
+        flow_reason: pb::HolderHarnessRejectionReason::Unspecified.into(),
+    };
+    if encode_proto(&record)?.as_slice() != expected
+        || decode_proto::<pb::HolderHarnessEvidenceRecord>(expected)? != record
+    {
+        return Err(FixtureError::Parity);
+    }
     Ok(())
 }
 

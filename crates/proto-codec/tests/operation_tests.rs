@@ -104,7 +104,6 @@ fn response_decoder_rejects_wrong_operation_invalid_reason_and_unknown_fields(
     let invalid_error = pb::OpenId4VciOperationResponse {
         contract_version: EnumValue::from(pb::OpenId4VciOperationContractVersion::V1),
         outcome: Some(ResponseOutcome::Error(Box::default())),
-        ..Default::default()
     };
     assert_eq!(
         decode_operation_response_v1(
@@ -179,13 +178,12 @@ fn operation_request(operation: RequestOperation) -> pb::OpenId4VciOperationRequ
     pb::OpenId4VciOperationRequest {
         contract_version: EnumValue::from(pb::OpenId4VciOperationContractVersion::V1),
         operation: Some(operation),
-        ..Default::default()
     }
 }
 
 fn nonce_response() -> pb::NonceResponse {
     let mut response = pb::NonceResponse::default();
-    response.c_nonce = "nonce-for-operation-vector".to_owned();
+    response.c_nonce = "nonce-for-operation-vector".into();
     response
 }
 
@@ -194,7 +192,7 @@ fn operation_request_without_operation(
 ) -> pb::OpenId4VciOperationRequest {
     pb::OpenId4VciOperationRequest {
         contract_version: EnumValue::from(version),
-        ..Default::default()
+        operation: None,
     }
 }
 
@@ -203,7 +201,7 @@ fn assert_error_reason(
     expected: pb::OpenId4VciErrorReason,
 ) -> Result<(), OperationTestError> {
     let response: pb::OpenId4VciOperationResponse = decode_proto(response.as_ref())?;
-    let Some(ResponseOutcome::Error(error)) = response.outcome else {
+    let Some(ResponseOutcome::Error(error)) = &response.outcome else {
         return Err(OperationTestError::UnexpectedOutcome);
     };
     if error.reason.as_known() == Some(expected) {

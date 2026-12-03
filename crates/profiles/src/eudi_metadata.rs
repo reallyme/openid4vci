@@ -251,6 +251,26 @@ impl ReusePolicyError {
 pub fn parse_credential_reuse_policy(
     credential_metadata: Option<&Value>,
 ) -> Result<CredentialReusePolicy, ReusePolicyError> {
+    parse_reuse_policy(credential_metadata, ReusePolicyProfile::Etsi)
+}
+
+/// Parses an ETSI reuse policy with the adaptations in EU 2026/1731 Annex XI.
+pub fn parse_eu_credential_reuse_policy(
+    credential_metadata: Option<&Value>,
+) -> Result<CredentialReusePolicy, ReusePolicyError> {
+    parse_reuse_policy(credential_metadata, ReusePolicyProfile::EuropeanUnion)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ReusePolicyProfile {
+    Etsi,
+    EuropeanUnion,
+}
+
+fn parse_reuse_policy(
+    credential_metadata: Option<&Value>,
+    profile: ReusePolicyProfile,
+) -> Result<CredentialReusePolicy, ReusePolicyError> {
     let Some(metadata) = credential_metadata else {
         return Ok(CredentialReusePolicy::Unrestricted);
     };
@@ -272,11 +292,12 @@ pub fn parse_credential_reuse_policy(
         return Ok(CredentialReusePolicy::Unsupported);
     }
 
-    parse_arf_annex_ii(policy)
+    parse_arf_annex_ii(policy, profile)
 }
 
 fn parse_arf_annex_ii(
     policy: &Map<String, Value>,
+    profile: ReusePolicyProfile,
 ) -> Result<CredentialReusePolicy, ReusePolicyError> {
     let options = policy
         .get("options")
@@ -285,7 +306,7 @@ fn parse_arf_annex_ii(
         .ok_or_else(|| ReusePolicyError::new(ReusePolicyErrorReason::InvalidOptions))?;
     let parsed = options
         .iter()
-        .map(parse_option)
+        .map(|option| parse_option(option, profile))
         .collect::<Result<Vec<_>, _>>()?;
 
     let has_once_only = parsed
@@ -303,7 +324,10 @@ fn parse_arf_annex_ii(
     Ok(CredentialReusePolicy::ArfAnnexIi { options: parsed })
 }
 
-fn parse_option(value: &Value) -> Result<ReusePolicyOption, ReusePolicyError> {
+fn parse_option(
+    value: &Value,
+    profile: ReusePolicyProfile,
+) -> Result<ReusePolicyOption, ReusePolicyError> {
     let object = value
         .as_object()
         .ok_or_else(|| ReusePolicyError::new(ReusePolicyErrorReason::OptionNotObject))?;
@@ -331,7 +355,10 @@ fn parse_option(value: &Value) -> Result<ReusePolicyOption, ReusePolicyError> {
             ReusePolicyErrorReason::BatchSizeRequired,
         ));
     }
-    if details.contains(&ReuseMethod::OnceOnly)
+    let requires_unused_threshold = details.contains(&ReuseMethod::OnceOnly)
+        || (profile == ReusePolicyProfile::EuropeanUnion
+            && details.contains(&ReuseMethod::PerRelyingParty));
+    if requires_unused_threshold
         && !matches!((reissue_trigger_unused, batch_size), (Some(unused), Some(size)) if unused < size)
     {
         return Err(ReusePolicyError::new(

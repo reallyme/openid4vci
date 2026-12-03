@@ -68,7 +68,8 @@ fn oidf_runner_requires_exported_result_artifacts() {
     assert!(runner.contains("pid-mdoc"));
     assert!(runner.contains("profile-matrix.json"));
     assert!(runner.contains("issuer plan expression is not an allowlisted protocol profile"));
-    assert!(runner.contains("schema_version: 3"));
+    assert!(runner.contains("scripts/conformance/oidf_certification_summary.py"));
+    assert!(runner.contains("\"$summary_codec\" write-issuer"));
     assert!(!runner.contains("product_name"));
     assert!(!runner.contains("product_version"));
     assert!(runner.contains("scripts/conformance/drive_oidf_browser_redirects.py"));
@@ -114,7 +115,8 @@ fn oidf_runner_requires_exported_result_artifacts() {
     assert!(wallet_runner.contains("wallet_plan_expression_not_allowlisted"));
     assert!(wallet_runner.contains("profile-matrix.json"));
     assert!(wallet_runner.contains(".profiles[]"));
-    assert!(wallet_runner.contains("schema_version: 3"));
+    assert!(wallet_runner.contains("scripts/conformance/oidf_certification_summary.py"));
+    assert!(wallet_runner.contains("\"$summary_codec\" write-wallet"));
     assert!(!wallet_runner.contains("product_name"));
     assert!(!wallet_runner.contains("product_version"));
     assert!(wallet_runner.contains("wallet_source_repository_identity_missing"));
@@ -155,6 +157,7 @@ fn oidf_runner_requires_exported_result_artifacts() {
     assert!(issuer_provenance_tests.contains("issuer binary changed"));
     assert!(issuer_provenance_tests.contains("malicious expected commit"));
     assert!(workflow.contains("scripts/conformance/test_assert_oidf_issuer_provenance.sh"));
+    assert!(workflow.contains("test_oidf_certification_summary.py"));
     assert!(!workflow.contains("assert_oidf_pre_submission.sh"));
 }
 
@@ -172,7 +175,9 @@ fn oidf_wallet_harness_is_documented_and_scripted() {
     assert!(script.contains("recorder-only"));
     assert!(runner.contains("OPENID4VCI_WALLET_HARNESS_ENDPOINT"));
     assert!(runner.contains("OPENID4VCI_WALLET_HARNESS_TOKEN"));
-    assert!(runner.contains("composed_flow_driver_enabled == true"));
+    assert!(runner.contains("Accept: application/protobuf"));
+    assert!(runner.contains("scripts/conformance/oidf_wallet_proto.py"));
+    assert!(runner.contains("wallet_harness_incompatible_control_contract"));
     assert!(runner.contains("wallet_runner_disabled"));
     assert!(!runner.contains("pending_runner"));
     assert!(plan.contains("host_endpoint_env = \"OPENID4VCI_WALLET_HARNESS_ENDPOINT\""));

@@ -22,6 +22,7 @@ pub struct KeyAttestationPolicy {
     accepted_user_authentication: Option<Vec<AttackPotentialResistance>>,
     certification_required: bool,
     status_required: bool,
+    key_storage_status_period: Option<u64>,
 }
 
 /// Deployment-local key-attestation controls not expressed in issuer metadata.
@@ -31,6 +32,7 @@ pub struct KeyAttestationLocalPolicy {
     allowed_clock_skew_seconds: u64,
     certification_required: bool,
     status_required: bool,
+    key_storage_status_required: bool,
 }
 
 impl KeyAttestationLocalPolicy {
@@ -44,6 +46,7 @@ impl KeyAttestationLocalPolicy {
             allowed_clock_skew_seconds,
             certification_required: false,
             status_required: false,
+            key_storage_status_required: false,
         })
     }
 
@@ -58,6 +61,13 @@ impl KeyAttestationLocalPolicy {
     #[must_use]
     pub const fn require_status(mut self) -> Self {
         self.status_required = true;
+        self
+    }
+
+    /// Requires the TS3 key-storage revocation status for EU issuance.
+    #[must_use]
+    pub const fn require_key_storage_status(mut self) -> Self {
+        self.key_storage_status_required = true;
         self
     }
 }
@@ -99,6 +109,7 @@ impl KeyAttestationPolicy {
             )?,
             certification_required: false,
             status_required: false,
+            key_storage_status_period: requirements.preferred_key_storage_status_period,
         };
         policy.temporal_policy(1, false)?;
         Ok(policy)
@@ -116,6 +127,9 @@ impl KeyAttestationPolicy {
         )?;
         policy.certification_required = local.certification_required;
         policy.status_required = local.status_required;
+        if local.key_storage_status_required && policy.key_storage_status_period.is_none() {
+            policy.key_storage_status_period = Some(0);
+        }
         Ok(policy)
     }
 
@@ -168,6 +182,19 @@ impl KeyAttestationPolicy {
             return Err(IssuerError::new(
                 IssuerStatus::AttestationSecurityPropertiesRejected,
             ));
+        }
+        if let Some(preferred_period) = self.key_storage_status_period {
+            let remaining = attestation.key_storage_status().and_then(|status| {
+                status
+                    .expires_at()
+                    .checked_sub(attestation.trust_evidence().evaluated_at())
+                    .and_then(|remaining| u64::try_from(remaining).ok())
+            });
+            if remaining.is_none_or(|remaining| remaining < preferred_period) {
+                return Err(IssuerError::new(
+                    IssuerStatus::AttestationSecurityPropertiesRejected,
+                ));
+            }
         }
         Ok(())
     }

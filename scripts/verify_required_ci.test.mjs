@@ -122,7 +122,7 @@ test("serializes the fixed prerequisite evidence mapping", () => {
   );
   assert.deepEqual(
     REQUIRED_WORKFLOWS.map(({ workflowFile }) => workflowFile),
-    ["rust-ci.yml", "protobuf-ci.yml", "fuzz.yml"],
+    ["ci.yml", "ci.yml", "ci.yml"],
   );
   assert.throws(
     () => formatRequiredCiOutputs([{ id: 11 }]),

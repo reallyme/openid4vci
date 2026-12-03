@@ -12,28 +12,28 @@ fn common_root_payload(
     validate_proto_lengths(credential_pb, status_list_pb)?;
     let mut binding = pb::ReallyMeZkV1ProofBinding::default();
     binding.version = CREDENTIAL_PROOF_BINDING_VERSION;
-    binding.envelope_hash = proof_binding.envelope_hash.to_vec();
-    binding.claims_root = proof_binding.claims_root.to_vec();
-    binding.issuer_public_key_x = proof_binding.issuer_public_key_x.to_vec();
-    binding.issuer_public_key_y = proof_binding.issuer_public_key_y.to_vec();
-    binding.subject_public_key_x = proof_binding.subject_public_key_x.to_vec();
-    binding.subject_public_key_y = proof_binding.subject_public_key_y.to_vec();
-    binding.issuer_envelope_signature = proof_binding.issuer_envelope_signature.to_vec();
-    binding.issuer_root_binding_signature = proof_binding.issuer_root_binding_signature.to_vec();
+    binding.envelope_hash = proof_binding.envelope_hash.to_vec().into();
+    binding.claims_root = proof_binding.claims_root.to_vec().into();
+    binding.issuer_public_key_x = proof_binding.issuer_public_key_x.to_vec().into();
+    binding.issuer_public_key_y = proof_binding.issuer_public_key_y.to_vec().into();
+    binding.subject_public_key_x = proof_binding.subject_public_key_x.to_vec().into();
+    binding.subject_public_key_y = proof_binding.subject_public_key_y.to_vec().into();
+    binding.issuer_envelope_signature = proof_binding.issuer_envelope_signature.to_vec().into();
+    binding.issuer_root_binding_signature = proof_binding.issuer_root_binding_signature.to_vec().into();
     binding.issuer_subject_binding_signature =
-        proof_binding.issuer_subject_binding_signature.to_vec();
+        proof_binding.issuer_subject_binding_signature.to_vec().into();
     binding.issuer_validity_status_signature =
-        proof_binding.issuer_validity_status_signature.to_vec();
-    binding.issuance_binding = proof_binding.issuance_binding.to_vec();
+        proof_binding.issuer_validity_status_signature.to_vec().into();
+    binding.issuance_binding = proof_binding.issuance_binding.to_vec().into();
     let mut wire = pb::ReallyMeZkV1Credential::default();
     wire.version = WIRE_VERSION;
-    wire.credential_envelope_pb = credential_pb.to_vec();
-    wire.status_list_pb = status_list_pb.to_vec();
+    wire.credential_envelope_pb = credential_pb.to_vec().into();
+    wire.status_list_pb = status_list_pb.to_vec().into();
     wire.proof_binding = MessageField::some(binding);
-    wire.verified_holder_public_key = verified_holder_public_key.to_vec();
-    wire.lineage_tag_commitment = request_binding.lineage_tag_commitment.to_vec();
-    wire.wallet_opening_commitment = request_binding.wallet_opening_commitment.to_vec();
-    wire.opaque_lineage_leaf = request_binding.opaque_lineage_claim_digest.to_vec();
+    wire.verified_holder_public_key = verified_holder_public_key.to_vec().into();
+    wire.lineage_tag_commitment = request_binding.lineage_tag_commitment.to_vec().into();
+    wire.wallet_opening_commitment = request_binding.wallet_opening_commitment.to_vec().into();
+    wire.opaque_lineage_leaf = request_binding.opaque_lineage_claim_digest.to_vec().into();
     let encoded = Zeroizing::new(wire.encode_to_vec());
     if encoded.len() > MAX_WIRE_PROTO_BYTES {
         return Err(IssuerError::new(IssuerStatus::EncodingFailed));

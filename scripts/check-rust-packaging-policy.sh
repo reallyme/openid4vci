@@ -38,19 +38,19 @@ require_manifest_text "crates/openid4vci/Cargo.toml" 'publish = true'
 require_manifest_text "Cargo.toml" 'license = "MIT OR Apache-2.0"'
 require_manifest_text "Cargo.toml" 'package = "reallyme-openid4vci-types"'
 require_manifest_text "Cargo.toml" 'package = "reallyme-openid4vci-proto"'
-require_manifest_text "Cargo.toml" 'reallyme-jose = { version = "=0.4.6", default-features = false }'
-require_manifest_text "Cargo.toml" 'reallyme-crypto = { version = "=0.3.17", default-features = false }'
-require_manifest_text "Cargo.toml" 'reallyme-credential = { version = "=0.6.2", default-features = false }'
-require_manifest_text "Cargo.toml" 'reallyme-credential-status = { version = "=0.6.2", default-features = false }'
-require_manifest_text "Cargo.toml" 'reallyme-ssi-proto = { version = "=0.6.2", default-features = false }'
-require_manifest_text "Cargo.toml" 'reallyme-openid-oauth = { version = "=0.6.2", default-features = false }'
-require_manifest_text "Cargo.toml" 'reallyme-openid4vc-profiles = { version = "=0.6.2", default-features = false }'
-require_manifest_text "Cargo.toml" 'reallyme-trust-core = { version = "=0.6.2", default-features = false }'
-require_manifest_text "Cargo.toml" 'envelopes-x509 = { package = "reallyme-trust-x509", version = "=0.6.2", default-features = false }'
-require_manifest_text "Cargo.toml" 'reallyme-mdoc = { version = "=0.6.2", default-features = false }'
-require_manifest_text "Cargo.toml" 'reallyme-revocation = { version = "=0.6.2", default-features = false }'
-require_manifest_text "Cargo.toml" 'reallyme-zk-api = { version = "=0.3.2", default-features = false }'
-require_manifest_text "crates/http/Cargo.toml" 'reallyme-sd-jwt = { version = "=0.6.2", default-features = false, features = ["native"] }'
+require_manifest_text "Cargo.toml" 'reallyme-jose = { version = "0.8.0", default-features = false }'
+require_manifest_text "Cargo.toml" 'reallyme-crypto = { version = "0.5.1", default-features = false }'
+require_manifest_text "Cargo.toml" 'reallyme-credential = { version = "=0.8.0", default-features = false }'
+require_manifest_text "Cargo.toml" 'reallyme-credential-status = { version = "=0.8.0", default-features = false }'
+require_manifest_text "Cargo.toml" 'reallyme-ssi-proto = { version = "=0.8.0", default-features = false }'
+require_manifest_text "Cargo.toml" 'reallyme-openid-oauth = { version = "=0.8.0", default-features = false }'
+require_manifest_text "Cargo.toml" 'reallyme-openid4vc-profiles = { version = "=0.8.0", default-features = false }'
+require_manifest_text "Cargo.toml" 'reallyme-trust-core = { version = "=0.8.0", default-features = false }'
+require_manifest_text "Cargo.toml" 'envelopes-x509 = { package = "reallyme-trust-x509", version = "=0.8.0", default-features = false }'
+require_manifest_text "Cargo.toml" 'reallyme-mdoc = { version = "=0.8.0", default-features = false }'
+require_manifest_text "Cargo.toml" 'reallyme-revocation = { version = "=0.8.0", default-features = false }'
+require_manifest_text "Cargo.toml" 'reallyme-zk-api = { version = "=0.4.1", default-features = false }'
+require_manifest_text "crates/http/Cargo.toml" 'reallyme-sd-jwt = { version = "=0.8.0", default-features = false, features = ["native"] }'
 
 if awk '
   index($0, "path = \"../ssi/") { invalid = 1 }
@@ -73,26 +73,29 @@ is_allowed_registry_reallyme_package() {
   local package_version="$2"
 
   case "${package_name}" in
+    reallyme-buffa | reallyme-buffa-types | reallyme-buffa-descriptor)
+      [[ "${package_version}" == "0.1.3" ]]
+      ;;
     reallyme-crypto | reallyme-crypto-*)
-      [[ "${package_version}" == 0.3.* ]]
+      [[ "${package_version}" =~ ^0\.5\.[1-9][0-9]*$ ]]
       ;;
     reallyme-codec | reallyme-codec-*)
-      [[ "${package_version}" == 0.3.* ]]
+      [[ "${package_version}" == 0.4.* ]]
       ;;
     reallyme-jose | reallyme-jose-*)
-      [[ "${package_version}" == "0.4.6" ]]
+      [[ "${package_version}" =~ ^0\.8\.(0|[1-9][0-9]*)$ ]]
       ;;
     reallyme-cose | reallyme-cose-*)
-      [[ "${package_version}" == 0.2.* ]]
+      [[ "${package_version}" =~ ^0\.5\.[1-9][0-9]*$ ]]
       ;;
     reallyme-zk-api)
-      [[ "${package_version}" == "0.3.2" ]]
+      [[ "${package_version}" == "0.4.1" ]]
       ;;
     reallyme-credential | reallyme-credential-audit | reallyme-credential-claims | reallyme-credential-status | \
       reallyme-mdoc | reallyme-sd-jwt | reallyme-openid-oauth | \
-      reallyme-openid4vc-profiles | reallyme-revocation | reallyme-ssi-proto | \
+      reallyme-openid4vc-profiles | reallyme-revocation | reallyme-ssi-core | reallyme-ssi-proto | \
       reallyme-trust-core | reallyme-trust-x509)
-      [[ "${package_version}" == "0.6.2" ]]
+      [[ "${package_version}" == "0.8.0" ]]
       ;;
     *)
       return 1
@@ -197,6 +200,8 @@ proto_package_listing="$(
 )"
 
 for required_path in \
+  proto/reallyme/openid4vci/v1/holder_harness.proto \
+  proto/reallyme/openid4vci/v1/oidf_certification.proto \
   proto/reallyme/openid4vci/v1/openid4vci.proto \
   proto/reallyme/openid4vci/v1/openid4vci_service.proto \
   tests/fixtures/protojson/manifest.json \

@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "documents": [
+    {
+      "path": "contracts/repository-contract.md",
+      "kind": "contract",
+      "purpose": "Define openID4VCI Repository Contract for protocol implementers and maintainers."
+    },
+    {
+      "path": "docs/DEPENDENCY_COMPATIBILITY.md",
+      "kind": "reference",
+      "purpose": "Define rust dependency compatibility for protocol implementers and maintainers."
+    },
+    {
+      "path": "docs/FORMAL_VERIFICATION.md",
+      "kind": "reference",
+      "purpose": "Define formal verification for protocol implementers and maintainers."
+    },
+    {
+      "path": "docs/THREAT_MODEL.md",
+      "kind": "reference",
+      "purpose": "Define openID4VCI Protocol Threat Model for protocol implementers and maintainers."
+    },
+    {
+      "path": "docs/TRUST_EVIDENCE_PROFILE.md",
+      "kind": "reference",
+      "purpose": "Define openID4VCI Trust Evidence Profile for protocol implementers and maintainers."
+    }
+  ]
+}

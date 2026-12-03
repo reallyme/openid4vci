@@ -43,6 +43,10 @@ fn invalid_grant() -> OAuthHttpError {
 
 #[kani::proof]
 #[kani::unwind(5)]
+#[kani::stub(
+    zeroize::optimization_barrier,
+    crate::proof_support::omit_assembly_optimization_barrier
+)]
 fn oauth_code_issuance_requires_live_code_bound_client_and_matching_pkce() {
     let available: bool = kani::any();
     let subject_matches: bool = kani::any();

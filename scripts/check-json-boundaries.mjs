@@ -16,9 +16,12 @@ const sensitiveOwners = new Map([
     [
       "CertificationReference",
       "KeyAttestationStatusReference",
-      "KeyAttestationTrustEvidence",
       "VerifiedBindingKey",
     ],
+  ],
+  [
+    "crates/attestation/src/validate_trust_evidence.rs",
+    ["KeyAttestationTrustEvidence", "KeyAttestationTrustEvidenceInput"],
   ],
   [
     "crates/attestation/src/verify_key_attestation.rs",
@@ -59,6 +62,10 @@ const sensitiveOwners = new Map([
     ],
   ],
   ["crates/wallet/src/request.rs", ["WalletCredentialRequest"]],
+  [
+    "crates/wallet/src/build_token_request.rs",
+    ["AuthorizationCodeTokenRequest", "PreAuthorizedTokenRequest"],
+  ],
   ["crates/types/src/credential_error.rs", ["CredentialErrorResponse"]],
   ["crates/types/src/nonce.rs", ["NonceResponse"]],
   ["crates/types/src/notification.rs", ["NotificationRequest"]],
@@ -85,6 +92,10 @@ const redactedOwners = new Map([
     ["CredentialRequest", "CredentialResponseEncryption", "CredentialSelector", "Proofs"],
   ],
   ["crates/wallet/src/request.rs", ["WalletCredentialRequest"]],
+  [
+    "crates/wallet/src/build_token_request.rs",
+    ["AuthorizationCodeTokenRequest", "PreAuthorizedTokenRequest"],
+  ],
 ]);
 
 const closedJsonOwners = new Map([
@@ -127,11 +138,6 @@ const reviewedCalls = new Map([
     "crates/attestation/src/verify_key_attestation.rs",
     ["from_str", "from_str", "from_str"],
   ],
-  [
-    "crates/http/src/axum_holder_harness.rs",
-    ["from_str", "from_str"],
-  ],
-  ["crates/http/src/respond_holder_harness.rs", ["to_vec"]],
   ["crates/http/src/serve_oauth.rs", ["to_string"]],
   ["crates/issuer/src/encrypt_jwe.rs", ["to_vec"]],
   [
@@ -143,6 +149,8 @@ const reviewedCalls = new Map([
   ["crates/proto-codec/src/encode.rs", ["to_writer"]],
   ["crates/proto-codec/src/json.rs", ["to_vec"]],
   ["crates/types/src/validation.rs", ["from_str", "to_string"]],
+  // OAuth transports the OpenID4VCI authorization_details array as JSON in a form value.
+  ["crates/wallet/src/build_authorization_details.rs", ["to_writer"]],
   ["crates/wallet/src/metadata/verify.rs", ["from_str", "from_str", "from_str"]],
 ]);
 
@@ -203,7 +211,7 @@ for (const [path, owners] of sensitiveOwners) {
   const source = readFileSync(resolve(root, path), "utf8");
   for (const owner of owners) {
     const rawDebug = new RegExp(
-      `#\\[derive\\([^\\]]*\\bDebug\\b[^\\]]*\\)\\]\\s*(?:pub\\s+)?(?:struct|enum)\\s+${owner}\\b`,
+      `#\\[derive\\([^\\]]*\\bDebug\\b[^\\]]*\\)\\]\\s*(?:#\\[[^\\]\\n]+\\]\\s*)*(?:pub\\s+)?(?:struct|enum)\\s+${owner}\\b`,
       "s",
     );
     if (rawDebug.test(source)) {
@@ -211,7 +219,7 @@ for (const [path, owners] of sensitiveOwners) {
     }
     const explicitDrop = source.includes(`impl Drop for ${owner}`);
     const zeroizeOnDrop = new RegExp(
-      `#\\[derive\\([^\\]]*\\bZeroizeOnDrop\\b[^\\]]*\\)\\]\\s*(?:pub\\s+)?(?:struct|enum)\\s+${owner}\\b`,
+      `#\\[derive\\([^\\]]*\\bZeroizeOnDrop\\b[^\\]]*\\)\\]\\s*(?:#\\[[^\\]\\n]+\\]\\s*)*(?:pub\\s+)?(?:struct|enum)\\s+${owner}\\b`,
       "s",
     ).test(source);
     const zeroizingStorage = new RegExp(
@@ -313,6 +321,7 @@ if (
 const axumIssuerSource = [
   "crates/http/src/axum_issuer/handle.rs",
   "crates/http/src/axum_issuer/respond.rs",
+  "crates/http/src/read_http_body.rs",
 ]
   .map((path) => readFileSync(resolve(root, path), "utf8"))
   .join("\n");

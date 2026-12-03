@@ -20,6 +20,28 @@ const fixtureFiles = [
   "fuzz/Cargo.lock",
 ];
 
+// These synthetic registry records test the policy independently of the live
+// lockfiles, whose upgrade may be blocked by an unpublished upstream release.
+const fixturePackages = [
+  ["reallyme-buffa", "0.1.3"],
+  ["reallyme-codec-proto", "0.4.7"],
+  ["reallyme-jose", "0.8.0"],
+  ["reallyme-jose-proto", "0.8.0"],
+  ["reallyme-codec", "0.4.7"],
+  ["reallyme-crypto", "0.5.1"],
+  ["reallyme-cose", "0.5.1"],
+  ["reallyme-zk-api", "0.4.1"],
+  ...[
+    "reallyme-credential", "reallyme-credential-audit", "reallyme-credential-claims",
+    "reallyme-credential-status", "reallyme-ssi-core", "reallyme-ssi-proto", "reallyme-openid-oauth",
+    "reallyme-openid4vc-profiles", "reallyme-trust-core", "reallyme-trust-x509",
+    "reallyme-mdoc", "reallyme-revocation", "reallyme-sd-jwt",
+  ].map((name) => [name, "0.8.0"]),
+];
+const fixtureLock = fixturePackages.map(([name, version]) =>
+  `[[package]]\nname = "${name}"\nversion = "${version}"\nsource = "registry+https://github.com/rust-lang/crates.io-index"\nchecksum = "${"0".repeat(64)}"\n`,
+).join("\n");
+
 function withFixture(mutate, verify) {
   const directory = mkdtempSync(join(tmpdir(), "openid4vci-dependency-policy-"));
   const root = join(directory, "openid4vci");
@@ -28,6 +50,16 @@ function withFixture(mutate, verify) {
       const destination = join(root, relativePath);
       mkdirSync(dirname(destination), { recursive: true });
       writeFileSync(destination, readFileSync(join(repositoryRoot, relativePath)));
+    }
+    // Synthetic published manifests must not inherit local development sources.
+    for (const manifest of ["Cargo.toml", "crates/http/Cargo.toml"]) {
+      rewrite(join(root, manifest), (contents) => contents.replace(
+        /\bpath\s*=\s*"(?:\.\.\/)+(?:ssi|zk)\/[^"]*",\s*/gu,
+        "",
+      ));
+    }
+    for (const lockfile of ["Cargo.lock", "fuzz/Cargo.lock"]) {
+      writeFileSync(join(root, lockfile), fixtureLock);
     }
     mutate(root);
     const result = spawnSync(process.execPath, [join(root, fixtureFiles[0])], {
@@ -65,7 +97,7 @@ function rejected(result, reason) {
   assert.equal(result.stdout, "");
 }
 
-test("registry SSI 0.6.2 and ZK API 0.3.2 are accepted together", () => {
+test("exact synthetic registry records satisfy the publication policy", () => {
   withFixture(() => {}, (result) => {
     assert.equal(result.status, 0);
     assert.equal(result.stderr, "");
@@ -77,8 +109,8 @@ test("SSI path and Git overrides remain prohibited", () => {
   for (const override of ['path = "../ssi/crates/credential"', 'git = "https://example.invalid/ssi"']) {
     withFixture((root) => {
       rewrite(join(root, "Cargo.toml"), (contents) => contents.replace(
-        'reallyme-credential = { version = "=0.6.2",',
-        `reallyme-credential = { version = "=0.6.2", ${override},`,
+        'reallyme-credential = { version = "=0.8.0",',
+        `reallyme-credential = { version = "=0.8.0", ${override},`,
       ));
     }, (result) => rejected(result, "reallyme-credential must resolve from crates.io"));
   }
@@ -87,23 +119,27 @@ test("SSI path and Git overrides remain prohibited", () => {
 test("SSI versions must match the exact published release", () => {
   withFixture((root) => {
     rewrite(join(root, "Cargo.toml"), (contents) => contents.replace(
-      'reallyme-credential = { version = "=0.6.2",',
+      'reallyme-credential = { version = "=0.8.0",',
       'reallyme-credential = { version = "=0.5.0",',
     ));
-  }, (result) => rejected(result, "reallyme-credential must use exact version =0.6.2"));
+  }, (result) => rejected(result, "reallyme-credential must use exact version =0.8.0"));
 });
 
-test("both lockfiles require registry sources and checksums for SSI", () => {
+test("both lockfiles require registry sources and checksums for SSI and JOSE", () => {
+  const packages = ["reallyme-credential", "reallyme-ssi-core", "reallyme-jose-proto"];
   for (const lockfile of ["Cargo.lock", "fuzz/Cargo.lock"]) {
-    for (const field of ["source", "checksum"]) {
-      withFixture((root) => {
-        rewritePackage(join(root, lockfile), "reallyme-credential", (block) => block.replace(
-          new RegExp(`^${field} = .*\\n`, "mu"),
-          "",
-        ));
-      }, (result) => rejected(result, field === "source"
-        ? `${lockfile} must resolve reallyme-credential 0.6.2 from crates.io`
-        : `${lockfile} must lock the crates.io checksum for reallyme-credential`));
+    for (const name of packages) {
+      for (const [field, reason] of [
+        ["source", `must resolve ${name} 0.8.0 from crates.io`],
+        ["checksum", `must lock the crates.io checksum for ${name}`],
+      ]) {
+        withFixture((root) => {
+          rewritePackage(join(root, lockfile), name, (block) => block.replace(
+            new RegExp(`^${field} = .*\\n`, "mu"),
+            "",
+          ));
+        }, (result) => rejected(result, `${lockfile} ${reason}`));
+      }
     }
   }
 });
@@ -111,7 +147,7 @@ test("both lockfiles require registry sources and checksums for SSI", () => {
 test("both lockfiles reject duplicate SSI packages", () => {
   for (const lockfile of ["Cargo.lock", "fuzz/Cargo.lock"]) {
     withFixture((root) => {
-      rewrite(join(root, lockfile), (contents) => `${contents}\n[[package]]\nname = "reallyme-credential"\nversion = "0.6.2"\n`);
+      rewrite(join(root, lockfile), (contents) => `${contents}\n[[package]]\nname = "reallyme-credential"\nversion = "0.8.0"\n`);
     }, (result) => rejected(result, `${lockfile} must contain exactly one reallyme-credential package`));
   }
 });
@@ -119,10 +155,10 @@ test("both lockfiles reject duplicate SSI packages", () => {
 test("ZK API rejects the previous exact dependency pin", () => {
   withFixture((root) => {
     rewrite(join(root, "Cargo.toml"), (contents) => contents.replace(
-      'reallyme-zk-api = { version = "=0.3.2",',
-      'reallyme-zk-api = { version = "=0.3.0",',
+      'reallyme-zk-api = { version = "=0.4.1",',
+      'reallyme-zk-api = { version = "=0.4.0",',
     ));
-  }, (result) => rejected(result, "reallyme-zk-api must use exact version =0.3.2"));
+  }, (result) => rejected(result, "reallyme-zk-api must use exact version =0.4.1"));
 });
 
 test("ZK API rejects alternate dependency sources", () => {
@@ -133,8 +169,8 @@ test("ZK API rejects alternate dependency sources", () => {
   ]) {
     withFixture((root) => {
       rewrite(join(root, "Cargo.toml"), (contents) => contents.replace(
-        'reallyme-zk-api = { version = "=0.3.2",',
-        `reallyme-zk-api = { version = "=0.3.2", ${override},`,
+        'reallyme-zk-api = { version = "=0.4.1",',
+        `reallyme-zk-api = { version = "=0.4.1", ${override},`,
       ));
     }, (result) => rejected(result, "reallyme-zk-api must resolve from crates.io"));
   }
@@ -143,12 +179,12 @@ test("ZK API rejects alternate dependency sources", () => {
 test("both lockfiles require one published ZK API package with its checksum", () => {
   for (const lockfile of ["Cargo.lock", "fuzz/Cargo.lock"]) {
     for (const [transform, reason] of [
-      [(block) => block.replace(/^source = .*\n/mu, ""), "must resolve reallyme-zk-api 0.3.2 from crates.io"],
+      [(block) => block.replace(/^source = .*\n/mu, ""), "must resolve reallyme-zk-api 0.4.1 from crates.io"],
       [(block) => block.replace(/^checksum = .*\n/mu, ""), "must lock the crates.io checksum for reallyme-zk-api"],
-      [(block) => block.replace('version = "0.3.2"', 'version = "0.2.1"'), "must resolve reallyme-zk-api 0.3.2 from crates.io"],
-      [(block) => block.replace('version = "0.3.2"', 'version = "0.3.0"'), "must resolve reallyme-zk-api 0.3.2 from crates.io"],
+      [(block) => block.replace('version = "0.4.1"', 'version = "0.2.1"'), "must resolve reallyme-zk-api 0.4.1 from crates.io"],
+      [(block) => block.replace('version = "0.4.1"', 'version = "0.4.0"'), "must resolve reallyme-zk-api 0.4.1 from crates.io"],
       [() => "\n", "must contain exactly one reallyme-zk-api package"],
-      [(block) => block + "\n[[package]]\nname = \"reallyme-zk-api\"\nversion = \"0.3.2\"\n", "must contain exactly one reallyme-zk-api package"],
+      [(block) => block + "\n[[package]]\nname = \"reallyme-zk-api\"\nversion = \"0.4.1\"\n", "must contain exactly one reallyme-zk-api package"],
     ]) {
       withFixture((root) => {
         rewritePackage(join(root, lockfile), "reallyme-zk-api", transform);
@@ -156,3 +192,23 @@ test("both lockfiles require one published ZK API package with its checksum", ()
     }
   }
 });
+
+for (const [name, patch, rejectedVersions] of [
+  ["reallyme-codec", "0.4.8", ["0.4.6", "0.5.0", "0.4.8-rc.1"]],
+  ["reallyme-crypto", "0.5.2", ["0.5.0", "0.6.0", "0.5.2-rc.1"]],
+  ["reallyme-cose", "0.5.2", ["0.5.0", "0.6.0", "0.5.2-rc.1"]],
+  ["reallyme-jose", "0.8.1", ["0.7.0", "0.9.0", "0.8.1-rc.1"]],
+]) {
+  test(`${name} admits later patches and rejects incompatible lock versions`, () => {
+    for (const version of [patch, ...rejectedVersions]) {
+      withFixture((root) => {
+        for (const lockfile of ["Cargo.lock", "fuzz/Cargo.lock"]) {
+          rewritePackage(join(root, lockfile), name, (block) =>
+            block.replace(/^version = "[^"]+"/mu, `version = "${version}"`));
+        }
+      }, (result) => {
+        assert.equal(result.status, version === patch ? 0 : 1, result.stderr);
+      });
+    }
+  });
+}

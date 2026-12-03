@@ -4,82 +4,42 @@
 
 //! Serialized terminal outcomes for the OIDF wallet control plane.
 
-use serde::Serialize;
+use openid4vci_proto::generated::proto::reallyme::openid4vci::v1 as pb;
 
 use crate::{
     HolderHarnessFlowOutcome, HolderHarnessFlowStatus, HolderHarnessProtocolRejectionReason,
 };
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-pub(crate) struct HolderHarnessHealthSummary {
-    pub(crate) status: &'static str,
-    pub(crate) service: &'static str,
-    pub(crate) composed_flow_driver_enabled: bool,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-pub(crate) struct HolderHarnessFlowSummary {
-    status: FlowStatus,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    reason: Option<FlowRejectionReason>,
-}
-
-impl HolderHarnessFlowSummary {
-    pub(crate) fn from_outcome(outcome: HolderHarnessFlowOutcome) -> Self {
-        let (status, reason) = match outcome.status() {
-            HolderHarnessFlowStatus::CredentialStored => (FlowStatus::CredentialStored, None),
-            HolderHarnessFlowStatus::DeferredCredentialPending => {
-                (FlowStatus::DeferredCredentialPending, None)
-            }
-            HolderHarnessFlowStatus::ProtocolRejected => (
-                FlowStatus::ProtocolRejected,
-                outcome.rejection_reason().map(FlowRejectionReason::from),
-            ),
-        };
-        Self { status, reason }
+pub(crate) fn flow_outcome_to_proto(
+    outcome: HolderHarnessFlowOutcome,
+) -> pb::HolderHarnessFlowOutcome {
+    use pb::HolderHarnessFlowStatus as Status;
+    let status = match outcome.status() {
+        HolderHarnessFlowStatus::CredentialStored => Status::CredentialStored,
+        HolderHarnessFlowStatus::DeferredCredentialPending => Status::DeferredCredentialPending,
+        HolderHarnessFlowStatus::ProtocolRejected => Status::ProtocolRejected,
+    };
+    let rejection_reason = outcome.rejection_reason().map_or(
+        pb::HolderHarnessRejectionReason::Unspecified,
+        rejection_to_proto,
+    );
+    pb::HolderHarnessFlowOutcome {
+        status: status.into(),
+        rejection_reason: rejection_reason.into(),
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-enum FlowStatus {
-    CredentialStored,
-    DeferredCredentialPending,
-    ProtocolRejected,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-enum FlowRejectionReason {
-    IssuerMetadataIssuerMismatch,
-    AuthorizationServerIssuerMismatch,
-    AuthorizationIssuerMismatch,
-    AuthorizationIssuerMissing,
-    AuthorizationStateMismatch,
-    AuthorizationStateMissing,
-}
-
-impl From<HolderHarnessProtocolRejectionReason> for FlowRejectionReason {
-    fn from(reason: HolderHarnessProtocolRejectionReason) -> Self {
-        match reason {
-            HolderHarnessProtocolRejectionReason::IssuerMetadataIssuerMismatch => {
-                Self::IssuerMetadataIssuerMismatch
-            }
-            HolderHarnessProtocolRejectionReason::AuthorizationServerIssuerMismatch => {
-                Self::AuthorizationServerIssuerMismatch
-            }
-            HolderHarnessProtocolRejectionReason::AuthorizationIssuerMismatch => {
-                Self::AuthorizationIssuerMismatch
-            }
-            HolderHarnessProtocolRejectionReason::AuthorizationIssuerMissing => {
-                Self::AuthorizationIssuerMissing
-            }
-            HolderHarnessProtocolRejectionReason::AuthorizationStateMismatch => {
-                Self::AuthorizationStateMismatch
-            }
-            HolderHarnessProtocolRejectionReason::AuthorizationStateMissing => {
-                Self::AuthorizationStateMissing
-            }
-        }
+fn rejection_to_proto(
+    reason: HolderHarnessProtocolRejectionReason,
+) -> pb::HolderHarnessRejectionReason {
+    use pb::HolderHarnessRejectionReason as Target;
+    use HolderHarnessProtocolRejectionReason as Source;
+    match reason {
+        Source::IssuerMetadataIssuerMismatch => Target::IssuerMetadataIssuerMismatch,
+        Source::AuthorizationServerIssuerMismatch => Target::AuthorizationServerIssuerMismatch,
+        Source::AuthorizationIssuerMismatch => Target::AuthorizationIssuerMismatch,
+        Source::AuthorizationIssuerMissing => Target::AuthorizationIssuerMissing,
+        Source::AuthorizationStateMismatch => Target::AuthorizationStateMismatch,
+        Source::AuthorizationStateMissing => Target::AuthorizationStateMissing,
     }
 }

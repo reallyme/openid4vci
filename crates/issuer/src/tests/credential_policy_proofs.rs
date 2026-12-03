@@ -12,6 +12,7 @@ use crate::{IssuerError, IssuerStatus};
 
 #[kani::proof]
 #[kani::unwind(5)]
+#[kani::stub(zeroize::optimization_barrier, omit_assembly_optimization_barrier)]
 fn configuration_selector_matches_approved_grant() {
     let approved = if kani::any() { "ab" } else { "ac" };
     let requested = if kani::any() { "ab" } else { "ac" };
@@ -53,3 +54,8 @@ fn plaintext_transport_cannot_supply_response_encryption() {
         );
     }
 }
+
+// Kani models the erasure writes. The compiler barrier itself uses assembly
+// and does not change the memory being modeled.
+#[allow(dead_code)] // Referenced by the Kani stubs.
+pub(crate) fn omit_assembly_optimization_barrier<T: ?Sized>(_value: &T) {}

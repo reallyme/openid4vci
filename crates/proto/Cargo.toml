@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-openid4vci-proto"
-version = "0.3.2"
+version = "0.4.0"
 description = "ReallyMe OpenID4VCI protobuf messages generated with Buffa."
 edition.workspace = true
 rust-version.workspace = true
@@ -31,8 +31,11 @@ generated = [
     "buffa/json",
     "dep:serde",
     "dep:zeroize",
+    "dep:reallyme-codec-proto",
+    "reallyme-codec-proto/generated",
 ]
 [dependencies]
+reallyme-codec-proto = { workspace = true, optional = true }
 buffa = { workspace = true, optional = true }
 serde = { workspace = true, optional = true, features = ["derive"] }
 zeroize = { workspace = true, optional = true }

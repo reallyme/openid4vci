@@ -47,6 +47,10 @@ const fn problem(status: u16) -> ProblemDetails {
 
 #[kani::proof]
 #[kani::unwind(4)]
+#[kani::stub(
+    zeroize::optimization_barrier,
+    crate::proof_support::omit_assembly_optimization_barrier
+)]
 fn notification_and_deferred_dispatch_require_security_and_authorization() {
     let security: Security = kani::any();
     let valid_body: bool = kani::any();

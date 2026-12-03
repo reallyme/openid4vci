@@ -12,14 +12,18 @@ use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 use crate::error::{AttestationError, AttestationResult, AttestationStatus};
 use crate::model::{
     zeroize_json_strings, AttackPotentialResistance, CertificationReference,
-    KeyAttestationAlgorithm, KeyAttestationStatusEvidence, KeyAttestationStatusReference,
-    KeyAttestationTemporalPolicy, KeyAttestationTrustEvidence, KeyAttestationTrustEvidenceInput,
-    KeyAttestationTrustPurpose, VerifiedBindingKey,
+    KeyAttestationAlgorithm, KeyAttestationStatusReference, KeyAttestationTemporalPolicy,
+    KeyAttestationTrustEvidence, KeyAttestationTrustEvidenceInput, KeyAttestationTrustPurpose,
+    KeyStorageStatus, VerifiedBindingKey,
 };
 use crate::validate_key_attestation_claims::{
     validate_key_attestation_claims, KeyAttestationClaims,
 };
 use crate::wrap::KeyAttestationJwt;
+
+#[path = "parse_resistance_values.rs"]
+mod resistance;
+use resistance::parse_resistance_values;
 
 const KEY_ATTESTATION_TYP: &str = "key-attestation+jwt";
 const MAX_DECODED_ATTESTATION_HEADER_BYTES: usize = 8_192;
@@ -53,6 +57,7 @@ pub struct VerifiedKeyAttestation {
     user_authentication: Option<Vec<AttackPotentialResistance>>,
     certification: Option<CertificationReference>,
     status: Option<KeyAttestationStatusReference>,
+    key_storage_status: Option<KeyStorageStatus>,
     nonce: Option<String>,
     trust_evidence: KeyAttestationTrustEvidence,
 }
@@ -118,6 +123,12 @@ impl VerifiedKeyAttestation {
         self.status.as_ref()
     }
 
+    /// Returns the independently verified TS3 key-storage status, if present.
+    #[must_use]
+    pub const fn key_storage_status(&self) -> Option<&KeyStorageStatus> {
+        self.key_storage_status.as_ref()
+    }
+
     /// Returns the validated nonce.
     #[must_use]
     pub fn nonce(&self) -> Option<&str> {
@@ -163,6 +174,7 @@ pub struct ParsedKeyAttestation {
     user_authentication: Option<Vec<AttackPotentialResistance>>,
     certification: Option<CertificationReference>,
     status: Option<KeyAttestationStatusReference>,
+    key_storage_status: Option<KeyStorageStatus>,
     nonce: Option<String>,
 }
 
@@ -221,6 +233,12 @@ impl ParsedKeyAttestation {
         self.status.as_ref()
     }
 
+    /// Returns the TS3 key-storage status to verify against a trusted list.
+    #[must_use]
+    pub const fn key_storage_status(&self) -> Option<&KeyStorageStatus> {
+        self.key_storage_status.as_ref()
+    }
+
     /// Returns the structurally accepted `iat` timestamp.
     #[must_use]
     pub const fn issued_at(&self) -> i64 {
@@ -246,6 +264,7 @@ impl ParsedKeyAttestation {
             user_authentication: owned.user_authentication.take(),
             certification: owned.certification.take(),
             status: owned.status.take(),
+            key_storage_status: owned.key_storage_status.take(),
             nonce: owned.nonce.take(),
             trust_evidence,
         }
@@ -315,28 +334,30 @@ fn validate_trust_evidence(
     if evidence.valid_until() < earliest_validity {
         return Err(AttestationError::new(AttestationStatus::TrustEvidenceStale));
     }
-    match (parsed.status().is_some(), evidence.status()) {
-        (true, KeyAttestationStatusEvidence::Valid { evaluated_at }) => {
-            // A retained status claim is useful only if the adapter evaluated
-            // it for this verification event. Bind the receipt timestamp to
-            // the same trusted clock (and explicit skew) as the JWT so stale
-            // cached status evidence cannot silently authorize issuance.
-            let (earliest, latest) = temporal_policy.status_evaluation_bounds()?;
-            if evaluated_at < earliest || evaluated_at > latest {
+    // Each advertised reference needs evidence from the same verification
+    // event. A generic status decision cannot substitute for TS3 key storage.
+    let (attestation, key_storage) = evidence.status().evaluations();
+    let (earliest, latest) = temporal_policy.status_evaluation_bounds()?;
+    for (present, evaluated_at) in [
+        (parsed.status().is_some(), attestation),
+        (parsed.key_storage_status().is_some(), key_storage),
+    ] {
+        match (present, evaluated_at) {
+            (false, None) => {}
+            (true, Some(time)) if (earliest..=latest).contains(&time) => {}
+            (true, _) => {
                 return Err(AttestationError::new(
                     AttestationStatus::StatusIndeterminate,
                 ));
             }
-            Ok(())
+            (false, Some(_)) => {
+                return Err(AttestationError::new(
+                    AttestationStatus::InvalidTrustEvidence,
+                ));
+            }
         }
-        (false, KeyAttestationStatusEvidence::NotPresent) => Ok(()),
-        (true, KeyAttestationStatusEvidence::NotPresent) => Err(AttestationError::new(
-            AttestationStatus::StatusIndeterminate,
-        )),
-        (false, KeyAttestationStatusEvidence::Valid { .. }) => Err(AttestationError::new(
-            AttestationStatus::InvalidTrustEvidence,
-        )),
     }
+    Ok(())
 }
 
 /// Parses and validates key-attestation JWT structure without trusting it.
@@ -384,21 +405,12 @@ pub fn parse_key_attestation(
         user_authentication: parse_resistance_values(claims.user_authentication)?,
         certification: claims.certification.map(CertificationReference::new),
         status: claims.status.map(KeyAttestationStatusReference::new),
+        key_storage_status: claims
+            .key_storage_status
+            .map(|status| status.validate(context.temporal_policy.current_time()))
+            .transpose()?,
         nonce: claims.nonce,
     })
-}
-
-fn parse_resistance_values(
-    values: Option<Vec<String>>,
-) -> AttestationResult<Option<Vec<AttackPotentialResistance>>> {
-    let Some(values) = values else {
-        return Ok(None);
-    };
-    let mut parsed = Vec::with_capacity(values.len());
-    for value in values {
-        parsed.push(AttackPotentialResistance::parse(value)?);
-    }
-    Ok(Some(parsed))
 }
 
 fn decode_strict_json_segment(

@@ -5,8 +5,9 @@
 //! ETSI Credential Issuer Metadata extension tests.
 
 use openid4vci_profiles::{
-    parse_credential_reuse_policy, CredentialReusePolicy, ReuseMethod, ReuseMethodSet,
-    ReusePolicyError, ReusePolicyErrorReason, SelectedCredentialReusePolicy,
+    parse_credential_reuse_policy, parse_eu_credential_reuse_policy, CredentialReusePolicy,
+    ReuseMethod, ReuseMethodSet, ReusePolicyError, ReusePolicyErrorReason,
+    SelectedCredentialReusePolicy,
 };
 use serde_json::json;
 
@@ -147,8 +148,8 @@ fn unrestricted_and_unsupported_policies_have_distinct_selection_results(
 }
 
 #[test]
-fn per_relying_party_does_not_require_non_normative_unused_threshold() {
-    let parsed = parse_credential_reuse_policy(Some(&json!({
+fn eu_profile_requires_unused_threshold_for_per_relying_party() {
+    let mut metadata = json!({
         "credential_reuse_policy": {
             "id": "arf_annex_ii",
             "options": [{
@@ -157,8 +158,22 @@ fn per_relying_party_does_not_require_non_normative_unused_threshold() {
                 "reissue_trigger_lifetime_left": 86_400
             }]
         }
-    })));
-    assert!(parsed.is_ok());
+    });
+    assert!(parse_credential_reuse_policy(Some(&metadata)).is_ok());
+    assert_eq!(
+        parse_eu_credential_reuse_policy(Some(&metadata)).map_err(|error| error.reason()),
+        Err(ReusePolicyErrorReason::ReissueTriggerUnusedRequired)
+    );
+
+    let threshold =
+        &mut metadata["credential_reuse_policy"]["options"][0]["reissue_trigger_unused"];
+    *threshold = json!(10);
+    assert_eq!(
+        parse_eu_credential_reuse_policy(Some(&metadata)).map_err(|error| error.reason()),
+        Err(ReusePolicyErrorReason::ReissueTriggerUnusedRequired)
+    );
+    metadata["credential_reuse_policy"]["options"][0]["reissue_trigger_unused"] = json!(2);
+    assert!(parse_eu_credential_reuse_policy(Some(&metadata)).is_ok());
 }
 
 #[test]

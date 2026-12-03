@@ -135,15 +135,18 @@ fn assert_wire_vector(vector: &Vector) -> IssuerResult<()> {
     let wire = decode_wire_payload(first_compact_credential(&response)?)?;
     assert_eq!(wire.version, 1);
     assert_eq!(
-        wire.opaque_lineage_leaf, digest,
+        wire.opaque_lineage_leaf.as_slice(),
+        digest,
         "{} {:?}",
-        vector.case, vector.lane
+        vector.case,
+        vector.lane
     );
     assert_eq!(
         wire.proof_binding
             .as_option()
             .ok_or_else(encoding_error)?
-            .claims_root,
+            .claims_root
+            .as_slice(),
         root
     );
     Ok(())

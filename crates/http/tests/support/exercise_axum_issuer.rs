@@ -428,17 +428,17 @@ fn test_credential_configs() -> Result<BTreeMap<String, CredentialEndpointConfig
 
 pub(super) fn proof_request() -> pb::CredentialRequest {
     let mut proofs = pb::Proofs::default();
-    proofs.jwt = vec!["a.b.c".to_owned()];
+    proofs.jwt = vec!["a.b.c".into()].into();
     pb::CredentialRequest {
         selector: Some(pb::CredentialSelector {
             selector: Some(
-                pb::credential_selector::Selector::CredentialConfigurationId("pid".to_owned()),
+                pb::credential_selector::Selector::CredentialConfigurationId("pid".into()),
             ),
-            __buffa_unknown_fields: Default::default(),
         })
         .into(),
         proofs: Some(proofs).into(),
-        ..Default::default()
+        credential_response_encryption: Default::default(),
+        reallyme_zk_v1_issuance: Default::default(),
     }
 }
 

@@ -8,6 +8,7 @@ mod convert_messages;
 mod convert_metadata;
 mod convert_offers;
 mod convert_values;
+mod take_guarded;
 
 pub use convert_messages::{
     credential_envelope_from_proto, credential_envelope_to_proto, credential_request_from_proto,

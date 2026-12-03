@@ -79,6 +79,10 @@ const SUBJECT: &str = "s";
 
 #[kani::proof]
 #[kani::unwind(5)]
+#[kani::stub(
+    zeroize::optimization_barrier,
+    crate::proof_support::omit_assembly_optimization_barrier
+)]
 fn dpop_policy_requires_valid_token_and_matching_sender_constraint() {
     let token_accepted: bool = kani::any();
     let dpop_required: bool = kani::any();
@@ -117,6 +121,10 @@ fn dpop_policy_requires_valid_token_and_matching_sender_constraint() {
 
 #[kani::proof]
 #[kani::unwind(5)]
+#[kani::stub(
+    zeroize::optimization_barrier,
+    crate::proof_support::omit_assembly_optimization_barrier
+)]
 fn protected_credential_dispatch_requires_every_security_decision() {
     let security_outcome: SecurityOutcome = kani::any();
     let request_accepted: bool = kani::any();

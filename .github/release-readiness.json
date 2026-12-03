@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "lanes": {
+    "policy": {
+      "workflow": "release-readiness.yml"
+    },
+    "code": {
+      "workflow": "rust-ci.yml",
+      "paths": [
+        "crates/",
+        "conformance/",
+        "deny.toml",
+        "vectors/"
+      ]
+    },
+    "proto": {
+      "workflow": "protobuf-ci.yml",
+      "paths": [
+        "crates/proto/",
+        "crates/proto-codec/"
+      ]
+    },
+    "security": {
+      "workflow": "secret-scan.yml"
+    },
+    "fuzz": {
+      "workflow": "fuzz.yml",
+      "paths": [
+        "crates/",
+        "fuzz/"
+      ]
+    },
+    "formal": {
+      "workflow": "formal-verification.yml",
+      "paths": [
+        "crates/",
+        "conformance/formal/"
+      ]
+    }
+  },
+  "release": {
+    "tagPrefix": "reallyme-openid4vci-v",
+    "crates": {
+      "preflight": "crates-package-preflight.yml",
+      "publish": "crates-release.yml",
+      "tagJob": "prepare-source-release",
+      "finalizeJob": "finalize",
+      "artifacts": [
+        "reallyme-openid4vci-crates-preflight-{version}-{sha}",
+        "reallyme-openid4vci-crate-archives-{version}-{sha}"
+      ]
+    }
+  }
+}

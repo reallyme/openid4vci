@@ -4,7 +4,9 @@
 
 //! Wallet-side builders for OpenID4VCI requests.
 
+mod build_authorization_details;
 mod build_key_proof;
+mod build_token_request;
 #[cfg(feature = "identity-jose")]
 mod credential_jwe;
 #[cfg(feature = "identity-jose")]
@@ -17,6 +19,7 @@ pub mod metadata;
 pub mod request;
 pub mod resolve;
 mod resolve_metadata;
+mod retain_token_response;
 pub mod secret;
 
 mod validate;
@@ -48,3 +51,5 @@ pub use resolve_metadata::{
     CredentialIssuerMetadataFetcher,
 };
 pub use secret::{AuthorizationCode, PreAuthorizedCode, TransactionCode};
+
+pub use retain_token_response::{TokenResponseSnapshot, MAX_TOKEN_RESPONSE_BYTES};

@@ -284,7 +284,7 @@
         "scripts/conformance/drive_oidf_wallet_modules.py"
       ],
       "tests": [
-        "records_typed_protocol_rejection_as_a_terminal_flow"
+        "reports_flow_status_and_failures_with_generated_reasons"
       ],
       "oidf_modules": [
         "fapi2-security-profile-final-client-test-discovery-issuer-mismatch",

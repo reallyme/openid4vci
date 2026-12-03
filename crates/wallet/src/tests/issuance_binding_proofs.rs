@@ -7,11 +7,14 @@
 use std::collections::BTreeMap;
 use std::mem::ManuallyDrop;
 
-use super::{CredentialOfferGrantType, ValidatedIssuance};
+use super::{
+    retain_offer_configurations, validate_offer_binding, CredentialOfferGrantType,
+    ValidatedIssuance,
+};
 use crate::WalletStatus;
 use openid4vci_types::{
-    AuthorizationCodeGrant, CredentialOffer, CredentialOfferGrant, IssuerMetadata,
-    PreAuthorizedCodeGrant,
+    AuthorizationCodeGrant, CredentialConfiguration, CredentialFormat, CredentialOffer,
+    CredentialOfferGrant, IssuerMetadata, PreAuthorizedCodeGrant,
 };
 
 // These identifiers stand in for values that have passed URL validation.
@@ -24,6 +27,18 @@ const OTHER_SERVER: &str = "c";
 const FIRST_CONFIGURATION: &str = "p";
 const SECOND_CONFIGURATION: &str = "q";
 const UNKNOWN_CONFIGURATION: &str = "x";
+static ADVERTISED_CONFIGURATION: CredentialConfiguration =
+    CredentialConfiguration::new(CredentialFormat::JwtVcJson);
+static UNSUPPORTED_CONFIGURATION: CredentialConfiguration = CredentialConfiguration {
+    format: CredentialFormat::JwtVcJson,
+    scope: None,
+    cryptographic_binding_methods_supported: None,
+    credential_signing_alg_values_supported: None,
+    proof_types_supported: Some(BTreeMap::new()),
+    vct: None,
+    doctype: None,
+    credential_metadata: None,
+};
 
 #[derive(Clone, Copy, PartialEq, Eq, kani::Arbitrary)]
 enum OfferCase {
@@ -34,13 +49,11 @@ enum OfferCase {
     UnofferedGrant,
     WrongSelectedGrantHint,
     UnapprovedOtherGrantHint,
-    UnadvertisedConfiguration,
 }
 
 #[kani::proof]
 #[kani::unwind(6)]
-#[kani::stub(super::advertises_configuration, advertised_configuration)]
-fn offer_requires_trusted_issuer_approved_server_offered_grant_and_supported_configurations() {
+fn offer_requires_trusted_issuer_approved_server_and_offered_grant() {
     let case: OfferCase = kani::any();
     let grant_type = selected_grant();
     let metadata = ManuallyDrop::new(metadata(case != OfferCase::IssuerAsServer));
@@ -68,28 +81,18 @@ fn offer_requires_trusted_issuer_approved_server_offered_grant_and_supported_con
             || grant_type == CredentialOfferGrantType::AuthorizationCode)
             .then(|| pre_authorized_code_grant(pre_authorized_hint)),
     };
-    let configuration_ids = if case == OfferCase::UnadvertisedConfiguration {
-        vec![
-            FIRST_CONFIGURATION.to_owned(),
-            UNKNOWN_CONFIGURATION.to_owned(),
-        ]
-    } else {
-        vec![FIRST_CONFIGURATION.to_owned()]
-    };
     let issuer = if case == OfferCase::DifferentIssuer {
         OTHER_ISSUER
     } else {
         ISSUER
     };
-    // These synthetic inputs are borrowed by the binding gate. Their
-    // destructors are outside the proof of the binding decision.
     let offer = ManuallyDrop::new(CredentialOffer {
         credential_issuer: issuer.to_owned(),
-        credential_configuration_ids: configuration_ids,
+        credential_configuration_ids: vec![FIRST_CONFIGURATION.to_owned()],
         grants: Some(grants),
     });
 
-    let result = ValidatedIssuance::validate_offer_binding(&offer, &metadata, grant_type, server);
+    let result = validate_offer_binding(&offer, &metadata, grant_type, server, None);
     let expected = match case {
         OfferCase::ApprovedServer | OfferCase::IssuerAsServer => None,
         OfferCase::DifferentIssuer => Some(WalletStatus::IssuerMetadataIssuerMismatch),
@@ -97,9 +100,47 @@ fn offer_requires_trusted_issuer_approved_server_offered_grant_and_supported_con
         | OfferCase::WrongSelectedGrantHint
         | OfferCase::UnapprovedOtherGrantHint => Some(WalletStatus::InvalidAuthorizationServer),
         OfferCase::UnofferedGrant => Some(WalletStatus::MissingRequiredValue),
-        OfferCase::UnadvertisedConfiguration => Some(WalletStatus::InvalidRequest),
     };
-    assert_eq!(result.as_ref().err().map(|error| error.status()), expected);
+    assert_eq!(result.err().map(|error| error.status()), expected);
+}
+
+#[kani::proof]
+#[kani::unwind(6)]
+#[kani::stub(super::advertised_configuration, lookup_modeled_configuration)]
+fn offer_rejects_unadvertised_configurations_and_retains_only_usable_ones() {
+    let offers_usable_configuration = kani::any();
+    let offers_unadvertised_configuration = kani::any();
+    let metadata = ManuallyDrop::new(metadata(true));
+    let offered = ManuallyDrop::new(vec![
+        if offers_usable_configuration {
+            FIRST_CONFIGURATION.to_owned()
+        } else {
+            SECOND_CONFIGURATION.to_owned()
+        },
+        if offers_unadvertised_configuration {
+            UNKNOWN_CONFIGURATION.to_owned()
+        } else {
+            SECOND_CONFIGURATION.to_owned()
+        },
+    ]);
+    let result = ManuallyDrop::new(retain_offer_configurations(&metadata, &offered));
+
+    if offers_unadvertised_configuration {
+        assert_eq!(
+            result.as_ref().err().map(|error| error.status()),
+            Some(WalletStatus::InvalidRequest)
+        );
+    } else if offers_usable_configuration {
+        assert_eq!(
+            result.as_ref().expect("usable configuration").as_slice(),
+            &[FIRST_CONFIGURATION]
+        );
+    } else {
+        assert_eq!(
+            result.as_ref().err().map(|error| error.status()),
+            Some(WalletStatus::InvalidIssuerMetadata)
+        );
+    }
 }
 
 #[kani::proof]
@@ -154,20 +195,17 @@ pub(crate) fn bound_issuance(
         credential_issuer: ISSUER.to_owned(),
         credential_endpoint: ENDPOINT.to_owned(),
         authorization_server: server.to_owned(),
+        authorization_servers_advertised: server != ISSUER,
         credential_configuration_ids: vec![FIRST_CONFIGURATION.to_owned()],
         request_encryption: None,
         response_encryption: None,
     }
 }
 
-// Backing memory erasure at drop is outside the request authorization proof.
+// Kani models the erasure writes. The compiler barrier itself uses assembly
+// and does not change the memory being modeled.
 #[allow(dead_code)] // Referenced by the Kani stubs.
-pub(crate) fn omit_modeled_erasure<T: Copy + Sized>(
-    _destination: *mut T,
-    _value: T,
-    _count: usize,
-) {
-}
+pub(crate) fn omit_assembly_optimization_barrier<T: ?Sized>(_value: &T) {}
 
 fn metadata(explicit_servers: bool) -> IssuerMetadata {
     IssuerMetadata {
@@ -188,11 +226,18 @@ fn metadata(explicit_servers: bool) -> IssuerMetadata {
     }
 }
 
-// Treat the trusted metadata's advertised keys as a one-element set so the
-// offer proof can focus on whether binding enforces membership for each ID.
+// Model trusted metadata with one usable configuration and one unsupported
+// configuration. The binding code also sees identifiers absent from the map.
 #[allow(dead_code)] // Referenced by the Kani stub.
-fn advertised_configuration(_metadata: &IssuerMetadata, configuration_id: &str) -> bool {
-    configuration_id == FIRST_CONFIGURATION
+fn lookup_modeled_configuration<'a>(
+    _metadata: &'a IssuerMetadata,
+    id: &str,
+) -> Option<&'a CredentialConfiguration> {
+    match id {
+        FIRST_CONFIGURATION => Some(&ADVERTISED_CONFIGURATION),
+        SECOND_CONFIGURATION => Some(&UNSUPPORTED_CONFIGURATION),
+        _ => None,
+    }
 }
 
 fn offer(issuer: &str) -> CredentialOffer {

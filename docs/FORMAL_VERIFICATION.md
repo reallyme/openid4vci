@@ -61,7 +61,7 @@ transport with a single JWT proof.
 ```sh
 cargo install --locked kani-verifier --version '=0.68.0'
 cargo kani setup
-cargo kani -p openid4vci-issuer --no-default-features --features native
+cargo kani -p openid4vci-issuer --no-default-features --features native -Z unstable-options -Z stubbing
 ```
 
 The configuration harness sets a loop bound for its fixed-size inputs and
@@ -103,7 +103,7 @@ exercise actual header parsing, token validation, DPoP target binding,
 authorization, and provider call counts on both routes.
 
 ```sh
-cargo kani -p openid4vci-http --no-default-features --features axum
+cargo kani -p openid4vci-http --no-default-features --features axum -Z unstable-options -Z stubbing
 ```
 
 ## Attestation binding and batch order
@@ -398,7 +398,8 @@ server, and configuration identifiers.
 - An offer must name the trusted Credential Issuer. The selected server and
   any grant hints must be approved by issuer metadata. The selected grant
   must be present and its hint, when supplied, must match the selected server.
-  Every offered configuration must be advertised by the issuer.
+  Every offered configuration must be advertised by the issuer, and the
+  binding retains only configurations the wallet supports.
 - Each token request builder accepts only its own selected grant and keeps
   the approved authorization server identifier for endpoint selection.
 - The Credential Request builder obtains its issuer and endpoint from the
@@ -406,8 +407,10 @@ server, and configuration identifiers.
   must belong to the bound issuance context before that route is returned.
 
 The harnesses assume trusted metadata and syntactically valid offers, metadata,
-and PKCE verifiers. The offer harness models configuration lookup with one
-advertised identifier. The harnesses abstract away backing memory erasure.
+and PKCE verifiers. The configuration harness models lookup for usable,
+unsupported, and unadvertised identifiers. The harnesses omit destruction of
+synthetic fixtures and model the compiler barrier where erasure runs during a
+checked operation.
 The token request and credential route harnesses take a bound issuance context
 as input.
 Token endpoint discovery, HTTP routing, and authorization of opaque credential
@@ -424,7 +427,7 @@ to the issuer route. The issuer accepts the authorized identifier and denies a
 known identifier outside the token's grant.
 
 ```sh
-cargo kani -p reallyme-openid4vci-wallet --no-default-features --features native -Z stubbing
+cargo kani -p reallyme-openid4vci-wallet --no-default-features --features native -Z unstable-options -Z stubbing
 ```
 
 ## Common-root ZK issuance

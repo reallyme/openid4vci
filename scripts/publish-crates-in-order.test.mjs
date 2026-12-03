@@ -23,7 +23,7 @@ const publicPackages = Object.freeze([
   "reallyme-openid4vci",
 ]);
 
-function runFixture({ mode = "publish", scenario = "success", requirement = "^0.2.2", version = "0.2.2" } = {}) {
+function runFixture({ mode = "publish", scenario = "success", requirement = "^0.4.0", version = "0.4.0" } = {}) {
   const directory = mkdtempSync(join(tmpdir(), "openid4vci-publish-test-"));
   try {
     const callsPath = join(directory, "calls.json");
@@ -127,7 +127,7 @@ childProcess.spawnSync = (command, args) => {
   }
   if (scenario === "index-version" && attempts === 1) {
     return { ...ok, status: 101,
-      stderr: "failed to select a version for the requirement dependency = ^0.2.2" };
+      stderr: "failed to select a version for the requirement dependency = ^0.4.0" };
   }
   if (scenario === "failure") return { ...ok, status: 101, stderr: "package verification failed" };
   return ok;

@@ -8,10 +8,10 @@
 [![HAIP 1.0 Final](https://img.shields.io/badge/HAIP-1.0%20Final-0f766e)](https://openid.net/specs/openid4vc-high-assurance-interoperability-profile-1_0-final.html)
 [![crates.io](https://img.shields.io/crates/v/reallyme-openid4vci.svg)](https://crates.io/crates/reallyme-openid4vci)
 [![docs.rs](https://docs.rs/reallyme-openid4vci/badge.svg)](https://docs.rs/reallyme-openid4vci)
-[![MSRV](https://img.shields.io/badge/MSRV-1.99-475569)](https://github.com/reallyme/openid4vci/blob/main/Cargo.toml)
+[![MSRV](https://img.shields.io/badge/MSRV-1.100-475569)](https://github.com/reallyme/openid4vci/blob/main/Cargo.toml)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](https://github.com/reallyme/openid4vci#license)
 
-[Identity](https://github.com/reallyme/identity) · [SSI](https://github.com/reallyme/ssi) · **OpenID4VCI** · [OpenID4VP](https://github.com/reallyme/openid4vp) · [Wallet](https://github.com/reallyme/wallet) · [ZK](https://github.com/reallyme/zk)
+[SSI](https://github.com/reallyme/ssi) · **OpenID4VCI** · [OpenID4VP](https://github.com/reallyme/openid4vp) · [Wallet](https://github.com/reallyme/wallet) · [ZK](https://github.com/reallyme/zk)
 
 </div>
 
@@ -28,7 +28,7 @@ only one layer can depend on the corresponding focused crate directly.
 
 ```toml
 [dependencies]
-reallyme-openid4vci = "0.2"
+reallyme-openid4vci = "0.4.0"
 ```
 
 The default feature set enables the native issuer and wallet surfaces, profile
@@ -64,7 +64,7 @@ composition:
 
 ```toml
 [dependencies]
-reallyme-openid4vci = { version = "0.3.2", default-features = false, features = ["native", "profiles"] }
+reallyme-openid4vci = { version = "0.4.0", default-features = false, features = ["native", "profiles"] }
 ```
 
 ## Ownership boundary
@@ -72,9 +72,8 @@ reallyme-openid4vci = { version = "0.3.2", default-features = false, features = 
 This crate re-exports the stable attestation, issuer, types, and wallet
 surfaces. Profile, HTTP, and generated-message SDK surfaces appear only when
 their corresponding features are enabled. Platform-facing SDKs, FFI, JNI, and
-the composed Wasm package remain owned by
-[ReallyMe Identity](https://github.com/reallyme/identity), which ensures that
-applications contain one ReallyMe Rust binary and one Wasm memory domain.
+the composed Wasm package remain owned by ReallyMe Identity, which ensures
+that applications contain one ReallyMe Rust binary and one Wasm memory domain.
 
 See the [repository README](https://github.com/reallyme/openid4vci) for the
 architecture, threat model, validation commands, and conformance scope.

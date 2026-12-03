@@ -13,6 +13,7 @@ use openid4vci_types as types;
 use crate::map_error_reason::{problem_type_from_proto, problem_type_to_proto};
 
 use super::convert_messages::{optional_string, ProtoError, ProtoResult};
+use super::take_guarded::take_text;
 
 /// Converts validated RFC 9457 problem details into the canonical protobuf contract.
 pub fn problem_details_to_proto(value: &types::ProblemDetails) -> ProtoResult<pb::ProblemDetails> {
@@ -36,11 +37,11 @@ pub fn problem_details_to_proto(value: &types::ProblemDetails) -> ProtoResult<pb
     }
 
     let mut proto = pb::ProblemDetails::default();
-    proto.type_uri.clone_from(&value.type_url);
-    proto.title.clone_from(&value.title);
+    proto.type_uri = value.type_url.clone().into();
+    proto.title = value.title.clone().into();
     proto.status = u32::from(value.status);
-    proto.instance = value.instance.clone().unwrap_or_default();
-    proto.error = expected_code.to_owned();
+    proto.instance = value.instance.clone().unwrap_or_default().into();
+    proto.error = expected_code.into();
     proto.reason = EnumValue::from(problem_type_to_proto(problem_type));
     Ok(proto)
 }
@@ -54,8 +55,8 @@ pub fn problem_details_from_proto(
     let expected_code = problem_type.error_code();
     let status = u16::try_from(value.status).map_err(|_| ProtoError::InvalidWireValue)?;
     if status != problem_type.status()
-        || value.title != expected_code
-        || value.error != expected_code
+        || value.title.as_str() != expected_code
+        || value.error.as_str() != expected_code
         || !is_valid_problem_text(&value.type_uri)
         || (!value.instance.is_empty() && !is_valid_problem_text(&value.instance))
     {
@@ -63,11 +64,11 @@ pub fn problem_details_from_proto(
     }
 
     Ok(types::ProblemDetails {
-        type_url: mem::take(&mut value.type_uri),
-        title: mem::take(&mut value.title),
+        type_url: take_text(&mut value.type_uri),
+        title: take_text(&mut value.title),
         status,
         instance: optional_string(mem::take(&mut value.instance)),
-        error: Some(mem::take(&mut value.error)),
+        error: Some(take_text(&mut value.error)),
     })
 }
 

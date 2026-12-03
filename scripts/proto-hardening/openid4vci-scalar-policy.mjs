@@ -16,6 +16,35 @@ const publicScalar = (message, field, kind) => ({
   sensitivity: "public",
 });
 
+export const OIDF_CERTIFICATION_SCALAR_FIELD_CLASSIFICATIONS = Object.freeze([
+  publicScalar("OidfCertificationSource", "repository", "string"),
+  publicScalar("OidfCertificationSource", "commit_sha1", "bytes"),
+  sensitive("OidfIssuerCertificationSummary", "base_url", "string"),
+  publicScalar("OidfIssuerCertificationSummary", "redacted_config", "string"),
+  publicScalar("OidfIssuerCertificationSummary", "binary_sha256", "bytes"),
+  sensitive("OidfWalletCertificationSummary", "harness_endpoint", "string"),
+  sensitive("OidfWalletCertificationSummary", "harness_health_endpoint", "string"),
+  publicScalar("OidfWalletCertificationSummary", "redacted_config", "string"),
+  publicScalar("OidfWalletCertificationSummary", "binary_sha256", "bytes"),
+  publicScalar("OidfWalletCertificationSummary", "evidence_directory", "string"),
+  publicScalar("OidfCertificationSummary", "profile_id", "string"),
+  publicScalar("OidfCertificationSummary", "plan_id", "string"),
+  publicScalar("OidfCertificationSummary", "plan_expression", "string"),
+  sensitive("OidfCertificationSummary", "oidf_alias", "string"),
+  publicScalar("OidfCertificationSummary", "suite_commit_sha1", "bytes"),
+  publicScalar("OidfCertificationSummary", "suite_export_sha256", "bytes"),
+]);
+
+export const HOLDER_HARNESS_SCALAR_FIELD_CLASSIFICATIONS = Object.freeze([
+  sensitive("LaunchOfferRequest", "credential_offer_launch_uri", "string"),
+  sensitive("LaunchOfferRequest", "credential_offer_uri", "string"),
+  sensitive("InitiateWalletRequest", "credential_issuer", "string"),
+  sensitive("InitiateWalletRequest", "credential_configuration_id", "string"),
+  sensitive("HolderHarnessInlineOfferSummary", "credential_issuer", "string"),
+  sensitive("HolderHarnessEvidenceRecord", "test_id", "string"),
+  publicScalar("HolderHarnessEvidenceRecord", "module_id", "string"),
+]);
+
 // Closed-world classification for every bytes/string field in openid4vci.proto.
 // Public is deliberately limited to stable protocol, format, and algorithm
 // identifiers. URLs, deployment identifiers, claims metadata, public keys,

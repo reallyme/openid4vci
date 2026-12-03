@@ -45,9 +45,7 @@ fn canonical_sdk_surface_uses_generated_messages_and_bounded_codecs() {
         "reallyme.openid4vci.v1"
     );
     let request =
-        reallyme_openid4vci::sdk::protobuf::proto::reallyme::openid4vci::v1::GetNonceRequest {
-            ..Default::default()
-        };
+        reallyme_openid4vci::sdk::protobuf::proto::reallyme::openid4vci::v1::GetNonceRequest {};
     let encoded = reallyme_openid4vci::sdk::encode_proto(&request);
     assert!(encoded.is_ok());
     if let Ok(encoded) = encoded {

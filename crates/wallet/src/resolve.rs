@@ -5,9 +5,11 @@
 //! Credential Offer resolution.
 
 use openid4vci_types::{
-    parse_credential_offer_uri, CredentialOffer, CredentialRequestEncryptionMetadata,
-    CredentialResponseEncryptionMetadata, IssuerMetadata, ParsedCredentialOffer,
+    parse_credential_offer_uri, CredentialConfiguration, CredentialOffer,
+    CredentialRequestEncryptionMetadata, CredentialResponseEncryptionMetadata, IssuerMetadata,
+    ParsedCredentialOffer,
 };
+use reallyme_openid_oauth::{AuthorizationServerMetadata, GrantType};
 
 use crate::error::{WalletError, WalletResult, WalletStatus};
 
@@ -31,6 +33,7 @@ pub struct ValidatedIssuance {
     credential_issuer: String,
     credential_endpoint: String,
     authorization_server: String,
+    authorization_servers_advertised: bool,
     credential_configuration_ids: Vec<String>,
     request_encryption: Option<CredentialRequestEncryptionMetadata>,
     response_encryption: Option<CredentialResponseEncryptionMetadata>,
@@ -54,66 +57,70 @@ impl core::fmt::Debug for ValidatedIssuance {
 impl ValidatedIssuance {
     /// Binds an offer to trusted issuer metadata, one grant, and one authorization server.
     ///
-    /// Every offered configuration must be advertised by the issuer.
+    /// Every offered configuration must be advertised by the issuer. For an
+    /// offer without explicit grants, use
+    /// [`Self::new_with_authorization_server_metadata`].
     pub fn new(
         offer: CredentialOffer,
         metadata: &IssuerMetadata,
         grant_type: CredentialOfferGrantType,
         authorization_server: String,
     ) -> WalletResult<Self> {
+        Self::bind_offer(offer, metadata, grant_type, authorization_server, None)
+    }
+
+    /// Binds an offer using trusted metadata from the selected authorization server.
+    ///
+    /// The caller must authenticate the server metadata against the expected
+    /// issuer during discovery. An omitted or empty grant object permits
+    /// authorization code only when the selected server supports that grant.
+    /// Pre-authorized code always requires the code carried in the offer.
+    pub fn new_with_authorization_server_metadata(
+        offer: CredentialOffer,
+        metadata: &IssuerMetadata,
+        grant_type: CredentialOfferGrantType,
+        authorization_server: &AuthorizationServerMetadata,
+    ) -> WalletResult<Self> {
+        authorization_server
+            .validate()
+            .map_err(|_| WalletError::new(WalletStatus::InvalidAuthorizationServer))?;
+        Self::bind_offer(
+            offer,
+            metadata,
+            grant_type,
+            authorization_server.issuer.clone(),
+            Some(authorization_server),
+        )
+    }
+
+    fn bind_offer(
+        offer: CredentialOffer,
+        metadata: &IssuerMetadata,
+        grant_type: CredentialOfferGrantType,
+        authorization_server: String,
+        server_metadata: Option<&AuthorizationServerMetadata>,
+    ) -> WalletResult<Self> {
         validate_offer_inputs(&offer, metadata)?;
-        Self::validate_offer_binding(&offer, metadata, grant_type, &authorization_server)?;
+        validate_offer_binding(
+            &offer,
+            metadata,
+            grant_type,
+            &authorization_server,
+            server_metadata,
+        )?;
+        let credential_configuration_ids =
+            retain_offer_configurations(metadata, &offer.credential_configuration_ids)?;
         Ok(Self {
             credential_issuer: metadata.credential_issuer.clone(),
             credential_endpoint: metadata.credential_endpoint.clone(),
-            credential_configuration_ids: offer.credential_configuration_ids.clone(),
+            credential_configuration_ids,
             offer: Some(offer),
             grant_type,
             authorization_server,
+            authorization_servers_advertised: metadata.authorization_servers.is_some(),
             request_encryption: metadata.credential_request_encryption.clone(),
             response_encryption: metadata.credential_response_encryption.clone(),
         })
-    }
-
-    fn validate_offer_binding(
-        offer: &CredentialOffer,
-        metadata: &IssuerMetadata,
-        grant_type: CredentialOfferGrantType,
-        authorization_server: &str,
-    ) -> WalletResult<()> {
-        validate_offer_server_bindings(offer, metadata)?;
-        if !allows_authorization_server(metadata, authorization_server) {
-            return Err(WalletError::new(WalletStatus::InvalidAuthorizationServer));
-        }
-        let grants = offer
-            .grants
-            .as_ref()
-            .ok_or_else(|| WalletError::new(WalletStatus::MissingRequiredValue))?;
-        let hint = match grant_type {
-            CredentialOfferGrantType::AuthorizationCode => grants
-                .authorization_code
-                .as_ref()
-                .ok_or_else(|| WalletError::new(WalletStatus::MissingRequiredValue))?
-                .authorization_server
-                .as_deref(),
-            CredentialOfferGrantType::PreAuthorizedCode => grants
-                .pre_authorized_code
-                .as_ref()
-                .ok_or_else(|| WalletError::new(WalletStatus::MissingRequiredValue))?
-                .authorization_server
-                .as_deref(),
-        };
-        if hint.is_some_and(|hint| hint != authorization_server) {
-            return Err(WalletError::new(WalletStatus::InvalidAuthorizationServer));
-        }
-        if offer
-            .credential_configuration_ids
-            .iter()
-            .any(|id| !advertises_configuration(metadata, id))
-        {
-            return Err(WalletError::new(WalletStatus::InvalidRequest));
-        }
-        Ok(())
     }
 
     /// Binds a wallet-initiated authorization-code flow to validated metadata.
@@ -131,17 +138,21 @@ impl ValidatedIssuance {
         if !allows_authorization_server(metadata, &authorization_server) {
             return Err(WalletError::new(WalletStatus::InvalidAuthorizationServer));
         }
+        let credential_configuration_ids: Vec<_> = metadata
+            .credential_configurations_supported
+            .iter()
+            .filter(|(_, configuration)| supports_configuration(configuration))
+            .map(|(id, _)| id.clone())
+            .collect();
+        require_usable_configurations(&credential_configuration_ids)?;
         Ok(Self {
             offer: None,
             grant_type: CredentialOfferGrantType::AuthorizationCode,
             credential_issuer: metadata.credential_issuer.clone(),
             credential_endpoint: metadata.credential_endpoint.clone(),
             authorization_server,
-            credential_configuration_ids: metadata
-                .credential_configurations_supported
-                .keys()
-                .cloned()
-                .collect(),
+            credential_configuration_ids,
+            authorization_servers_advertised: metadata.authorization_servers.is_some(),
             request_encryption: metadata.credential_request_encryption.clone(),
             response_encryption: metadata.credential_response_encryption.clone(),
         })
@@ -151,6 +162,18 @@ impl ValidatedIssuance {
     #[must_use]
     pub fn authorization_server(&self) -> &str {
         &self.authorization_server
+    }
+
+    /// Returns the offer's usable configurations in offer order, or the usable
+    /// advertised configurations for wallet-initiated issuance.
+    #[must_use]
+    pub fn credential_configuration_ids(&self) -> &[String] {
+        &self.credential_configuration_ids
+    }
+
+    pub(crate) fn authorization_detail_location(&self) -> Option<&str> {
+        self.authorization_servers_advertised
+            .then_some(self.credential_issuer.as_str())
     }
 
     pub(crate) fn credential_route(
@@ -184,7 +207,7 @@ impl ValidatedIssuance {
             .ok_or_else(|| WalletError::new(WalletStatus::MissingRequiredValue))
     }
 
-    fn allows_configuration(&self, configuration_id: &str) -> bool {
+    pub(crate) fn allows_configuration(&self, configuration_id: &str) -> bool {
         self.credential_configuration_ids
             .iter()
             .any(|offered| offered == configuration_id)
@@ -217,7 +240,9 @@ impl ValidatedIssuance {
         if !allows_authorization_server(metadata, &self.authorization_server) {
             return Err(WalletError::new(WalletStatus::InvalidAuthorizationServer));
         }
-        if configuration_id.is_some_and(|id| !advertises_configuration(metadata, id)) {
+        if configuration_id.is_some_and(|id| {
+            !advertised_configuration(metadata, id).is_some_and(supports_configuration)
+        }) {
             return Err(WalletError::new(WalletStatus::InvalidRequest));
         }
         Ok(())
@@ -244,9 +269,9 @@ pub trait CredentialOfferFetcher {
 /// Binds every authorization-server hint in an offer to issuer metadata.
 ///
 /// When metadata omits `authorization_servers`, OpenID4VCI defines the
-/// Credential Issuer itself as the authorization server. A hint outside that
-/// exact allowlist is rejected before any authorization code or transaction
-/// code can be sent to it.
+/// Credential Issuer itself as the authorization server. Hints are valid only
+/// when metadata lists multiple distinct servers and names the hinted server.
+/// Validate both grants before any code can be sent to an authorization server.
 pub fn validate_offer_authorization_servers(
     offer: &CredentialOffer,
     metadata: &IssuerMetadata,
@@ -264,6 +289,36 @@ fn validate_offer_inputs(offer: &CredentialOffer, metadata: &IssuerMetadata) -> 
         .map_err(|_| WalletError::new(WalletStatus::InvalidIssuerMetadata))
 }
 
+fn validate_offer_binding(
+    offer: &CredentialOffer,
+    metadata: &IssuerMetadata,
+    grant_type: CredentialOfferGrantType,
+    authorization_server: &str,
+    server_metadata: Option<&AuthorizationServerMetadata>,
+) -> WalletResult<()> {
+    validate_offer_server_bindings(offer, metadata)?;
+    if !allows_authorization_server(metadata, authorization_server) {
+        return Err(WalletError::new(WalletStatus::InvalidAuthorizationServer));
+    }
+    validate_grant(offer, grant_type, authorization_server, server_metadata)
+}
+
+fn retain_offer_configurations(
+    metadata: &IssuerMetadata,
+    offered_ids: &[String],
+) -> WalletResult<Vec<String>> {
+    let mut configuration_ids = Vec::new();
+    for id in offered_ids {
+        let configuration = advertised_configuration(metadata, id)
+            .ok_or_else(|| WalletError::new(WalletStatus::InvalidRequest))?;
+        if supports_configuration(configuration) {
+            configuration_ids.push(id.clone());
+        }
+    }
+    require_usable_configurations(&configuration_ids)?;
+    Ok(configuration_ids)
+}
+
 fn allows_authorization_server(metadata: &IssuerMetadata, candidate: &str) -> bool {
     metadata.authorization_servers.as_ref().map_or_else(
         || candidate == metadata.credential_issuer,
@@ -271,10 +326,73 @@ fn allows_authorization_server(metadata: &IssuerMetadata, candidate: &str) -> bo
     )
 }
 
-fn advertises_configuration(metadata: &IssuerMetadata, configuration_id: &str) -> bool {
-    metadata
-        .credential_configurations_supported
-        .contains_key(configuration_id)
+fn advertised_configuration<'a>(
+    metadata: &'a IssuerMetadata,
+    id: &str,
+) -> Option<&'a CredentialConfiguration> {
+    metadata.credential_configurations_supported.get(id)
+}
+
+fn supports_configuration(configuration: &CredentialConfiguration) -> bool {
+    configuration
+        .proof_types_supported
+        .as_ref()
+        .is_none_or(|proofs| {
+            proofs.iter().any(|(kind, proof)| match kind.as_str() {
+                "jwt" | "di_vp" => true,
+                "attestation" => proof.key_attestations_required.is_some(),
+                _ => false,
+            })
+        })
+}
+
+fn require_usable_configurations(configurations: &[String]) -> WalletResult<()> {
+    if configurations.is_empty() {
+        return Err(WalletError::new(WalletStatus::InvalidIssuerMetadata));
+    }
+    Ok(())
+}
+
+fn validate_grant(
+    offer: &CredentialOffer,
+    grant_type: CredentialOfferGrantType,
+    authorization_server: &str,
+    server_metadata: Option<&AuthorizationServerMetadata>,
+) -> WalletResult<()> {
+    let advertised = offer.grants.as_ref().filter(|grants| {
+        grants.authorization_code.is_some() || grants.pre_authorized_code.is_some()
+    });
+    let Some(grants) = advertised else {
+        // Without an offer code, discovery cannot supply the pre-authorized
+        // grant's bearer credential. RFC 8414 defaults to authorization code
+        // when the server's supported grant list is absent.
+        if grant_type == CredentialOfferGrantType::AuthorizationCode
+            && server_metadata.is_some_and(|metadata| {
+                metadata
+                    .grant_types_supported
+                    .as_ref()
+                    .is_none_or(|grants| grants.contains(&GrantType::AuthorizationCode))
+            })
+        {
+            return Ok(());
+        }
+        return Err(WalletError::new(WalletStatus::MissingRequiredValue));
+    };
+    let hint = match grant_type {
+        CredentialOfferGrantType::AuthorizationCode => grants
+            .authorization_code
+            .as_ref()
+            .map(|grant| grant.authorization_server.as_deref()),
+        CredentialOfferGrantType::PreAuthorizedCode => grants
+            .pre_authorized_code
+            .as_ref()
+            .map(|grant| grant.authorization_server.as_deref()),
+    }
+    .ok_or_else(|| WalletError::new(WalletStatus::MissingRequiredValue))?;
+    if hint.is_some_and(|hint| hint != authorization_server) {
+        return Err(WalletError::new(WalletStatus::InvalidAuthorizationServer));
+    }
+    Ok(())
 }
 
 fn validate_offer_server_bindings(
@@ -293,7 +411,15 @@ fn validate_offer_server_bindings(
             .pre_authorized_code
             .as_ref()
             .and_then(|grant| grant.authorization_server.as_deref());
-        let hint_is_unapproved = |hint| !allows_authorization_server(metadata, hint);
+        let hint_is_unapproved = |hint: &str| {
+            !metadata
+                .authorization_servers
+                .as_ref()
+                .is_some_and(|servers| {
+                    servers.iter().any(|server| server == hint)
+                        && servers.iter().any(|server| server != hint)
+                })
+        };
         if authorization_code_hint.is_some_and(hint_is_unapproved)
             || pre_authorized_hint.is_some_and(hint_is_unapproved)
         {

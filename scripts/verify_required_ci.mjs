@@ -20,17 +20,17 @@ export const REQUIRED_WORKFLOWS = Object.freeze([
   Object.freeze({
     allowedEvents: PUSH_OR_DISPATCH,
     outputName: "rust_ci_run_id",
-    workflowFile: "rust-ci.yml",
+    workflowFile: "ci.yml",
   }),
   Object.freeze({
     allowedEvents: PUSH_OR_DISPATCH,
     outputName: "protobuf_ci_run_id",
-    workflowFile: "protobuf-ci.yml",
+    workflowFile: "ci.yml",
   }),
   Object.freeze({
     allowedEvents: PUSH_OR_DISPATCH,
     outputName: "fuzz_run_id",
-    workflowFile: "fuzz.yml",
+    workflowFile: "ci.yml",
   }),
 ]);
 

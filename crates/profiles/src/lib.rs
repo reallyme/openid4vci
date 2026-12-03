@@ -22,8 +22,9 @@ pub use etsi_credential_request::{
     EtsiCredentialProofErrorReason, EtsiCredentialProofMechanism,
 };
 pub use eudi_metadata::{
-    parse_credential_reuse_policy, CredentialReusePolicy, ReuseMethod, ReuseMethodSet,
-    ReusePolicyError, ReusePolicyErrorReason, ReusePolicyOption, SelectedCredentialReusePolicy,
+    parse_credential_reuse_policy, parse_eu_credential_reuse_policy, CredentialReusePolicy,
+    ReuseMethod, ReuseMethodSet, ReusePolicyError, ReusePolicyErrorReason, ReusePolicyOption,
+    SelectedCredentialReusePolicy,
 };
 pub use validate::{
     IssuerProfileRequirements, ProfilePolicyError, ProfilePolicyResult, ProfilePolicyStatus,

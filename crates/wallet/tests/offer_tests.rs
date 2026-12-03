@@ -16,7 +16,7 @@ use reallyme_openid4vci_wallet::{
     PreAuthorizedTokenRequest, TransactionCode, ValidatedCredentialOffer, WalletCredentialRequest,
     WalletError, WalletResult, WalletStatus,
 };
-use reallyme_openid_oauth::PkceVerifier;
+use reallyme_openid_oauth::{AuthorizationServerMetadata, GrantType, PkceVerifier};
 use secrecy::SecretString;
 
 struct StaticFetcher {
@@ -155,6 +155,43 @@ fn wallet_rejects_offer_authorization_server_outside_metadata_allowlist() -> Wal
             .map(|error| error.status()),
         Some(WalletStatus::InvalidAuthorizationServer)
     );
+    Ok(())
+}
+
+#[test]
+fn offer_server_hints_require_multiple_distinct_advertised_servers() -> WalletResult<()> {
+    let mut metadata = issuer_metadata()?;
+    let issuer = metadata.credential_issuer.clone();
+    let alternate = "https://alternate-as.example".to_owned();
+    for (grant_key, code_parameter) in [
+        ("authorization_code", ""),
+        (
+            "urn:ietf:params:oauth:grant-type:pre-authorized_code",
+            r#""pre-authorized_code":"fixture-code","#,
+        ),
+    ] {
+        let offer = CredentialOffer::parse_json(&format!(
+            r#"{{"credential_issuer":"{issuer}","credential_configuration_ids":["pid"],"grants":{{"{grant_key}":{{{code_parameter}"authorization_server":"{issuer}"}}}}}}"#
+        ))
+        .map_err(|_| WalletError::new(WalletStatus::InvalidRequest))?;
+
+        for advertised in [
+            None,
+            Some(vec![issuer.clone()]),
+            Some(vec![issuer.clone(), issuer.clone()]),
+        ] {
+            metadata.authorization_servers = advertised;
+            assert_eq!(
+                validate_offer_authorization_servers(&offer, &metadata)
+                    .err()
+                    .map(|error| error.status()),
+                Some(WalletStatus::InvalidAuthorizationServer)
+            );
+        }
+
+        metadata.authorization_servers = Some(vec![issuer.clone(), alternate.clone()]);
+        validate_offer_authorization_servers(&offer, &metadata)?;
+    }
     Ok(())
 }
 
@@ -428,6 +465,173 @@ fn issuer_metadata() -> WalletResult<IssuerMetadata> {
         }"#,
     )
     .map_err(|_| WalletError::new(WalletStatus::InvalidIssuerMetadata))
+}
+
+#[test]
+fn omitted_empty_and_unsupported_offer_grants_use_bound_server_metadata() -> WalletResult<()> {
+    let mut metadata = issuer_metadata()?;
+    let server = "https://as.example";
+    metadata.authorization_servers = Some(vec![server.to_owned()]);
+    let mut server_metadata = AuthorizationServerMetadata::new(server.to_owned())
+        .map_err(|_| WalletError::new(WalletStatus::InvalidAuthorizationServer))?;
+    for grants in [
+        "",
+        r#","grants":{}"#,
+        r#","grants":{"urn:example:grant":{}}"#,
+    ] {
+        let read_offer = || {
+            CredentialOffer::parse_json(&format!(
+                r#"{{"credential_issuer":"https://issuer.example","credential_configuration_ids":["pid"]{grants}}}"#
+            ))
+            .map_err(|_| WalletError::new(WalletStatus::InvalidRequest))
+        };
+        server_metadata.grant_types_supported = None;
+        let issuance = ValidatedCredentialOffer::new_with_authorization_server_metadata(
+            read_offer()?,
+            &metadata,
+            CredentialOfferGrantType::AuthorizationCode,
+            &server_metadata,
+        )?;
+        assert_eq!(issuance.authorization_server(), server);
+
+        server_metadata.grant_types_supported = Some(vec![GrantType::PreAuthorizedCode]);
+        for grant in [
+            CredentialOfferGrantType::AuthorizationCode,
+            CredentialOfferGrantType::PreAuthorizedCode,
+        ] {
+            let result = ValidatedCredentialOffer::new_with_authorization_server_metadata(
+                read_offer()?,
+                &metadata,
+                grant,
+                &server_metadata,
+            );
+            assert_eq!(
+                result.err().map(|error| error.status()),
+                Some(WalletStatus::MissingRequiredValue)
+            );
+        }
+    }
+    let foreign = AuthorizationServerMetadata::new("https://foreign.example".to_owned())
+        .map_err(|_| WalletError::new(WalletStatus::InvalidAuthorizationServer))?;
+    let offer = CredentialOffer {
+        credential_issuer: metadata.credential_issuer.clone(),
+        credential_configuration_ids: vec!["pid".to_owned()],
+        grants: None,
+    };
+    assert_eq!(
+        ValidatedCredentialOffer::new_with_authorization_server_metadata(
+            offer,
+            &metadata,
+            CredentialOfferGrantType::AuthorizationCode,
+            &foreign,
+        )
+        .err()
+        .map(|error| error.status()),
+        Some(WalletStatus::InvalidAuthorizationServer)
+    );
+    Ok(())
+}
+
+#[test]
+fn wallet_filters_configurations_without_a_usable_proof() -> WalletResult<()> {
+    let metadata = IssuerMetadata::parse_json(
+        r#"{
+            "credential_issuer":"https://issuer.example",
+            "credential_endpoint":"https://issuer.example/credential",
+            "credential_configurations_supported":{
+                "incomplete":{"format":"dc+sd-jwt","vct":"urn:example:pid","cryptographic_binding_methods_supported":["jwk"],
+                    "proof_types_supported":{"attestation":{"proof_signing_alg_values_supported":["ES256"]}}},
+                "usable":{"format":"dc+sd-jwt","vct":"urn:example:pid","cryptographic_binding_methods_supported":["jwk"],
+                    "proof_types_supported":{
+                        "attestation":{"proof_signing_alg_values_supported":["ES256"]},
+                        "jwt":{"proof_signing_alg_values_supported":["ES256"]}}}
+            }
+        }"#,
+    )
+    .map_err(|_| WalletError::new(WalletStatus::InvalidIssuerMetadata))?;
+    let issuer = metadata.credential_issuer.as_str();
+    let issuance = ValidatedCredentialOffer::wallet_initiated(&metadata, issuer.to_owned())?;
+    assert_eq!(issuance.credential_configuration_ids(), ["usable"]);
+    assert_eq!(metadata.credential_configurations_supported.len(), 2);
+
+    for ids in [vec!["incomplete"], vec!["incomplete", "usable"]] {
+        let offer = CredentialOffer::authorization_code(
+            issuer.to_owned(),
+            ids.iter().map(|id| (*id).to_owned()).collect(),
+            None,
+        )
+        .map_err(|_| WalletError::new(WalletStatus::InvalidRequest))?;
+        let result = ValidatedCredentialOffer::new(
+            offer,
+            &metadata,
+            CredentialOfferGrantType::AuthorizationCode,
+            issuer.to_owned(),
+        );
+        if ids.len() == 1 {
+            assert_eq!(
+                result.err().map(|error| error.status()),
+                Some(WalletStatus::InvalidIssuerMetadata)
+            );
+        } else {
+            assert_eq!(result?.credential_configuration_ids(), ["usable"]);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn token_request_authorization_details_use_metadata_presence_for_locations() -> WalletResult<()> {
+    let mut metadata = issuer_metadata()?;
+    let issuer = metadata.credential_issuer.clone();
+    let code = AuthorizationCode::new(SecretString::from("fixture-code".to_owned()))?;
+    let verifier = PkceVerifier::new(SecretString::from(valid_code_verifier()))
+        .map_err(|_| WalletError::new(WalletStatus::InvalidRequest))?;
+    for listed in [None, Some(issuer.as_str()), Some("https://as.example")] {
+        metadata.authorization_servers = listed.map(|server| vec![server.to_owned()]);
+        let issuance = ValidatedCredentialOffer::wallet_initiated(
+            &metadata,
+            listed.unwrap_or(&issuer).to_owned(),
+        )?;
+        let request = AuthorizationCodeTokenRequest::new_with_authorization_details(
+            &issuance,
+            &code,
+            "https://wallet.example/callback".to_owned(),
+            &verifier,
+            None,
+            &["pid"],
+        )?;
+        let details = token_authorization_details(&request)?;
+        assert_eq!(details[0]["type"], "openid_credential");
+        assert_eq!(details[0]["credential_configuration_id"], "pid");
+        assert_eq!(
+            details[0].get("locations").cloned(),
+            listed.map(|_| serde_json::json!([issuer]))
+        );
+    }
+
+    let issuance = validated_pre_authorized_offer("fixture-code")?;
+    for ids in [&[][..], &["unknown"][..], &["pid", "pid"][..]] {
+        let result =
+            PreAuthorizedTokenRequest::new_with_authorization_details(&issuance, None, None, ids);
+        assert_eq!(
+            result.err().map(|error| error.status()),
+            Some(WalletStatus::InvalidRequest)
+        );
+    }
+    let request =
+        PreAuthorizedTokenRequest::new_with_authorization_details(&issuance, None, None, &["pid"])?;
+    assert_eq!(
+        token_authorization_details(&request)?[0]["credential_configuration_id"],
+        "pid"
+    );
+    Ok(())
+}
+
+fn token_authorization_details(request: &impl serde::Serialize) -> WalletResult<serde_json::Value> {
+    let error = || WalletError::new(WalletStatus::InvalidRequest);
+    let wire = serde_json::to_value(request).map_err(|_| error())?;
+    let details = wire["authorization_details"].as_str().ok_or_else(error)?;
+    serde_json::from_str(details).map_err(|_| error())
 }
 
 fn response_encryption_issuer_metadata() -> WalletResult<IssuerMetadata> {

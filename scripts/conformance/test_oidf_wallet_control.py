@@ -14,12 +14,20 @@ import sys
 import unittest
 import urllib.error
 import urllib.request
+from http.client import HTTPMessage
 from pathlib import Path
 from unittest import mock
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import oidf_wallet_control as CONTROL  # noqa: E402
+
+
+def response_headers(content_type: str, length: int) -> HTTPMessage:
+    headers = HTTPMessage()
+    headers.add_header("Content-Type", content_type)
+    headers.add_header("Content-Length", str(length))
+    return headers
 
 
 class WalletControlHttpTests(unittest.TestCase):
@@ -110,23 +118,13 @@ class WalletControlHttpTests(unittest.TestCase):
         request = urllib.request.Request(
             "https://wallet.example/oidf/wallet/initiate", method="POST"
         )
-        body = json.dumps(
-            {
-                "type": "about:blank",
-                "title": "wallet_flow_failed",
-                "status": 502,
-                "error": "credential_storage_failed",
-            }
-        ).encode("utf-8")
+        body = b"\x10\x74"
         opener = mock.Mock()
         response = urllib.error.HTTPError(
             request.full_url,
             502,
             "bad gateway",
-            {
-                "Content-Type": "application/problem+json",
-                "Content-Length": str(len(body)),
-            },
+            response_headers("application/protobuf", len(body)),
             io.BytesIO(body),
         )
         self.addCleanup(response.close)
@@ -157,14 +155,34 @@ class WalletControlHttpTests(unittest.TestCase):
             "https://wallet.example/oidf/wallet/initiate",
             502,
             "bad gateway",
-            {
-                "Content-Type": "application/problem+json",
-                "Content-Length": str(len(body)),
-            },
+            response_headers("application/problem+json", len(body)),
             io.BytesIO(body),
         )
         self.addCleanup(response.close)
         self.assertEqual(CONTROL.wallet_flow_error_code(response, 1024), "http_server_error")
+
+    def test_accepts_typed_protobuf_problem_with_unambiguous_media_type(self) -> None:
+        body = b"\x10\x74"  # OpenID4VCI's published credential_storage_failed code.
+        for content_type, duplicate, reason in (
+            ("application/protobuf", False, "wallet_flow_credential_storage_failed"),
+            ("application/problem+json", False, "http_server_error"),
+            ("application/protobuf", True, "http_server_error"),
+        ):
+            with self.subTest(content_type=content_type, duplicate=duplicate):
+                headers = response_headers(content_type, len(body))
+                if duplicate:
+                    headers.add_header("Content-Type", "application/json")
+                response = urllib.error.HTTPError(
+                    "https://wallet.example/oidf/wallet/initiate",
+                    502,
+                    "bad gateway",
+                    headers,
+                    io.BytesIO(body),
+                )
+                self.addCleanup(response.close)
+                self.assertEqual(
+                    CONTROL.wallet_flow_error_code(response, 1024), reason
+                )
 
 
 if __name__ == "__main__":

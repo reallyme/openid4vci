@@ -4,44 +4,22 @@
 
 //! Bounded HTTP responses for the holder conformance harness.
 
-use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
+use axum::body::Bytes;
+use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE, WWW_AUTHENTICATE};
 use axum::http::{HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
-use serde::Serialize;
-use zeroize::Zeroizing;
+use openid4vci_proto::generated::proto::reallyme::openid4vci::v1 as pb;
+use openid4vci_proto_codec::{encode_proto, OpenId4VciProtoJson};
 
+use crate::map_http_error_reason::holder_harness_flow_error_reason_to_proto;
 use crate::HolderHarnessFlowErrorReason;
 
-const MAX_HARNESS_RESPONSE_BYTES: usize = 65_536;
-const APPLICATION_JSON: &str = "application/json";
-const CACHE_NO_STORE: &str = "no-store";
-const PROBLEM_JSON: &str = "application/problem+json";
-const INVALID_REQUEST_BODY: &str =
-    "{\"type\":\"about:blank\",\"title\":\"invalid_request\",\"status\":400,\"error\":\"invalid_request\"}";
-const NOT_FOUND_BODY: &str =
-    "{\"type\":\"about:blank\",\"title\":\"not_found\",\"status\":404,\"error\":\"not_found\"}";
-const PAYLOAD_TOO_LARGE_BODY: &str =
-    "{\"type\":\"about:blank\",\"title\":\"payload_too_large\",\"status\":413,\"error\":\"payload_too_large\"}";
-const UNAUTHORIZED_BODY: &str =
-    "{\"type\":\"about:blank\",\"title\":\"unauthorized\",\"status\":401,\"error\":\"unauthorized\"}";
-const SERVER_ERROR_BODY: &str =
-    "{\"type\":\"about:blank\",\"title\":\"server_error\",\"status\":500,\"error\":\"server_error\"}";
-const WALLET_FLOW_LAUNCH_REJECTED_BODY: &str =
-    "{\"type\":\"about:blank\",\"title\":\"wallet_flow_failed\",\"status\":502,\"error\":\"launch_rejected\"}";
-const WALLET_ATTESTATION_UNAVAILABLE_BODY: &str =
-    "{\"type\":\"about:blank\",\"title\":\"wallet_flow_failed\",\"status\":502,\"error\":\"wallet_attestation_unavailable\"}";
-const TOKEN_EXCHANGE_FAILED_BODY: &str =
-    "{\"type\":\"about:blank\",\"title\":\"wallet_flow_failed\",\"status\":502,\"error\":\"token_exchange_failed\"}";
-const CREDENTIAL_REQUEST_FAILED_BODY: &str =
-    "{\"type\":\"about:blank\",\"title\":\"wallet_flow_failed\",\"status\":502,\"error\":\"credential_request_failed\"}";
-const CREDENTIAL_STORAGE_FAILED_BODY: &str =
-    "{\"type\":\"about:blank\",\"title\":\"wallet_flow_failed\",\"status\":502,\"error\":\"credential_storage_failed\"}";
-const SERVICE_UNAVAILABLE_BODY: &str =
-    "{\"type\":\"about:blank\",\"title\":\"service_unavailable\",\"status\":503}";
+pub(crate) const APPLICATION_PROTOBUF: &str = "application/protobuf";
 
 #[derive(Clone, Copy)]
 pub(crate) enum Problem {
     InvalidRequest,
+    UnsupportedMediaType,
     NotFound,
     PayloadTooLarge,
     Unauthorized,
@@ -50,81 +28,71 @@ pub(crate) enum Problem {
     WalletFlowFailed(HolderHarnessFlowErrorReason),
 }
 
-pub(crate) fn problem_response(problem: Problem) -> Response {
-    match problem {
-        Problem::InvalidRequest => problem_body(
-            StatusCode::BAD_REQUEST,
-            INVALID_REQUEST_BODY.as_bytes().to_vec(),
-        ),
-        Problem::NotFound => {
-            problem_body(StatusCode::NOT_FOUND, NOT_FOUND_BODY.as_bytes().to_vec())
+impl IntoResponse for Problem {
+    fn into_response(self) -> Response {
+        let (status, failure) = problem_to_proto(self);
+        let mut response = protobuf_response(
+            status,
+            &pb::HolderHarnessProblem {
+                failure: Some(failure),
+            },
+        );
+        if response.status() == StatusCode::UNAUTHORIZED {
+            response
+                .headers_mut()
+                .insert(WWW_AUTHENTICATE, HeaderValue::from_static("Bearer"));
         }
-        Problem::PayloadTooLarge => problem_body(
-            StatusCode::PAYLOAD_TOO_LARGE,
-            PAYLOAD_TOO_LARGE_BODY.as_bytes().to_vec(),
+        response
+    }
+}
+
+pub(crate) fn reply<M: OpenId4VciProtoJson>(result: Result<M, Problem>) -> Response {
+    match result {
+        Ok(message) => protobuf_response(StatusCode::OK, &message),
+        Err(problem) => problem.into_response(),
+    }
+}
+
+fn problem_to_proto(problem: Problem) -> (StatusCode, pb::holder_harness_problem::Failure) {
+    use pb::{holder_harness_problem::Failure, HolderHarnessProblemKind as Kind};
+    let (status, kind) = match problem {
+        Problem::InvalidRequest => (StatusCode::BAD_REQUEST, Kind::InvalidRequest),
+        Problem::UnsupportedMediaType => (
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            Kind::UnsupportedMediaType,
         ),
-        Problem::Unauthorized => problem_body(
-            StatusCode::UNAUTHORIZED,
-            UNAUTHORIZED_BODY.as_bytes().to_vec(),
-        ),
-        Problem::ServiceUnavailable => problem_body(
-            StatusCode::SERVICE_UNAVAILABLE,
-            SERVICE_UNAVAILABLE_BODY.as_bytes().to_vec(),
-        ),
-        Problem::ServerError => problem_body(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            SERVER_ERROR_BODY.as_bytes().to_vec(),
-        ),
+        Problem::NotFound => (StatusCode::NOT_FOUND, Kind::NotFound),
+        Problem::PayloadTooLarge => (StatusCode::PAYLOAD_TOO_LARGE, Kind::PayloadTooLarge),
+        Problem::Unauthorized => (StatusCode::UNAUTHORIZED, Kind::Unauthorized),
+        Problem::ServiceUnavailable => (StatusCode::SERVICE_UNAVAILABLE, Kind::ServiceUnavailable),
+        Problem::ServerError => (StatusCode::INTERNAL_SERVER_ERROR, Kind::ServerError),
         Problem::WalletFlowFailed(reason) => {
-            let body = match reason {
-                HolderHarnessFlowErrorReason::LaunchRejected => WALLET_FLOW_LAUNCH_REJECTED_BODY,
-                HolderHarnessFlowErrorReason::WalletAttestationUnavailable => {
-                    WALLET_ATTESTATION_UNAVAILABLE_BODY
-                }
-                HolderHarnessFlowErrorReason::TokenExchangeFailed => TOKEN_EXCHANGE_FAILED_BODY,
-                HolderHarnessFlowErrorReason::CredentialRequestFailed => {
-                    CREDENTIAL_REQUEST_FAILED_BODY
-                }
-                HolderHarnessFlowErrorReason::CredentialStorageFailed => {
-                    CREDENTIAL_STORAGE_FAILED_BODY
-                }
+            return (
+                StatusCode::BAD_GATEWAY,
+                Failure::Flow(holder_harness_flow_error_reason_to_proto(reason).into()),
+            );
+        }
+    };
+    (status, Failure::Control(kind.into()))
+}
+
+fn protobuf_response<M: OpenId4VciProtoJson>(status: StatusCode, message: &M) -> Response {
+    let headers = [
+        (CONTENT_TYPE, HeaderValue::from_static(APPLICATION_PROTOBUF)),
+        (CACHE_CONTROL, HeaderValue::from_static("no-store")),
+    ];
+    match encode_proto(message) {
+        Ok(body) => (status, headers, Bytes::from_owner(body)).into_response(),
+        Err(_) => {
+            // An encoding failure must never publish a partial success body.
+            // Both error fields are fixed, so this fallback fits the codec limit.
+            let problem = pb::HolderHarnessProblem {
+                failure: Some(pb::holder_harness_problem::Failure::Control(
+                    pb::HolderHarnessProblemKind::ServerError.into(),
+                )),
             };
-            problem_body(StatusCode::BAD_GATEWAY, body.as_bytes().to_vec())
+            let body = encode_proto(&problem).map_or_else(|_| Bytes::new(), Bytes::from_owner);
+            (StatusCode::INTERNAL_SERVER_ERROR, headers, body).into_response()
         }
     }
-}
-
-pub(crate) fn json_message_response<M>(message: &M) -> Response
-where
-    M: Serialize,
-{
-    let mut body = match serde_json::to_vec(message) {
-        Ok(body) => Zeroizing::new(body),
-        Err(_) => return problem_response(Problem::ServerError),
-    };
-    if body.len() > MAX_HARNESS_RESPONSE_BYTES {
-        problem_response(Problem::ServerError)
-    } else {
-        json_response(StatusCode::OK, core::mem::take(&mut *body))
-    }
-}
-
-fn problem_body(status: StatusCode, body: Vec<u8>) -> Response {
-    response_with_content_type(status, PROBLEM_JSON, body)
-}
-
-pub(crate) fn json_response(status: StatusCode, body: Vec<u8>) -> Response {
-    response_with_content_type(status, APPLICATION_JSON, body)
-}
-
-fn response_with_content_type(
-    status: StatusCode,
-    content_type: &'static str,
-    body: Vec<u8>,
-) -> Response {
-    let headers = [
-        (CONTENT_TYPE, HeaderValue::from_static(content_type)),
-        (CACHE_CONTROL, HeaderValue::from_static(CACHE_NO_STORE)),
-    ];
-    (status, headers, body).into_response()
 }

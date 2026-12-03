@@ -11,21 +11,19 @@ use openid4vci_proto_codec::convert::{issuer_metadata_from_proto, ProtoError};
 fn metadata(data_json: Vec<u8>) -> pb::IssuerMetadata {
     let mut configuration = pb::CredentialConfiguration::default();
     configuration.format = EnumValue::from(pb::CredentialFormat::DcSdJwt);
-    configuration.vct = "https://credentials.example/pid".to_owned();
+    configuration.vct = "https://credentials.example/pid".to_owned().into();
     let mut metadata = pb::IssuerMetadata::default();
-    metadata.credential_issuer = "https://issuer.example".to_owned();
-    metadata.credential_endpoint = "https://issuer.example/credential".to_owned();
+    metadata.credential_issuer = "https://issuer.example".to_owned().into();
+    metadata.credential_endpoint = "https://issuer.example/credential".to_owned().into();
     metadata
         .credential_configurations_supported
         .push(pb::CredentialConfigurationEntry {
-            credential_configuration_id: "pid".to_owned(),
+            credential_configuration_id: "pid".to_owned().into(),
             configuration: configuration.into(),
-            __buffa_unknown_fields: Default::default(),
         });
     metadata.issuer_info.push(pb::IssuerInformation {
-        format: "registrar_dataset".to_owned(),
-        data_json,
-        __buffa_unknown_fields: Default::default(),
+        format: "registrar_dataset".to_owned().into(),
+        data_json: data_json.into(),
     });
     metadata
 }

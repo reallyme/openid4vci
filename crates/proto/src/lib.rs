@@ -6,3 +6,17 @@
 
 /// Generated protobuf boundary.
 pub mod generated;
+
+#[cfg(feature = "generated")]
+#[path = "generated/buffa/holder_harness_routes.rs"]
+pub mod holder_harness_routes;
+
+#[cfg(feature = "generated")]
+mod guard_bytes;
+#[cfg(feature = "generated")]
+mod guard_text;
+
+#[cfg(feature = "generated")]
+pub use guard_bytes::GuardedBytes;
+#[cfg(feature = "generated")]
+pub use guard_text::GuardedText;

@@ -25,6 +25,7 @@ source_repository_dir="${OPENID4VCI_SOURCE_REPOSITORY_DIR:-.}"
 config_file="${OIDF_WALLET_CONFIG_FILE:-}"
 plan_expression="${OIDF_WALLET_PLAN_EXPRESSION:-${plan_id}[vci_authorization_code_flow_variant=wallet_initiated][credential_format=sd_jwt_vc]}"
 python_bin="${PYTHON:-python3}"
+summary_codec="scripts/conformance/oidf_certification_summary.py"
 evidence_dir=""
 export_dir=""
 implementation_evidence_dir=""
@@ -90,12 +91,21 @@ require_composed_wallet_harness() {
   if ! command -v curl >/dev/null 2>&1; then
     fail_with_result "missing_curl"
   fi
-  if ! command -v jq >/dev/null 2>&1; then
-    fail_with_result "missing_jq"
+  if ! "$python_bin" -c 'import google.protobuf' 2>/dev/null; then
+    fail_with_result "missing_wallet_harness_protobuf_runtime"
   fi
-  if ! curl -fsS "$endpoint" | jq -e '.composed_flow_driver_enabled == true' >/dev/null; then
+  health_body="$(mktemp)" || fail_with_result "wallet_harness_health_buffer_unavailable"
+  if ! health_response="$(curl -fsS --max-time 30 --max-filesize 65536 \
+    -H 'Accept: application/protobuf' -w '%{http_code} %{content_type}' \
+    -o "$health_body" "$endpoint")" || [ "$health_response" != '200 application/protobuf' ]; then
+    rm -f -- "$health_body"
+    fail_with_result "wallet_harness_incompatible_control_contract"
+  fi
+  if ! "$python_bin" scripts/conformance/oidf_wallet_proto.py < "$health_body"; then
+    rm -f -- "$health_body"
     fail_with_result "wallet_harness_missing_composed_flow_driver"
   fi
+  rm -f -- "$health_body"
 }
 
 require_safe_evidence_dir() {
@@ -270,6 +280,10 @@ fi
 oidf_alias="$(jq -er '.alias | select(type == "string" and length > 0)' "$config_file")" ||
   fail_with_result "missing_oidf_wallet_alias"
 
+if ! "$python_bin" "$summary_codec" --help >/dev/null; then
+  fail_with_result "missing_oidf_certification_protobuf_support"
+fi
+
 require_safe_evidence_dir "$evidence_dir"
 rm -rf "$evidence_dir"
 mkdir -p "$export_dir" "$implementation_evidence_dir"
@@ -323,11 +337,10 @@ if [ "$runner_status" -eq 0 ]; then
     "$oidf_alias"; then
     fail_with_result "oidf_suite_export_missing"
   fi
-  if ! "$python_bin" "$implementation_assertion" \
-    "$export_dir" "$implementation_evidence_dir" "$launch_mode"; then
+  if ! implementation_evidence_count="$("$python_bin" "$implementation_assertion" \
+    "$export_dir" "$implementation_evidence_dir" "$launch_mode" --report-count)"; then
     fail_with_result "oidf_wallet_implementation_evidence_failed"
   fi
-  implementation_evidence_count="$(find "$implementation_evidence_dir" -type f -name '*.json' | wc -l | tr -d ' ')"
   suite_export_count="$(find "$export_dir" -maxdepth 1 -type f -name '*.zip' | wc -l | tr -d ' ')"
   if [ "$suite_export_count" != "1" ]; then
     fail_with_result "oidf_suite_export_count_invalid"
@@ -353,46 +366,25 @@ if [ "$runner_status" -eq 0 ]; then
   if [ "$current_wallet_binary_sha256" != "$wallet_harness_binary_sha256" ]; then
     fail_with_result "wallet_harness_binary_changed_during_execution"
   fi
-  jq -n \
-    --arg source_repository "$source_repository" \
-    --arg source_commit "$source_commit" \
-    --arg profile_id "$profile_id" \
-    --arg plan_id "$plan_id" \
-    --arg plan_expression "$plan_expression" \
-    --arg oidf_alias "$oidf_alias" \
-    --arg result "passed" \
-    --arg suite_commit "$actual_commit" \
-    --arg wallet_harness_endpoint "$wallet_harness_endpoint" \
-    --arg wallet_harness_health_endpoint "$wallet_harness_health_endpoint" \
-    --arg wallet_config "oid4vci-wallet-config.redacted.json" \
-    --arg implementation_evidence_dir "wallet-implementation-evidence" \
-    --arg implementation_source_repository "$wallet_source_repository" \
-    --arg implementation_source_commit "$wallet_source_commit" \
-    --arg implementation_binary_sha256 "$wallet_harness_binary_sha256" \
-    --arg suite_export_sha256 "$suite_export_sha256" \
-    --argjson implementation_evidence_count "$implementation_evidence_count" \
-    '{
-      schema_version: 3,
-      source_repository: $source_repository,
-      source_commit: $source_commit,
-      source_worktree_clean: true,
-      profile_id: $profile_id,
-      plan_id: $plan_id,
-      plan_expression: $plan_expression,
-      oidf_alias: $oidf_alias,
-      result: $result,
-      suite_commit: $suite_commit,
-      wallet_harness_endpoint: $wallet_harness_endpoint,
-      wallet_harness_health_endpoint: $wallet_harness_health_endpoint,
-      wallet_config: $wallet_config,
-      implementation_evidence_dir: $implementation_evidence_dir,
-      implementation_evidence_count: $implementation_evidence_count,
-      implementation_source_repository: $implementation_source_repository,
-      implementation_source_commit: $implementation_source_commit,
-      implementation_source_worktree_clean: true,
-      implementation_binary_sha256: $implementation_binary_sha256,
-      suite_export_sha256: $suite_export_sha256
-    }' > "$evidence_dir/summary.json"
+  if ! "$python_bin" "$summary_codec" write-wallet \
+    --directory "$evidence_dir" \
+    --source-repository "$source_repository" \
+    --source-commit "$source_commit" \
+    --profile-id "$profile_id" \
+    --plan-id "$plan_id" \
+    --plan-expression "$plan_expression" \
+    --oidf-alias "$oidf_alias" \
+    --suite-commit "$actual_commit" \
+    --suite-export-sha256 "$suite_export_sha256" \
+    --redacted-config "oid4vci-wallet-config.redacted.json" \
+    --binary-sha256 "$wallet_harness_binary_sha256" \
+    --harness-endpoint "$wallet_harness_endpoint" \
+    --harness-health-endpoint "$wallet_harness_health_endpoint" \
+    --implementation-repository "$wallet_source_repository" \
+    --implementation-commit "$wallet_source_commit" \
+    --evidence-count "$implementation_evidence_count"; then
+    fail_with_result "oidf_certification_summary_failed"
+  fi
   write_result "passed" "oidf_wallet_suite_runner_completed"
 else
   fail_with_result "oidf_wallet_suite_runner_failed"

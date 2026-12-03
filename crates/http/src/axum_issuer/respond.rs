@@ -4,7 +4,7 @@
 
 //! Reads bounded request bodies and builds protocol-correct responses.
 
-use axum::body::{to_bytes, Body};
+use axum::body::Body;
 use axum::http::header::{ACCEPT, CACHE_CONTROL, CONTENT_TYPE, LOCATION, VARY, WWW_AUTHENTICATE};
 use axum::http::{HeaderMap, HeaderValue, Request, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -20,6 +20,7 @@ use openid4vci_types::{
 use zeroize::{Zeroize, Zeroizing};
 
 use crate::media_type::has_content_type;
+use crate::read_http_body::read_http_body;
 use crate::serve_oauth::{
     parse_oauth_form, OAuthErrorBody, OAuthHttpError, OAuthHttpErrorReason, OAuthParameters,
     OAuthRequestHeaders,
@@ -85,18 +86,9 @@ pub(crate) async fn read_body_bytes(
     request: Request<Body>,
     limit: usize,
 ) -> Result<Zeroizing<Vec<u8>>, ProblemDetails> {
-    let bytes = to_bytes(request.into_body(), limit)
+    read_http_body(request.into_body(), limit)
         .await
-        .map_err(|_| ProblemDetails::new(ProblemType::PayloadTooLarge, None))?;
-    // Move the boundary into an explicitly zeroizing owner immediately. Axum
-    // may return shared `Bytes`, so request validity must not depend on whether
-    // its backing allocation happens to be uniquely owned. When uniqueness is
-    // available, wipe that source allocation as an additional best effort.
-    let owned = Zeroizing::new(bytes.to_vec());
-    if let Ok(mut mutable) = bytes.try_into_mut() {
-        mutable.as_mut().zeroize();
-    }
-    Ok(owned)
+        .map_err(|_| ProblemDetails::new(ProblemType::PayloadTooLarge, None))
 }
 
 #[derive(Debug, thiserror::Error, Clone, Copy, PartialEq, Eq)]

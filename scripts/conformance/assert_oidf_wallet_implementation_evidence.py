@@ -8,32 +8,38 @@
 from __future__ import annotations
 
 import json
-import re
+import os
+import stat
 import sys
 import zipfile
 from dataclasses import dataclass
+from itertools import islice
 from pathlib import Path
 from typing import Any
+
+from google.protobuf.message import Message
 
 from oidf_wallet_outcome_policy import (
     OutcomePolicyError,
     expected_outcome,
     validate_observed_outcome,
 )
+from oidf_wallet_proto import (
+    CONTRACT_VERSION,
+    EVIDENCE_SUFFIX,
+    MAX_CONTROL_MESSAGE_BYTES,
+    TEST_ID_PATTERN,
+    HarnessContractError,
+    decode_evidence,
+    flow_labels,
+    launch_mode_number,
+)
 
 
 MAX_ARCHIVES = 8
 MAX_LOGS_PER_ARCHIVE = 2048
+MAX_IMPLEMENTATION_EVIDENCE_RECORDS = MAX_ARCHIVES * MAX_LOGS_PER_ARCHIVE
 MAX_LOG_BYTES = 16 * 1024 * 1024
-TEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
-EXPECTED_EVIDENCE_KEYS = {
-    "schema_version",
-    "test_id",
-    "module_id",
-    "launch_mode",
-    "flow_status",
-    "flow_reason",
-}
 ALLOWED_LAUNCH_MODES = {"wallet_initiated", "issuer_initiated"}
 
 
@@ -52,21 +58,48 @@ class EvidenceError(Exception):
 
 
 def main(arguments: list[str]) -> int:
-    if len(arguments) != 4:
+    options = arguments[4:]
+    has_expected_count = len(options) == 2 and options[0] == "--expected-count"
+    report_count = options == ["--report-count"]
+    if len(arguments) < 4 or (options and not (has_expected_count or report_count)):
         sys.stderr.write(
             "usage: assert_oidf_wallet_implementation_evidence.py "
-            "<suite-export-dir> <implementation-evidence-dir> <launch-mode>\n"
+            "<suite-export-dir> <implementation-evidence-dir> <launch-mode> "
+            "[--report-count | --expected-count <count>]\n"
         )
         return 64
     try:
-        verify_evidence(Path(arguments[1]), Path(arguments[2]), arguments[3])
+        expected_count = parse_record_count(options[1]) if has_expected_count else None
+        actual_count = verify_evidence(
+            Path(arguments[1]), Path(arguments[2]), arguments[3], expected_count
+        )
     except EvidenceError as error:
         sys.stderr.write(f"OIDF wallet implementation evidence failed: {error.code}\n")
         return 70
+    if report_count:
+        print(actual_count)
     return 0
 
 
-def verify_evidence(export_dir: Path, evidence_dir: Path, launch_mode: str) -> None:
+def parse_record_count(value: str) -> int:
+    if (
+        len(value) > len(str(MAX_IMPLEMENTATION_EVIDENCE_RECORDS))
+        or not value.isascii()
+        or not value.isdecimal()
+    ):
+        raise EvidenceError("invalid_expected_implementation_evidence_count")
+    count = int(value)
+    if not 1 <= count <= MAX_IMPLEMENTATION_EVIDENCE_RECORDS:
+        raise EvidenceError("invalid_expected_implementation_evidence_count")
+    return count
+
+
+def verify_evidence(
+    export_dir: Path,
+    evidence_dir: Path,
+    launch_mode: str,
+    expected_count: int | None = None,
+) -> int:
     if launch_mode not in ALLOWED_LAUNCH_MODES:
         raise EvidenceError("invalid_launch_mode")
     exported_results = read_exported_results(export_dir)
@@ -78,14 +111,17 @@ def verify_evidence(export_dir: Path, evidence_dir: Path, launch_mode: str) -> N
     if not passed_ids:
         raise EvidenceError("missing_passing_suite_tests")
     evidence = read_implementation_evidence(evidence_dir, launch_mode)
+    if expected_count is not None and len(evidence) != expected_count:
+        raise EvidenceError("implementation_evidence_count_mismatch")
     evidence_ids = set(evidence)
     if not passed_ids.issubset(evidence_ids):
         raise EvidenceError("missing_implementation_evidence")
     if not evidence_ids.issubset(set(exported_results)):
         raise EvidenceError("unbound_implementation_evidence")
     for test_id in passed_ids:
-        if evidence[test_id].get("module_id") != exported_results[test_id].module_id:
+        if evidence[test_id].module_id != exported_results[test_id].module_id:
             raise EvidenceError("implementation_module_mismatch")
+    return len(evidence)
 
 
 def read_exported_results(export_dir: Path) -> dict[str, ExportedResult]:
@@ -151,49 +187,57 @@ def record_exported_result(
 
 def read_implementation_evidence(
     evidence_dir: Path, launch_mode: str
-) -> dict[str, dict[str, Any]]:
+) -> dict[str, Message]:
     if not evidence_dir.is_dir():
         raise EvidenceError("missing_implementation_evidence_dir")
-    records: dict[str, dict[str, Any]] = {}
+    records: dict[str, Message] = {}
     try:
-        entries = sorted(evidence_dir.iterdir())
+        with os.scandir(evidence_dir) as directory:
+            entries = sorted(
+                item.name for item in islice(directory, MAX_IMPLEMENTATION_EVIDENCE_RECORDS + 1)
+            )
     except OSError as error:
         raise EvidenceError("implementation_evidence_read_failed") from error
     if not entries:
         raise EvidenceError("missing_implementation_evidence")
-    for entry in entries:
-        if not entry.is_file() or entry.suffix != ".json":
+    if len(entries) > MAX_IMPLEMENTATION_EVIDENCE_RECORDS:
+        raise EvidenceError("invalid_implementation_evidence_count")
+    for name in entries:
+        entry = evidence_dir / name
+        if entry.suffix != EVIDENCE_SUFFIX:
             raise EvidenceError("invalid_implementation_evidence_entry")
         test_id = entry.stem
         if TEST_ID_PATTERN.fullmatch(test_id) is None:
             raise EvidenceError("invalid_implementation_test_id")
         try:
-            if entry.stat().st_size <= 0 or entry.stat().st_size > MAX_LOG_BYTES:
-                raise EvidenceError("invalid_implementation_evidence_size")
-            payload = decode_json(entry.read_bytes())
+            descriptor = os.open(entry, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            with os.fdopen(descriptor, "rb") as stream:
+                if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                    raise EvidenceError("invalid_implementation_evidence_entry")
+                body = stream.read(MAX_CONTROL_MESSAGE_BYTES + 1)
         except OSError as error:
             raise EvidenceError("implementation_evidence_read_failed") from error
-        validate_implementation_record(payload, test_id, launch_mode)
-        records[test_id] = payload
+        if not body or len(body) > MAX_CONTROL_MESSAGE_BYTES:
+            raise EvidenceError("invalid_implementation_evidence_size")
+        try:
+            record = decode_evidence(body)
+        except HarnessContractError as error:
+            raise EvidenceError("invalid_implementation_evidence") from error
+        validate_implementation_record(record, test_id, launch_mode)
+        records[test_id] = record
     return records
 
 
-def validate_implementation_record(
-    payload: Any, test_id: str, launch_mode: str
-) -> None:
-    if not isinstance(payload, dict) or set(payload) != EXPECTED_EVIDENCE_KEYS:
-        raise EvidenceError("invalid_implementation_evidence")
-    if payload.get("schema_version") != 2 or payload.get("test_id") != test_id:
-        raise EvidenceError("invalid_implementation_evidence")
-    if payload.get("launch_mode") != launch_mode:
-        raise EvidenceError("implementation_launch_mode_mismatch")
-    module_id = payload.get("module_id")
-    if not isinstance(module_id, str):
+def validate_implementation_record(record: Message, test_id: str, launch_mode: str) -> None:
+    if record.schema_version != CONTRACT_VERSION or record.test_id != test_id:
         raise EvidenceError("invalid_implementation_evidence")
     try:
-        validate_observed_outcome(
-            module_id, payload.get("flow_status"), payload.get("flow_reason")
-        )
+        if record.launch_mode != launch_mode_number(launch_mode):
+            raise EvidenceError("implementation_launch_mode_mismatch")
+        status, reason = flow_labels(record.flow_status, record.flow_reason)
+        validate_observed_outcome(record.module_id, status, reason)
+    except HarnessContractError as error:
+        raise EvidenceError("invalid_implementation_evidence") from error
     except OutcomePolicyError as error:
         raise EvidenceError(error.code) from error
 
@@ -201,7 +245,7 @@ def validate_implementation_record(
 def decode_json(body: bytes) -> Any:
     try:
         return json.loads(body.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as error:
         raise EvidenceError("invalid_json") from error
 
 

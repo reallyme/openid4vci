@@ -4,32 +4,10 @@
 name: Formal verification
 
 on:
-  pull_request:
-    paths:
-      - ".github/workflows/formal-verification.yml"
-      - "Cargo.lock"
-      - "Cargo.toml"
-      - "rust-toolchain.toml"
-      - "crates/**/*.rs"
-      - "crates/**/Cargo.toml"
-      - "crates/http/tests/fixtures/formal/**"
-      - "conformance/formal/**"
-      - "scripts/check-formal-models.sh"
-      - "scripts/check-formal-traces.py"
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/formal-verification.yml"
-      - "Cargo.lock"
-      - "Cargo.toml"
-      - "rust-toolchain.toml"
-      - "crates/**/*.rs"
-      - "crates/**/Cargo.toml"
-      - "crates/http/tests/fixtures/formal/**"
-      - "conformance/formal/**"
-      - "scripts/check-formal-models.sh"
-      - "scripts/check-formal-traces.py"
-  workflow_dispatch:
+  workflow_call:
+    outputs:
+      verified_sha:
+        value: ${{ jobs.verified.outputs.verified_sha }}
 
 permissions:
   contents: read
@@ -45,13 +23,10 @@ jobs:
         include:
           - package: openid4vci-issuer
             features: native
-            stubbing: false
           - package: openid4vci-http
             features: axum
-            stubbing: false
           - package: reallyme-openid4vci-wallet
             features: native
-            stubbing: true
     steps:
       - name: Checkout openid4vci
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -64,32 +39,22 @@ jobs:
           cargo kani setup
           cargo kani --version -v
 
-      - name: Verify Rust harnesses
+      - name: Fetch locked dependencies
+        run: cargo fetch --locked
+
+      - name: Verify proof obligations
         timeout-minutes: 25
+        shell: bash
+        working-directory: .
         env:
           KANI_PACKAGE: ${{ matrix.package }}
           KANI_FEATURES: ${{ matrix.features }}
-          KANI_STUBBING: ${{ matrix.stubbing }}
         run: |
-          cargo metadata --locked --format-version 1 > /dev/null
-          flags=(-Z unstable-options --harness-timeout 10m)
-          if [[ "$KANI_STUBBING" == true ]]; then
-            flags+=(-Z stubbing)
-          fi
-          cargo kani -p "$KANI_PACKAGE" --no-default-features --features "$KANI_FEATURES" "${flags[@]}"
-          git diff --exit-code HEAD -- Cargo.lock
-
-  issuer-policy:
-    name: Issuer and HTTP authorization (Kani)
-    needs: kani
-    if: ${{ always() }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    steps:
-      - name: Require every Kani package to pass
-        env:
-          KANI_RESULT: ${{ needs.kani.result }}
-        run: test "$KANI_RESULT" = success
+          test "$(git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          git diff --no-ext-diff --exit-code "$GITHUB_SHA" --
+          bash -e -o pipefail scripts/check-kani.sh
+          test "$(git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          git diff --no-ext-diff --exit-code "$GITHUB_SHA" --
 
   protocol-models:
     name: Issuance state models (TLC)
@@ -110,6 +75,25 @@ jobs:
             --output "$jar" \
             https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
 
-      - name: Verify issuance state models
+      - name: Verify proof obligations
         timeout-minutes: 5
-        run: bash scripts/check-formal-models.sh "$RUNNER_TEMP/tla2tools-1.7.4.jar"
+        shell: bash
+        working-directory: .
+        env:
+          TLA_TOOLS_JAR: ${{ runner.temp }}/tla2tools-1.7.4.jar
+        run: |
+          test "$(git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          git diff --no-ext-diff --exit-code "$GITHUB_SHA" --
+          bash -e -o pipefail scripts/check-tlc.sh
+          test "$(git rev-parse --verify HEAD)" = "$GITHUB_SHA"
+          git diff --no-ext-diff --exit-code "$GITHUB_SHA" --
+
+  verified:
+    needs: [kani, protocol-models]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      verified_sha: ${{ github.sha }}
+    steps:
+      - name: Confirm every formal suite passed
+        run: test "${{ needs.kani.result }}:${{ needs.protocol-models.result }}" = success:success

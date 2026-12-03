@@ -9,7 +9,10 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::error::{AttestationError, AttestationResult, AttestationStatus};
 
-const MAX_TRUST_EVIDENCE_IDENTIFIER_BYTES: usize = 512;
+#[path = "validate_trust_evidence.rs"]
+mod evidence;
+pub use evidence::{KeyAttestationTrustEvidence, KeyAttestationTrustEvidenceInput};
+
 const MAX_RESISTANCE_VALUE_BYTES: usize = 128;
 const SEC1_UNCOMPRESSED_P256_PUBLIC_KEY_BYTES: usize = 65;
 const SEC1_UNCOMPRESSED_POINT_PREFIX: u8 = 0x04;
@@ -162,6 +165,33 @@ impl KeyAttestationStatusReference {
 impl Drop for KeyAttestationStatusReference {
     fn drop(&mut self) {
         zeroize_json_strings(&mut self.0);
+    }
+}
+
+/// TS3 key-storage revocation reference and its maintenance deadline.
+pub struct KeyStorageStatus {
+    reference: KeyAttestationStatusReference,
+    expires_at: i64,
+}
+
+impl KeyStorageStatus {
+    pub(crate) fn new(reference: KeyAttestationStatusReference, expires_at: i64) -> Self {
+        Self {
+            reference,
+            expires_at,
+        }
+    }
+
+    /// Borrows the status object used by the trust verifier.
+    #[must_use]
+    pub const fn reference(&self) -> &KeyAttestationStatusReference {
+        &self.reference
+    }
+
+    /// Returns the end of revocation maintenance, separate from JWT expiry.
+    #[must_use]
+    pub const fn expires_at(&self) -> i64 {
+        self.expires_at
     }
 }
 
@@ -351,132 +381,35 @@ pub enum KeyAttestationStatusEvidence {
         /// Unix time at which the referenced status was accepted.
         evaluated_at: i64,
     },
+    /// The TS3 key-storage revocation reference was checked.
+    KeyStorageValid {
+        /// Unix time at which key-storage status was accepted.
+        evaluated_at: i64,
+    },
+    /// Both status mechanisms were independently checked.
+    BothValid {
+        /// Unix time at which the top-level status was accepted.
+        attestation_evaluated_at: i64,
+        /// Unix time at which key-storage status was accepted.
+        key_storage_evaluated_at: i64,
+    },
 }
 
-/// Provenance for a successful signature, signer-trust, and status decision.
-/// Identifiers remain opaque so external trust profiles retain their semantics.
-#[derive(ZeroizeOnDrop)]
-pub struct KeyAttestationTrustEvidenceInput {
-    /// Exact compact-JWS signing input authenticated by the verifier.
-    /// Retaining these bytes prevents evidence substitution across JWTs.
-    pub verified_signing_input: String,
-    /// Authenticated key-attestation signer identity.
-    pub signer_identity: String,
-    /// Applied trust-policy revision.
-    pub policy_version: String,
-    /// Immutable trust-source snapshot identifier.
-    pub source_snapshot: String,
-    /// Selected trust-anchor evidence identifier.
-    pub anchor: String,
-    /// Unix time at which signer trust was evaluated.
-    pub evaluated_at: i64,
-    /// Last Unix time at which this trust decision may be consumed.
-    pub valid_until: i64,
-    /// Purpose for which signer trust was accepted.
-    #[zeroize(skip)]
-    pub purpose: KeyAttestationTrustPurpose,
-    /// Evaluated status evidence for the attestation.
-    #[zeroize(skip)]
-    pub status: KeyAttestationStatusEvidence,
-}
-
-/// Validated provenance for a successful signature, signer-trust, and status decision.
-#[derive(ZeroizeOnDrop)]
-pub struct KeyAttestationTrustEvidence {
-    input: KeyAttestationTrustEvidenceInput,
-}
-
-impl KeyAttestationTrustEvidence {
-    /// Validates and accepts a complete trust-evidence input.
-    pub(crate) fn new(input: KeyAttestationTrustEvidenceInput) -> AttestationResult<Self> {
-        if input.verified_signing_input.is_empty() {
-            return Err(AttestationError::new(
-                AttestationStatus::InvalidTrustEvidence,
-            ));
+impl KeyAttestationStatusEvidence {
+    pub(crate) const fn evaluations(self) -> (Option<i64>, Option<i64>) {
+        match self {
+            Self::NotPresent => (None, None),
+            Self::Valid { evaluated_at } => (Some(evaluated_at), None),
+            Self::KeyStorageValid { evaluated_at } => (None, Some(evaluated_at)),
+            Self::BothValid {
+                attestation_evaluated_at,
+                key_storage_evaluated_at,
+            } => (
+                Some(attestation_evaluated_at),
+                Some(key_storage_evaluated_at),
+            ),
         }
-        for identifier in [
-            &input.signer_identity,
-            &input.policy_version,
-            &input.source_snapshot,
-            &input.anchor,
-        ] {
-            validate_evidence_identifier(identifier)?;
-        }
-        if matches!(input.status, KeyAttestationStatusEvidence::Valid { evaluated_at } if evaluated_at <= 0)
-        {
-            return Err(AttestationError::new(
-                AttestationStatus::InvalidTrustEvidence,
-            ));
-        }
-        if input.evaluated_at <= 0 || input.valid_until < input.evaluated_at {
-            return Err(AttestationError::new(
-                AttestationStatus::InvalidTrustEvidence,
-            ));
-        }
-        Ok(Self { input })
     }
-
-    /// Returns the trusted signer identity.
-    #[must_use]
-    pub fn signer_identity(&self) -> &str {
-        &self.input.signer_identity
-    }
-    /// Returns the exact JWS signing input covered by this trust decision.
-    #[must_use]
-    pub fn verified_signing_input(&self) -> &str {
-        &self.input.verified_signing_input
-    }
-    /// Returns the applied policy version.
-    #[must_use]
-    pub fn policy_version(&self) -> &str {
-        &self.input.policy_version
-    }
-    /// Returns the immutable trust-source snapshot identifier.
-    #[must_use]
-    pub fn source_snapshot(&self) -> &str {
-        &self.input.source_snapshot
-    }
-    /// Returns the selected trust-anchor evidence identifier.
-    #[must_use]
-    pub fn anchor(&self) -> &str {
-        &self.input.anchor
-    }
-
-    /// Returns the Unix time at which signer trust was evaluated.
-    #[must_use]
-    pub const fn evaluated_at(&self) -> i64 {
-        self.input.evaluated_at
-    }
-
-    /// Returns the last Unix time at which this decision may be consumed.
-    #[must_use]
-    pub const fn valid_until(&self) -> i64 {
-        self.input.valid_until
-    }
-
-    /// Returns the purpose for which trust was accepted.
-    #[must_use]
-    pub const fn purpose(&self) -> KeyAttestationTrustPurpose {
-        self.input.purpose
-    }
-
-    /// Returns the evaluated status evidence.
-    #[must_use]
-    pub const fn status(&self) -> KeyAttestationStatusEvidence {
-        self.input.status
-    }
-}
-
-fn validate_evidence_identifier(value: &str) -> AttestationResult<()> {
-    if value.is_empty()
-        || value.len() > MAX_TRUST_EVIDENCE_IDENTIFIER_BYTES
-        || value.chars().any(char::is_control)
-    {
-        return Err(AttestationError::new(
-            AttestationStatus::InvalidTrustEvidence,
-        ));
-    }
-    Ok(())
 }
 
 pub(crate) fn zeroize_json_strings(value: &mut Value) {

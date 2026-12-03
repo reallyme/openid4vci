@@ -119,17 +119,16 @@ fn compact_segment_chars() -> Vec<char> {
 
 fn issuer_metadata_proto(metadata_json: Vec<u8>) -> pb::IssuerMetadata {
     let mut proto = pb::IssuerMetadata::default();
-    proto.credential_issuer = "https://issuer.example".to_owned();
-    proto.credential_endpoint = "https://issuer.example/credential".to_owned();
+    proto.credential_issuer = "https://issuer.example".to_owned().into();
+    proto.credential_endpoint = "https://issuer.example/credential".to_owned().into();
     let mut configuration = pb::CredentialConfiguration::default();
     configuration.format = EnumValue::from(pb::CredentialFormat::DcSdJwt);
-    configuration.credential_metadata_json = metadata_json;
+    configuration.credential_metadata_json = metadata_json.into();
     proto
         .credential_configurations_supported
         .push(pb::CredentialConfigurationEntry {
-            credential_configuration_id: "pid".to_owned(),
+            credential_configuration_id: "pid".to_owned().into(),
             configuration: configuration.into(),
-            __buffa_unknown_fields: Default::default(),
         });
     proto
 }

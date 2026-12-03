@@ -15,6 +15,9 @@ use reallyme_codec::base64url::bytes_to_base64url;
 use serde_json::{json, Value};
 use thiserror::Error;
 
+#[path = "key_attestation_tests/key_storage_status.rs"]
+mod key_storage_status;
+
 #[derive(Debug, Error, Clone, Copy, PartialEq, Eq)]
 enum KeyAttestationTestError {
     #[error("json")]
@@ -677,12 +680,21 @@ fn context(
 fn accepted_trust_evidence(
     parsed: &ParsedKeyAttestation,
 ) -> AttestationResult<KeyAttestationTrustEvidenceInput> {
-    let status = if parsed.status().is_some() {
-        KeyAttestationStatusEvidence::Valid {
+    let status = match (
+        parsed.status().is_some(),
+        parsed.key_storage_status().is_some(),
+    ) {
+        (true, true) => KeyAttestationStatusEvidence::BothValid {
+            attestation_evaluated_at: 1_700_000_000,
+            key_storage_evaluated_at: 1_700_000_000,
+        },
+        (true, false) => KeyAttestationStatusEvidence::Valid {
             evaluated_at: 1_700_000_000,
-        }
-    } else {
-        KeyAttestationStatusEvidence::NotPresent
+        },
+        (false, true) => KeyAttestationStatusEvidence::KeyStorageValid {
+            evaluated_at: 1_700_000_000,
+        },
+        (false, false) => KeyAttestationStatusEvidence::NotPresent,
     };
     Ok(KeyAttestationTrustEvidenceInput {
         verified_signing_input: parsed.signing_input().to_owned(),

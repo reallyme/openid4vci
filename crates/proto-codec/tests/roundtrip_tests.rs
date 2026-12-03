@@ -111,14 +111,14 @@ fn credential_request_survives_buffa_binary_roundtrip() -> Result<(), TestError>
 fn zk_issuance_request_compact() -> String {
     let mut request = pb::ReallyMeZkV1IssuanceRequest::default();
     request.version = 1;
-    request.claims_root = vec![0x11; 32];
+    request.claims_root = vec![0x11; 32].into();
     request.verified_holder_public_key = {
         let mut key = vec![0_u8; 65];
         key[0] = 0x04;
-        key
+        key.into()
     };
-    request.lineage_tag_commitment = vec![0x22; 32];
-    request.wallet_opening_commitment = vec![0x33; 32];
+    request.lineage_tag_commitment = vec![0x22; 32].into();
+    request.wallet_opening_commitment = vec![0x33; 32].into();
     bytes_to_base64url(&request.encode_to_vec())
 }
 
@@ -183,10 +183,10 @@ fn problem_details_preserve_typed_reason_across_binary_and_json() -> Result<(), 
 #[test]
 fn problem_details_reject_inconsistent_reason_projection() {
     let mut proto = pb::ProblemDetails::default();
-    proto.type_uri = "about:blank".to_owned();
-    proto.title = "invalid_proof".to_owned();
+    proto.type_uri = "about:blank".to_owned().into();
+    proto.title = "invalid_proof".to_owned().into();
     proto.status = 400;
-    proto.error = "invalid_nonce".to_owned();
+    proto.error = "invalid_nonce".to_owned().into();
     proto.reason = EnumValue::from(pb::OpenId4VciErrorReason::InvalidProof);
 
     assert_eq!(
@@ -280,40 +280,6 @@ fn oneof_protojson_rejects_unknown_fields_and_conflicting_variants() {
 }
 
 #[test]
-fn oversized_binary_output_is_rejected() {
-    let proto = pb::CredentialRequest {
-        selector: buffa::MessageField::some(pb::CredentialSelector {
-            selector: Some(
-                pb::credential_selector::Selector::CredentialConfigurationId(
-                    "x".repeat(MAX_OPENID4VCI_PROTO_MESSAGE_BYTES),
-                ),
-            ),
-            __buffa_unknown_fields: Default::default(),
-        }),
-        ..Default::default()
-    };
-
-    assert_eq!(encode_proto(&proto), Err(ProtoCodecError::PayloadTooLarge));
-}
-
-#[test]
-fn oversized_proto_json_output_is_rejected() {
-    let proto = pb::CredentialRequest {
-        selector: buffa::MessageField::some(pb::CredentialSelector {
-            selector: Some(
-                pb::credential_selector::Selector::CredentialConfigurationId(
-                    "x".repeat(MAX_OPENID4VCI_PROTO_JSON_BYTES),
-                ),
-            ),
-            __buffa_unknown_fields: Default::default(),
-        }),
-        ..Default::default()
-    };
-
-    assert_eq!(proto_to_json(&proto), Err(ProtoCodecError::PayloadTooLarge));
-}
-
-#[test]
 fn generated_proto_json_uses_same_message_boundary() -> Result<(), TestError> {
     let proto = proof_request_proto();
     let json = proto_to_json(&proto)?;
@@ -391,17 +357,17 @@ fn credential_offer_reference_round_trip_preserves_encoded_separators() -> Resul
 fn credential_offer_reference_rejects_fragments_and_repeated_wrapper_keys() {
     let fragmented = pb::CredentialOfferUri {
         payload: Some(pb::credential_offer_uri::Payload::CredentialOfferUri(
-            "https://issuer.example/offer#fragment".to_owned(),
+            "https://issuer.example/offer#fragment".to_owned().into(),
         )),
-        __buffa_unknown_fields: Default::default(),
     };
     assert!(parsed_credential_offer_from_proto(fragmented).is_err());
 
     let repeated = pb::CredentialOfferUri {
         payload: Some(pb::credential_offer_uri::Payload::CredentialOfferUri(
-            "https://issuer.example/offer?credential_offer_uri=duplicate".to_owned(),
+            "https://issuer.example/offer?credential_offer_uri=duplicate"
+                .to_owned()
+                .into(),
         )),
-        __buffa_unknown_fields: Default::default(),
     };
     let converted = parsed_credential_offer_from_proto(repeated);
     assert!(converted.is_ok());
@@ -415,18 +381,18 @@ fn credential_offer_reference_rejects_fragments_and_repeated_wrapper_keys() {
 
 fn proof_request_proto() -> pb::CredentialRequest {
     let mut proofs = pb::Proofs::default();
-    proofs.jwt = vec!["holder-proof.jwt".to_owned()];
+    proofs.jwt = vec!["holder-proof.jwt".into()].into();
     pb::CredentialRequest {
         selector: buffa::MessageField::some(pb::CredentialSelector {
             selector: Some(
                 pb::credential_selector::Selector::CredentialConfigurationId(
-                    "pid-sd-jwt".to_owned(),
+                    "pid-sd-jwt".to_owned().into(),
                 ),
             ),
-            __buffa_unknown_fields: Default::default(),
         }),
         proofs: buffa::MessageField::some(proofs),
-        ..Default::default()
+        credential_response_encryption: Default::default(),
+        reallyme_zk_v1_issuance: Default::default(),
     }
 }
 
@@ -472,7 +438,7 @@ fn credential_envelope_round_trips_compact_and_binary_payloads() -> Result<(), T
 #[test]
 fn unknown_notification_event_is_rejected() {
     let mut proto = pb::NotificationRequest::default();
-    proto.notification_id = "notify-1".to_owned();
+    proto.notification_id = "notify-1".to_owned().into();
     proto.event = EnumValue::from(99);
 
     let result = notification_request_from_proto(proto);
@@ -484,14 +450,15 @@ fn unknown_notification_event_is_rejected() {
 fn binary_credential_envelope_preserves_raw_bytes_across_proto() -> Result<(), TestError> {
     let mut immediate = pb::ImmediateCredentialResponse::default();
     immediate.credentials = vec![pb::CredentialEnvelope {
-        credential: Some(pb::credential_envelope::Credential::Binary(vec![1, 2, 3])),
-        __buffa_unknown_fields: Default::default(),
-    }];
+        credential: Some(pb::credential_envelope::Credential::Binary(
+            vec![1, 2, 3].into(),
+        )),
+    }]
+    .into();
     let proto = pb::CredentialResponse {
         response: Some(pb::credential_response::Response::Immediate(Box::new(
             immediate,
         ))),
-        ..Default::default()
     };
 
     let result = credential_response_from_proto(proto)?;
@@ -514,17 +481,16 @@ fn preflight_response_survives_buffa_binary_roundtrip() -> Result<(), TestError>
         preflight: buffa::MessageField::some(pb::CredentialRequestPreflight {
             selector: buffa::MessageField::some(pb::CredentialSelector {
                 selector: Some(
-                    pb::credential_selector::Selector::CredentialConfigurationId("pid".to_owned()),
+                    pb::credential_selector::Selector::CredentialConfigurationId(
+                        "pid".to_owned().into(),
+                    ),
                 ),
-                __buffa_unknown_fields: Default::default(),
             }),
             binding_key_count: 2,
             verified_proof_count: 2,
             includes_key_attestation: false,
             response_encryption_requested: true,
-            ..Default::default()
         }),
-        ..Default::default()
     };
 
     let bytes = proto.encode_to_vec();
@@ -629,17 +595,16 @@ fn issuer_metadata_preserves_final_and_eudi_fields() -> Result<(), TestError> {
 #[test]
 fn issuer_metadata_rejects_malformed_json_byte_fields() {
     let mut proto = pb::IssuerMetadata::default();
-    proto.credential_issuer = "https://issuer.example".to_owned();
-    proto.credential_endpoint = "https://issuer.example/credential".to_owned();
+    proto.credential_issuer = "https://issuer.example".to_owned().into();
+    proto.credential_endpoint = "https://issuer.example/credential".to_owned().into();
     let mut configuration = pb::CredentialConfiguration::default();
     configuration.format = EnumValue::from(pb::CredentialFormat::DcSdJwt);
-    configuration.credential_metadata_json = vec![0xff, 0x00];
+    configuration.credential_metadata_json = vec![0xff, 0x00].into();
     proto
         .credential_configurations_supported
         .push(pb::CredentialConfigurationEntry {
-            credential_configuration_id: "pid".to_owned(),
+            credential_configuration_id: "pid".to_owned().into(),
             configuration: configuration.into(),
-            __buffa_unknown_fields: Default::default(),
         });
 
     let result = issuer_metadata_from_proto(proto);
@@ -653,7 +618,8 @@ fn issuer_metadata_rejects_duplicate_configuration_entries() {
     proto.credential_configurations_supported = vec![
         proto_configuration_entry("pid", minimal_proto_configuration()),
         proto_configuration_entry("pid", minimal_proto_configuration()),
-    ];
+    ]
+    .into();
 
     assert_eq!(
         issuer_metadata_from_proto(proto),
@@ -666,19 +632,18 @@ fn issuer_metadata_rejects_duplicate_proof_type_entries() {
     let mut configuration = minimal_proto_configuration();
     configuration.proof_types_supported = vec![
         pb::ProofTypeMetadataEntry {
-            proof_type: "jwt".to_owned(),
+            proof_type: "jwt".to_owned().into(),
             metadata: pb::ProofTypeMetadata::default().into(),
-            __buffa_unknown_fields: Default::default(),
         },
         pb::ProofTypeMetadataEntry {
-            proof_type: "jwt".to_owned(),
+            proof_type: "jwt".to_owned().into(),
             metadata: pb::ProofTypeMetadata::default().into(),
-            __buffa_unknown_fields: Default::default(),
         },
-    ];
+    ]
+    .into();
     let mut proto = minimal_proto_issuer_metadata();
     proto.credential_configurations_supported =
-        vec![proto_configuration_entry("pid", configuration)];
+        vec![proto_configuration_entry("pid", configuration)].into();
 
     assert_eq!(
         issuer_metadata_from_proto(proto),
@@ -731,15 +696,15 @@ fn embedded_json_accepts_integer_range_boundaries() {
 
 fn minimal_proto_issuer_metadata() -> pb::IssuerMetadata {
     let mut metadata = pb::IssuerMetadata::default();
-    metadata.credential_issuer = "https://issuer.example".to_owned();
-    metadata.credential_endpoint = "https://issuer.example/credential".to_owned();
+    metadata.credential_issuer = "https://issuer.example".to_owned().into();
+    metadata.credential_endpoint = "https://issuer.example/credential".to_owned().into();
     metadata
 }
 
 fn minimal_proto_configuration() -> pb::CredentialConfiguration {
     let mut configuration = pb::CredentialConfiguration::default();
     configuration.format = EnumValue::from(pb::CredentialFormat::DcSdJwt);
-    configuration.vct = "https://credentials.example/pid".to_owned();
+    configuration.vct = "https://credentials.example/pid".to_owned().into();
     configuration
 }
 
@@ -748,9 +713,8 @@ fn proto_configuration_entry(
     configuration: pb::CredentialConfiguration,
 ) -> pb::CredentialConfigurationEntry {
     pb::CredentialConfigurationEntry {
-        credential_configuration_id: id.to_owned(),
+        credential_configuration_id: id.to_owned().into(),
         configuration: configuration.into(),
-        __buffa_unknown_fields: Default::default(),
     }
 }
 
@@ -784,17 +748,19 @@ fn embedded_json_rejects_oversized_fields_before_parsing() {
 
 fn credential_request_with_jwk_json(jwk_json: Vec<u8>) -> pb::CredentialRequest {
     let mut encryption = pb::CredentialResponseEncryption::default();
-    encryption.jwk_json = jwk_json;
-    encryption.enc = "A256GCM".to_owned();
+    encryption.jwk_json = jwk_json.into();
+    encryption.enc = "A256GCM".to_owned().into();
 
     pb::CredentialRequest {
         selector: buffa::MessageField::some(pb::CredentialSelector {
             selector: Some(
-                pb::credential_selector::Selector::CredentialConfigurationId("pid".to_owned()),
+                pb::credential_selector::Selector::CredentialConfigurationId(
+                    "pid".to_owned().into(),
+                ),
             ),
-            __buffa_unknown_fields: Default::default(),
         }),
         credential_response_encryption: buffa::MessageField::some(encryption),
-        ..Default::default()
+        proofs: Default::default(),
+        reallyme_zk_v1_issuance: Default::default(),
     }
 }

@@ -17,6 +17,16 @@ import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+
+from oidf_wallet_proto import (
+    CONTRACT_VERSION,
+    _message,
+    composed_flow_enabled,
+    decode_evidence,
+    flow_labels,
+    harness_rpc_path,
+    launch_mode_number,
+)
 from unittest import mock
 
 
@@ -93,12 +103,12 @@ class WalletModuleDriverTests(unittest.TestCase):
             harness_offer_endpoint=(
                 "https://wallet.example/oidf/wallet/credential-offer"
             ),
-            harness_initiation_endpoint="https://wallet.example/oidf/wallet/initiate",
+            harness_initiation_endpoint="https://wallet.example" + harness_rpc_path("InitiateWallet"),
             harness_offer_target=DRIVER.validate_harness_endpoint(
                 "https://wallet.example/oidf/wallet/credential-offer", False
             ),
             harness_initiation_target=DRIVER.validate_harness_endpoint(
-                "https://wallet.example/oidf/wallet/initiate", False
+                "https://wallet.example" + harness_rpc_path("InitiateWallet"), False
             ),
             harness_token="wallet-control-token-with-at-least-32-bytes",
             evidence_dir=Path("evidence"),
@@ -127,12 +137,12 @@ class WalletModuleDriverTests(unittest.TestCase):
             harness_offer_endpoint=(
                 "https://wallet.example/oidf/wallet/credential-offer"
             ),
-            harness_initiation_endpoint="https://wallet.example/oidf/wallet/initiate",
+            harness_initiation_endpoint="https://wallet.example" + harness_rpc_path("InitiateWallet"),
             harness_offer_target=DRIVER.validate_harness_endpoint(
                 "https://wallet.example/oidf/wallet/credential-offer", False
             ),
             harness_initiation_target=DRIVER.validate_harness_endpoint(
-                "https://wallet.example/oidf/wallet/initiate", False
+                "https://wallet.example" + harness_rpc_path("InitiateWallet"), False
             ),
             harness_token="wallet-control-token-with-at-least-32-bytes",
             evidence_dir=Path("evidence"),
@@ -150,7 +160,7 @@ class WalletModuleDriverTests(unittest.TestCase):
             DRIVER.derive_initiation_endpoint(
                 "https://wallet.example/oidf/wallet/credential-offer"
             ),
-            "https://wallet.example/oidf/wallet/initiate",
+            "https://wallet.example" + harness_rpc_path("InitiateWallet"),
         )
         with self.assertRaises(DRIVER.DriverError):
             DRIVER.derive_initiation_endpoint("https://wallet.example/launch")
@@ -171,86 +181,60 @@ class WalletModuleDriverTests(unittest.TestCase):
         )
 
     def test_redacts_harness_response_to_terminal_status(self) -> None:
-        evidence = DRIVER.evidence_from_response(
-            POSITIVE_MODULE,
-            "wallet_initiated",
-            {
-                "session_id": 7,
-                "offer": {"credential_issuer": "https://issuer.example"},
-                "flow": {"status": "credential_stored"},
-            },
-        )
-        self.assertEqual(
-            evidence,
-            {
-                "schema_version": 2,
-                "module_id": POSITIVE_MODULE,
-                "launch_mode": "wallet_initiated",
-                "flow_status": "credential_stored",
-                "flow_reason": None,
-            },
-        )
-        with self.assertRaises(DRIVER.DriverError):
-            DRIVER.evidence_from_response(
-                POSITIVE_MODULE, "wallet_initiated", {"flow": None}
-            )
-        with self.assertRaisesRegex(
-            DRIVER.DriverError, "wallet_flow_outcome_mismatch"
-        ):
-            DRIVER.evidence_from_response(
-                POSITIVE_MODULE,
-                "wallet_initiated",
-                {"flow": {"status": "deferred_credential_pending"}},
-            )
+        session = _message("HolderHarnessOfferSession")(session_id=7)
+        session.inline.credential_issuer = "https://issuer.example"
+        session.flow.status = 1
+        evidence = DRIVER.evidence_from_response(POSITIVE_MODULE, "wallet_initiated", session)
+        self.assertEqual(evidence.schema_version, CONTRACT_VERSION)
+        self.assertEqual(evidence.module_id, POSITIVE_MODULE)
+        self.assertEqual(evidence.launch_mode, launch_mode_number("wallet_initiated"))
+        self.assertEqual(flow_labels(evidence.flow_status, evidence.flow_reason), ("credential_stored", None))
+        self.assertNotIn(b"https://issuer.example", evidence.SerializeToString())
+        session.ClearField("flow")
+        with self.assertRaisesRegex(DRIVER.DriverError, "invalid_harness_response"):
+            DRIVER.evidence_from_response(POSITIVE_MODULE, "wallet_initiated", session)
+        session.flow.status = 2
+        with self.assertRaisesRegex(DRIVER.DriverError, "wallet_flow_outcome_mismatch"):
+            DRIVER.evidence_from_response(POSITIVE_MODULE, "wallet_initiated", session)
 
     def test_accepts_only_the_module_specific_protocol_rejection(self) -> None:
-        evidence = DRIVER.evidence_from_response(
-            REJECTION_MODULE,
-            "wallet_initiated",
-            {
-                "flow": {
-                    "status": "protocol_rejected",
-                    "reason": "authorization_server_issuer_mismatch",
-                }
-            },
-        )
-        self.assertEqual(evidence["flow_status"], "protocol_rejected")
+        session = _message("HolderHarnessOfferSession")()
+        session.flow.status = 3
+        session.flow.rejection_reason = 2
+        evidence = DRIVER.evidence_from_response(REJECTION_MODULE, "wallet_initiated", session)
         self.assertEqual(
-            evidence["flow_reason"], "authorization_server_issuer_mismatch"
+            flow_labels(evidence.flow_status, evidence.flow_reason),
+            ("protocol_rejected", "authorization_server_issuer_mismatch"),
         )
-        with self.assertRaisesRegex(
-            DRIVER.DriverError, "wallet_flow_outcome_mismatch"
-        ):
-            DRIVER.evidence_from_response(
-                REJECTION_MODULE,
-                "wallet_initiated",
-                {
-                    "flow": {
-                        "status": "protocol_rejected",
-                        "reason": "credential_storage_failed",
-                    }
-                },
-            )
+        session.flow.rejection_reason = 3
+        with self.assertRaisesRegex(DRIVER.DriverError, "wallet_flow_outcome_mismatch"):
+            DRIVER.evidence_from_response(REJECTION_MODULE, "wallet_initiated", session)
 
-    def test_writes_one_redacted_evidence_file_per_test(self) -> None:
+    def test_writes_one_binary_redacted_evidence_record_per_test(self) -> None:
+        session = _message("HolderHarnessOfferSession")()
+        session.flow.status = 1
+        evidence = DRIVER.evidence_from_response(POSITIVE_MODULE, "issuer_initiated", session)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            DRIVER.write_evidence(
-                root,
-                "test_ABC-123",
-                {
-                    "schema_version": 2,
-                    "module_id": POSITIVE_MODULE,
-                    "launch_mode": "issuer_initiated",
-                    "flow_status": "credential_stored",
-                    "flow_reason": None,
-                },
-            )
-            content = json.loads((root / "test_ABC-123.json").read_text(encoding="utf-8"))
-            self.assertEqual(content["test_id"], "test_ABC-123")
-            self.assertNotIn("credential_issuer", content)
-            with self.assertRaises(DRIVER.WalletEvidenceError):
-                DRIVER.write_evidence(root, "../escape", {})
+            DRIVER.write_evidence(root, "test_ABC-123", evidence)
+            DRIVER.write_evidence(root, "test_ABC-123", evidence)
+            self.assertEqual([path.name for path in root.iterdir()], ["test_ABC-123.pb"])
+            content = decode_evidence((root / "test_ABC-123.pb").read_bytes())
+            self.assertEqual(content.test_id, "test_ABC-123")
+            self.assertEqual(content.module_id, POSITIVE_MODULE)
+            self.assertEqual(evidence.test_id, "")
+            with self.assertRaisesRegex(DRIVER.WalletEvidenceError, "invalid_test_id"):
+                DRIVER.write_evidence(root, "../escape", evidence)
+
+    def test_health_requires_supported_contract_and_composed_flow(self) -> None:
+        health_type = _message("GetHealthResponse")
+        for version, enabled, expected in (
+            (0, True, False),
+            (CONTRACT_VERSION, False, False),
+            (CONTRACT_VERSION, True, True),
+        ):
+            body = health_type(contract_version=version, composed_flow_driver_enabled=enabled)
+            self.assertEqual(composed_flow_enabled(body.SerializeToString(deterministic=True)), expected)
 
     def test_rejects_insecure_tls_outside_explicit_local_mode(self) -> None:
         environment = {
@@ -317,12 +301,12 @@ class WalletModuleDriverTests(unittest.TestCase):
             harness_offer_endpoint=(
                 "https://wallet.example/oidf/wallet/credential-offer"
             ),
-            harness_initiation_endpoint="https://wallet.example/oidf/wallet/initiate",
+            harness_initiation_endpoint="https://wallet.example" + harness_rpc_path("InitiateWallet"),
             harness_offer_target=DRIVER.validate_harness_endpoint(
                 "https://wallet.example/oidf/wallet/credential-offer", False
             ),
             harness_initiation_target=DRIVER.validate_harness_endpoint(
-                "https://wallet.example/oidf/wallet/initiate", False
+                "https://wallet.example" + harness_rpc_path("InitiateWallet"), False
             ),
             harness_token="wallet-control-token-with-at-least-32-bytes",
             evidence_dir=Path("evidence"),
@@ -422,12 +406,12 @@ class WalletModuleDriverTests(unittest.TestCase):
             harness_offer_endpoint=(
                 "https://wallet.example/oidf/wallet/credential-offer"
             ),
-            harness_initiation_endpoint="https://wallet.example/oidf/wallet/initiate",
+            harness_initiation_endpoint="https://wallet.example" + harness_rpc_path("InitiateWallet"),
             harness_offer_target=DRIVER.validate_harness_endpoint(
                 "https://wallet.example/oidf/wallet/credential-offer", False
             ),
             harness_initiation_target=DRIVER.validate_harness_endpoint(
-                "https://wallet.example/oidf/wallet/initiate", False
+                "https://wallet.example" + harness_rpc_path("InitiateWallet"), False
             ),
             harness_token="wallet-control-token-with-at-least-32-bytes",
             evidence_dir=Path("evidence"),
@@ -472,12 +456,12 @@ class WalletModuleDriverTests(unittest.TestCase):
             harness_offer_endpoint=(
                 "https://wallet.example/oidf/wallet/credential-offer"
             ),
-            harness_initiation_endpoint="https://wallet.example/oidf/wallet/initiate",
+            harness_initiation_endpoint="https://wallet.example" + harness_rpc_path("InitiateWallet"),
             harness_offer_target=DRIVER.validate_harness_endpoint(
                 "https://wallet.example/oidf/wallet/credential-offer", False
             ),
             harness_initiation_target=DRIVER.validate_harness_endpoint(
-                "https://wallet.example/oidf/wallet/initiate", False
+                "https://wallet.example" + harness_rpc_path("InitiateWallet"), False
             ),
             harness_token="wallet-control-token-with-at-least-32-bytes",
             evidence_dir=Path("evidence"),
@@ -487,21 +471,39 @@ class WalletModuleDriverTests(unittest.TestCase):
             timeout_seconds=30.0,
             started_after_epoch_seconds=0.0,
         )
-        with mock.patch.object(
-            DRIVER, "open_harness_request", return_value=b"{}"
-        ) as open_request:
-            DRIVER.post_json(
+        session = b"\x0a\x08\x08\x00\x1a\x00\x22\x02\x08\x01"
+        with mock.patch.object(DRIVER, "open_harness_request", return_value=session) as open_request:
+            outcome = DRIVER.post_wallet_initiation(
                 config.harness_initiation_endpoint,
-                {
-                    "credential_issuer": "https://issuer.example",
-                    "credential_configuration_id": "pid",
-                },
+                "https://issuer.example",
+                "pid",
                 "test-123",
                 context,
                 config,
             )
         request = open_request.call_args.args[0]
         self.assertEqual(dict(request.header_items())["Idempotency-key"], "test-123")
+        self.assertEqual(request.get_header("Content-type"), "application/protobuf")
+        self.assertEqual(request.get_header("Accept"), "application/protobuf")
+        self.assertEqual(request.data, b"\x0a\x16https://issuer.example\x12\x03pid")
+        self.assertEqual(flow_labels(outcome.flow.status, outcome.flow.rejection_reason), ("credential_stored", None))
+
+        offer_url = config.harness_offer_endpoint + "?credential_offer_uri=https%3A%2F%2Fissuer.example%2Foffer"
+        with mock.patch.object(DRIVER, "open_harness_request", return_value=session) as open_request:
+            offer_session = DRIVER.fetch_harness_offer_session(offer_url, "test-456", context, config)
+        request = open_request.call_args.args[0]
+        self.assertEqual(request.get_method(), "GET")
+        self.assertEqual(request.full_url, offer_url)
+        self.assertEqual(request.get_header("Idempotency-key"), "test-456")
+        self.assertEqual(offer_session.WhichOneof("offer"), "reference")
+
+    def test_rejects_invalid_protobuf_sessions(self) -> None:
+        cases = (b"", b"\x08", b"\x1a\x00", b"\x08\x00\x1a\x00\x08\x00", b"\x08\x00\x1a\x00\x70\x01")
+        for body in cases:
+            with self.subTest(body=body), self.assertRaisesRegex(
+                DRIVER.DriverError, "invalid_harness_response"
+            ):
+                DRIVER.decode_harness_session("InitiateWallet", body)
 
 
 if __name__ == "__main__":

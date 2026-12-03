@@ -1,0 +1,144 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.openid4vci.v1;
+
+import "reallyme/openid4vci/v1/openid4vci.proto";
+
+option go_package = "github.com/reallyme/openid4vci/gen/go/reallyme/openid4vci/v1;openid4vciv1";
+option java_multiple_files = true;
+option java_outer_classname = "HolderHarnessProto";
+option java_package = "me.really.openid4vci.v1";
+
+// Private control plane for the composed OIDF wallet host and runner. Each RPC
+// uses an HTTP POST with application/protobuf and an unframed binary message.
+// Errors carry HolderHarnessProblem. The external offer callback still accepts
+// OpenID4VCI offer URI query parameters and form encoding.
+service OpenId4VciHolderHarnessService {
+  rpc LaunchOffer(LaunchOfferRequest) returns (LaunchOfferResponse);
+  rpc InitiateWallet(InitiateWalletRequest) returns (InitiateWalletResponse);
+  rpc GetLatestSession(GetLatestSessionRequest) returns (GetLatestSessionResponse);
+  rpc ResetSessions(ResetSessionsRequest) returns (ResetSessionsResponse);
+  rpc GetHealth(GetHealthRequest) returns (GetHealthResponse);
+}
+
+message LaunchOfferRequest {
+  oneof offer {
+    string credential_offer_launch_uri = 1; // reallyme:sensitive
+    string credential_offer_uri = 2; // reallyme:sensitive
+    CredentialOffer credential_offer = 3;
+  }
+}
+
+message LaunchOfferResponse {
+  HolderHarnessOfferSession session = 1;
+}
+
+message InitiateWalletRequest {
+  string credential_issuer = 1; // reallyme:sensitive
+  string credential_configuration_id = 2; // reallyme:sensitive
+}
+
+message InitiateWalletResponse {
+  HolderHarnessOfferSession session = 1;
+}
+
+message GetLatestSessionRequest {}
+
+message GetLatestSessionResponse {
+  HolderHarnessOfferSession session = 1;
+}
+
+message ResetSessionsRequest {}
+
+message ResetSessionsResponse {}
+
+message GetHealthRequest {}
+
+message GetHealthResponse {
+  bool composed_flow_driver_enabled = 1;
+  HolderHarnessContractVersion contract_version = 2;
+}
+
+enum HolderHarnessContractVersion {
+  HOLDER_HARNESS_CONTRACT_VERSION_UNSPECIFIED = 0;
+  HOLDER_HARNESS_CONTRACT_VERSION_V1 = 1;
+}
+
+message HolderHarnessInlineOfferSummary {
+  string credential_issuer = 1; // reallyme:sensitive
+  uint32 credential_configuration_count = 2;
+  bool authorization_code_grant_present = 3;
+  bool pre_authorized_code_grant_present = 4;
+}
+
+message HolderHarnessReferencedOfferSummary {}
+
+message HolderHarnessOfferSession {
+  optional uint64 session_id = 1;
+  oneof offer {
+    HolderHarnessInlineOfferSummary inline = 2;
+    HolderHarnessReferencedOfferSummary reference = 3;
+  }
+  HolderHarnessFlowOutcome flow = 4;
+}
+
+message HolderHarnessFlowOutcome {
+  HolderHarnessFlowStatus status = 1;
+  HolderHarnessRejectionReason rejection_reason = 2;
+}
+
+enum HolderHarnessFlowStatus {
+  HOLDER_HARNESS_FLOW_STATUS_UNSPECIFIED = 0;
+  HOLDER_HARNESS_FLOW_STATUS_CREDENTIAL_STORED = 1;
+  HOLDER_HARNESS_FLOW_STATUS_DEFERRED_CREDENTIAL_PENDING = 2;
+  HOLDER_HARNESS_FLOW_STATUS_PROTOCOL_REJECTED = 3;
+}
+
+enum HolderHarnessRejectionReason {
+  HOLDER_HARNESS_REJECTION_REASON_UNSPECIFIED = 0;
+  HOLDER_HARNESS_REJECTION_REASON_ISSUER_METADATA_ISSUER_MISMATCH = 1;
+  HOLDER_HARNESS_REJECTION_REASON_AUTHORIZATION_SERVER_ISSUER_MISMATCH = 2;
+  HOLDER_HARNESS_REJECTION_REASON_AUTHORIZATION_ISSUER_MISMATCH = 3;
+  HOLDER_HARNESS_REJECTION_REASON_AUTHORIZATION_ISSUER_MISSING = 4;
+  HOLDER_HARNESS_REJECTION_REASON_AUTHORIZATION_STATE_MISMATCH = 5;
+  HOLDER_HARNESS_REJECTION_REASON_AUTHORIZATION_STATE_MISSING = 6;
+}
+
+message HolderHarnessProblem {
+  oneof failure {
+    HolderHarnessProblemKind control = 1;
+    OpenId4VciErrorReason flow = 2;
+  }
+}
+
+enum HolderHarnessProblemKind {
+  HOLDER_HARNESS_PROBLEM_KIND_UNSPECIFIED = 0;
+  HOLDER_HARNESS_PROBLEM_KIND_INVALID_REQUEST = 1;
+  HOLDER_HARNESS_PROBLEM_KIND_NOT_FOUND = 2;
+  HOLDER_HARNESS_PROBLEM_KIND_PAYLOAD_TOO_LARGE = 3;
+  HOLDER_HARNESS_PROBLEM_KIND_UNAUTHORIZED = 4;
+  HOLDER_HARNESS_PROBLEM_KIND_SERVICE_UNAVAILABLE = 5;
+  HOLDER_HARNESS_PROBLEM_KIND_SERVER_ERROR = 6;
+  HOLDER_HARNESS_PROBLEM_KIND_UNSUPPORTED_MEDIA_TYPE = 7;
+}
+
+// Persist one binary protobuf record per conformance test ID. Only the module
+// identity and redacted terminal outcome enter this record.
+message HolderHarnessEvidenceRecord {
+  HolderHarnessContractVersion schema_version = 1;
+  string test_id = 2; // reallyme:sensitive
+  string module_id = 3;
+  HolderHarnessLaunchMode launch_mode = 4;
+  HolderHarnessFlowStatus flow_status = 5;
+  HolderHarnessRejectionReason flow_reason = 6;
+}
+
+enum HolderHarnessLaunchMode {
+  HOLDER_HARNESS_LAUNCH_MODE_UNSPECIFIED = 0;
+  HOLDER_HARNESS_LAUNCH_MODE_WALLET_INITIATED = 1;
+  HOLDER_HARNESS_LAUNCH_MODE_ISSUER_INITIATED = 2;
+}

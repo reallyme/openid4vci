@@ -16,7 +16,6 @@ const REPOSITORY_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u;
 const VERSION_PATTERN = /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)$/u;
 const PREFLIGHT_WORKFLOW = "crates-package-preflight.yml";
 const PREFLIGHT_PATH = `.github/workflows/${PREFLIGHT_WORKFLOW}`;
-const PREFLIGHT_TITLE = "Crates package preflight";
 const ATTESTATION_SCHEMA = "reallyme.openid4vci.crates_preflight.v5";
 const DEFAULT_ATTESTATION_PATH = "release-attestation/crates-preflight.json";
 const DEFAULT_CRATE_DIRECTORY = "release-attestation/crates";
@@ -312,7 +311,7 @@ export const selectLatestPreflightRun = (value, expected) => {
   if (latest === undefined) {
     fail("missing-preflight-run");
   }
-  const expectedTitle = `${PREFLIGHT_TITLE} ${expected.releaseVersion} @ ${expected.releaseSha}`;
+  const expectedTitle = `Preflight crates ${expected.releaseVersion} ${expected.releaseSha}`;
   if (latest.displayTitle !== expectedTitle) {
     fail("preflight-version-mismatch");
   }
@@ -336,7 +335,7 @@ const resolvePreflightRun = ({ repository, releaseSha, releaseVersion }) => {
   const runs = runJson(
     [
       "api",
-      `repos/${repository}/actions/workflows/${workflow.id}/runs?branch=main&event=workflow_dispatch&per_page=100`,
+      `repos/${repository}/actions/workflows/${workflow.id}/runs?branch=main&event=workflow_dispatch&head_sha=${releaseSha}&per_page=100`,
     ],
     "preflight-run-list-query-failed",
   );

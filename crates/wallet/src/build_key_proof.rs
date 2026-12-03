@@ -12,7 +12,7 @@ use secrecy::{ExposeSecret, SecretString};
 use serde::Serialize;
 use serde_json::Value;
 use url::Url;
-use zeroize::Zeroize;
+use zeroize::{Zeroize, Zeroizing};
 
 use crate::{WalletError, WalletResult, WalletStatus};
 
@@ -39,7 +39,9 @@ impl KeyProofJwtRequest {
         nonce: SecretString,
         key_attestation: Option<SecretString>,
     ) -> WalletResult<Self> {
-        let thumbprint = jwk_thumbprint(&public_jwk).map_err(|_| proof_error());
+        let thumbprint = jwk_thumbprint(&public_jwk)
+            .map(Zeroizing::new)
+            .map_err(|_| proof_error());
         if validate_audience(&audience).is_err()
             || issued_at <= 0
             || nonce.expose_secret().is_empty()
@@ -49,11 +51,17 @@ impl KeyProofJwtRequest {
             zeroize_json_strings(&mut public_jwk);
             return Err(proof_error());
         }
-        let public_jwk_thumbprint = thumbprint?;
+        let mut public_jwk_thumbprint = match thumbprint {
+            Ok(thumbprint) => thumbprint,
+            Err(error) => {
+                zeroize_json_strings(&mut public_jwk);
+                return Err(error);
+            }
+        };
         Ok(Self {
             signing_algorithm,
             public_jwk,
-            public_jwk_thumbprint,
+            public_jwk_thumbprint: core::mem::take(&mut *public_jwk_thumbprint),
             audience,
             issued_at,
             nonce,
@@ -63,11 +71,7 @@ impl KeyProofJwtRequest {
 
     /// Sign the validated request with the key bound at construction.
     pub fn sign(&self, signer: &dyn KeyProofSigner) -> WalletResult<CompactJwt> {
-        if signer.algorithm() != self.signing_algorithm
-            || signer.public_jwk_thumbprint() != self.public_jwk_thumbprint
-        {
-            return Err(proof_error());
-        }
+        self.validate_signer(signer)?;
         let header = KeyProofHeader {
             algorithm: self.signing_algorithm.as_str(),
             public_jwk: &self.public_jwk,
@@ -83,6 +87,44 @@ impl KeyProofJwtRequest {
             nonce: self.nonce.expose_secret(),
         };
         sign_compact_jwt(&header, &claims, signer).map_err(|_| proof_error())
+    }
+
+    /// Sign a batch only after every key and signer binding has been checked.
+    ///
+    /// `maximum_batch_size` is the issuer's advertised batch limit, further
+    /// bounded by the wallet's resource policy. RFC 7638 identity ignores JWK
+    /// aliases: changing `kid` cannot make the same public key eligible for two
+    /// proofs. Construction already rejects certificate-based key resolution.
+    /// No signer is invoked for an invalid batch. Returned compact tokens retain their wiping owners if a
+    /// later signer fails. The caller still selects the authenticated issuer,
+    /// nonce, and permitted algorithms before constructing these requests.
+    pub fn sign_batch(
+        requests: &[(&Self, &dyn KeyProofSigner)],
+        maximum_batch_size: usize,
+    ) -> WalletResult<Vec<CompactJwt>> {
+        if requests.is_empty() || requests.len() > maximum_batch_size {
+            return Err(proof_error());
+        }
+        let mut keys = std::collections::BTreeSet::new();
+        for (request, signer) in requests {
+            request.validate_signer(*signer)?;
+            if !keys.insert(request.public_jwk_thumbprint.as_str()) {
+                return Err(proof_error());
+            }
+        }
+        requests
+            .iter()
+            .map(|(request, signer)| request.sign(*signer))
+            .collect()
+    }
+
+    fn validate_signer(&self, signer: &dyn KeyProofSigner) -> WalletResult<()> {
+        if signer.algorithm() != self.signing_algorithm
+            || signer.public_jwk_thumbprint() != self.public_jwk_thumbprint
+        {
+            return Err(proof_error());
+        }
+        Ok(())
     }
 }
 

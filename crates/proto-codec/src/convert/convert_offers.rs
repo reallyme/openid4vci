@@ -14,19 +14,19 @@ use super::convert_messages::{
     map_wire, option_from_message_field, optional_string, optional_u64, ProtoError, ProtoResult,
 };
 use super::convert_values::{tx_code_input_mode_from_proto, tx_code_input_mode_to_proto};
+use super::take_guarded::{guard_texts, take_text, take_texts};
 
 /// Converts an OpenID4VCI Credential Offer into protobuf.
 #[must_use]
 pub fn credential_offer_to_proto(value: &types::CredentialOffer) -> pb::CredentialOffer {
     pb::CredentialOffer {
-        credential_issuer: value.credential_issuer.clone(),
-        credential_configuration_ids: value.credential_configuration_ids.clone(),
+        credential_issuer: value.credential_issuer.clone().into(),
+        credential_configuration_ids: guard_texts(&value.credential_configuration_ids),
         grants: value
             .grants
             .as_ref()
             .map(credential_offer_grants_to_proto)
             .into(),
-        __buffa_unknown_fields: Default::default(),
     }
 }
 
@@ -35,8 +35,8 @@ pub fn credential_offer_from_proto(
     mut value: pb::CredentialOffer,
 ) -> ProtoResult<types::CredentialOffer> {
     let offer = types::CredentialOffer {
-        credential_issuer: mem::take(&mut value.credential_issuer),
-        credential_configuration_ids: mem::take(&mut value.credential_configuration_ids),
+        credential_issuer: take_text(&mut value.credential_issuer),
+        credential_configuration_ids: take_texts(&mut value.credential_configuration_ids),
         grants: option_from_message_field(mem::take(&mut value.grants))
             .map(credential_offer_grants_from_proto)
             .transpose()?,
@@ -57,12 +57,11 @@ pub fn parsed_credential_offer_to_proto(
             )))
         }
         types::ParsedCredentialOffer::Reference(uri) => {
-            pb::credential_offer_uri::Payload::CredentialOfferUri(uri.clone())
+            pb::credential_offer_uri::Payload::CredentialOfferUri(uri.clone().into())
         }
     };
     pb::CredentialOfferUri {
         payload: Some(payload),
-        __buffa_unknown_fields: Default::default(),
     }
 }
 
@@ -102,9 +101,12 @@ fn credential_offer_grants_to_proto(
             .authorization_code
             .as_ref()
             .map(|grant| pb::AuthorizationCodeGrant {
-                issuer_state: grant.issuer_state.clone().unwrap_or_default(),
-                authorization_server: grant.authorization_server.clone().unwrap_or_default(),
-                __buffa_unknown_fields: Default::default(),
+                issuer_state: grant.issuer_state.clone().unwrap_or_default().into(),
+                authorization_server: grant
+                    .authorization_server
+                    .clone()
+                    .unwrap_or_default()
+                    .into(),
             })
             .into(),
         pre_authorized_code: value
@@ -112,21 +114,19 @@ fn credential_offer_grants_to_proto(
             .as_ref()
             .map(pre_authorized_code_grant_to_proto)
             .into(),
-        ..Default::default()
     }
 }
 
 fn credential_offer_grants_from_proto(
-    value: pb::CredentialOfferGrants,
+    mut value: pb::CredentialOfferGrants,
 ) -> ProtoResult<types::CredentialOfferGrant> {
     let grants = types::CredentialOfferGrant {
-        authorization_code: option_from_message_field(value.authorization_code).map(|mut grant| {
-            types::AuthorizationCodeGrant {
+        authorization_code: option_from_message_field(mem::take(&mut value.authorization_code))
+            .map(|mut grant| types::AuthorizationCodeGrant {
                 issuer_state: optional_string(mem::take(&mut grant.issuer_state)),
                 authorization_server: optional_string(mem::take(&mut grant.authorization_server)),
-            }
-        }),
-        pre_authorized_code: option_from_message_field(value.pre_authorized_code)
+            }),
+        pre_authorized_code: option_from_message_field(mem::take(&mut value.pre_authorized_code))
             .map(pre_authorized_code_grant_from_proto)
             .transpose()?,
     };
@@ -138,10 +138,13 @@ fn pre_authorized_code_grant_to_proto(
     value: &types::PreAuthorizedCodeGrant,
 ) -> pb::PreAuthorizedCodeGrant {
     pb::PreAuthorizedCodeGrant {
-        pre_authorized_code: value.pre_authorized_code.clone(),
+        pre_authorized_code: value.pre_authorized_code.clone().into(),
         tx_code: value.tx_code.as_ref().map(tx_code_to_proto).into(),
-        authorization_server: value.authorization_server.clone().unwrap_or_default(),
-        __buffa_unknown_fields: Default::default(),
+        authorization_server: value
+            .authorization_server
+            .clone()
+            .unwrap_or_default()
+            .into(),
     }
 }
 
@@ -149,7 +152,7 @@ fn pre_authorized_code_grant_from_proto(
     mut value: pb::PreAuthorizedCodeGrant,
 ) -> ProtoResult<types::PreAuthorizedCodeGrant> {
     let grant = types::PreAuthorizedCodeGrant {
-        pre_authorized_code: mem::take(&mut value.pre_authorized_code),
+        pre_authorized_code: take_text(&mut value.pre_authorized_code),
         tx_code: option_from_message_field(mem::take(&mut value.tx_code))
             .map(tx_code_from_proto)
             .transpose()?,
@@ -167,8 +170,7 @@ fn tx_code_to_proto(value: &types::TxCode) -> pb::TxCode {
             .map(EnumValue::from)
             .unwrap_or_default(),
         length: value.length.unwrap_or_default(),
-        description: value.description.clone().unwrap_or_default(),
-        __buffa_unknown_fields: Default::default(),
+        description: value.description.clone().unwrap_or_default().into(),
     }
 }
 

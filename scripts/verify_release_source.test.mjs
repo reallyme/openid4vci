@@ -15,16 +15,16 @@ test("release version is derived only when every publishable crate agrees", () =
   assert.equal(
     resolveReleaseVersion({
       derivesVersion: true,
-      manifestVersions: ["0.1.0", "0.1.0"],
+      manifestVersions: ["0.4.0", "0.4.0"],
       requestedVersion: undefined,
     }),
-    "0.1.0",
+    "0.4.0",
   );
   assert.throws(
     () =>
       resolveReleaseVersion({
         derivesVersion: true,
-        manifestVersions: ["0.1.0", "0.1.1"],
+        manifestVersions: ["0.4.0", "0.3.2"],
         requestedVersion: undefined,
       }),
     ReleaseSourceError,
@@ -35,17 +35,17 @@ test("explicit preflight version remains bound to every crate manifest", () => {
   assert.equal(
     resolveReleaseVersion({
       derivesVersion: false,
-      manifestVersions: ["0.1.0", "0.1.0"],
-      requestedVersion: "0.1.0",
+      manifestVersions: ["0.4.0", "0.4.0"],
+      requestedVersion: "0.4.0",
     }),
-    "0.1.0",
+    "0.4.0",
   );
-  for (const requestedVersion of [undefined, "v0.1.0", "0.1.1"]) {
+  for (const requestedVersion of [undefined, "v0.4.0", "0.3.2", "0.4.1"]) {
     assert.throws(
       () =>
         resolveReleaseVersion({
           derivesVersion: false,
-          manifestVersions: ["0.1.0", "0.1.0"],
+          manifestVersions: ["0.4.0", "0.4.0"],
           requestedVersion,
         }),
       ReleaseSourceError,

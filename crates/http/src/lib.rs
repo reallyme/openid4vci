@@ -10,11 +10,18 @@
 
 pub mod headers;
 
+#[cfg(all(kani, feature = "axum"))]
+#[path = "tests/proof_support.rs"]
+mod proof_support;
+
 #[cfg(feature = "stack-errors")]
 pub mod map_http_error_reason;
 
 #[cfg(feature = "axum")]
 pub mod axum_issuer;
+
+#[cfg(feature = "axum")]
+pub mod plan_eu_pid_validity;
 
 #[cfg(feature = "axum-holder-harness")]
 pub mod axum_holder_harness;
@@ -25,6 +32,8 @@ mod holder_harness_flow_summary;
 mod media_type;
 #[cfg(feature = "axum-holder-harness")]
 mod parse_holder_offer;
+#[cfg(any(feature = "axum", feature = "axum-holder-harness"))]
+mod read_http_body;
 
 #[cfg(feature = "axum-holder-harness")]
 mod respond_holder_harness;

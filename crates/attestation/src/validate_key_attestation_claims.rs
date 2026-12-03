@@ -63,6 +63,62 @@ pub(crate) struct KeyAttestationClaims {
     pub(crate) nonce: Option<String>,
     #[serde(default)]
     pub(crate) status: Option<Value>,
+    #[serde(default, deserialize_with = "deserialize_key_storage_status")]
+    pub(crate) key_storage_status: Option<RawKeyStorageStatus>,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct RawKeyStorageStatus {
+    exp: i64,
+    status: Value,
+}
+
+impl Drop for RawKeyStorageStatus {
+    fn drop(&mut self) {
+        crate::model::zeroize_json_strings(&mut self.status);
+    }
+}
+
+fn deserialize_key_storage_status<'de, D>(
+    deserializer: D,
+) -> Result<Option<RawKeyStorageStatus>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    RawKeyStorageStatus::deserialize(deserializer).map(Some)
+}
+
+impl RawKeyStorageStatus {
+    pub(crate) fn validate(
+        mut self,
+        current_time: i64,
+    ) -> AttestationResult<crate::model::KeyStorageStatus> {
+        let invalid = || AttestationError::new(AttestationStatus::InvalidClaims);
+        let status_list = self
+            .status
+            .get("status_list")
+            .and_then(Value::as_object)
+            .ok_or_else(invalid)?;
+        let uri = status_list
+            .get("uri")
+            .and_then(Value::as_str)
+            .ok_or_else(invalid)?;
+        let url = url::Url::parse(uri).map_err(|_| invalid())?;
+        if self.exp <= current_time
+            || status_list.get("idx").and_then(Value::as_u64).is_none()
+            || url.scheme() != "https"
+            || !url.has_host()
+            || !url.username().is_empty()
+            || url.password().is_some()
+            || url.fragment().is_some()
+        {
+            return Err(invalid());
+        }
+        Ok(crate::model::KeyStorageStatus::new(
+            crate::model::KeyAttestationStatusReference::new(core::mem::take(&mut self.status)),
+            self.exp,
+        ))
+    }
 }
 
 /// Public JWK parsed without ever materializing forbidden private values.

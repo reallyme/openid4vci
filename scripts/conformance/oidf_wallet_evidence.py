@@ -7,18 +7,21 @@
 
 from __future__ import annotations
 
-import json
-import re
+import tempfile
 from pathlib import Path
-from typing import Any
 
-from oidf_wallet_outcome_policy import (
-    OutcomePolicyError,
-    validate_observed_outcome,
+from google.protobuf.message import Message
+
+from oidf_wallet_outcome_policy import OutcomePolicyError, validate_observed_outcome
+from oidf_wallet_proto import (
+    EVIDENCE_SUFFIX,
+    MAX_CONTROL_MESSAGE_BYTES,
+    TEST_ID_PATTERN,
+    EvidenceRecord,
+    HarnessContractError,
+    build_evidence,
+    flow_labels,
 )
-
-
-TEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 
 
 class WalletEvidenceError(Exception):
@@ -29,42 +32,45 @@ class WalletEvidenceError(Exception):
         self.code = code
 
 
-def redact_launch_evidence(
-    module_id: str, mode: str, response: Any
-) -> dict[str, Any]:
-    """Bind a non-secret host result to the exact suite-module outcome policy."""
-    if not isinstance(response, dict):
+def redact_launch_evidence(module_id: str, mode: str, session: Message) -> Message:
+    """Bind the generated terminal outcome to the suite-module outcome policy."""
+    if not session.HasField("flow"):
         raise WalletEvidenceError("invalid_harness_response")
-    flow = response.get("flow")
-    status = flow.get("status") if isinstance(flow, dict) else None
-    reason = flow.get("reason") if isinstance(flow, dict) else None
+    flow = session.flow
     try:
-        outcome = validate_observed_outcome(module_id, status, reason)
+        status, reason = flow_labels(flow.status, flow.rejection_reason)
+        validate_observed_outcome(module_id, status, reason)
+        return build_evidence(module_id, mode, flow)
     except OutcomePolicyError as error:
         raise WalletEvidenceError(error.code) from error
-    return {
-        "schema_version": 2,
-        "module_id": module_id,
-        "launch_mode": mode,
-        "flow_status": outcome.flow_status,
-        "flow_reason": outcome.flow_reason,
-    }
+    except HarnessContractError as error:
+        raise WalletEvidenceError("invalid_harness_response") from error
 
 
-def write_evidence(
-    evidence_dir: Path, test_id: str, evidence: dict[str, Any]
-) -> None:
-    """Atomically replace one bounded, redacted module evidence record."""
+def write_evidence(evidence_dir: Path, test_id: str, evidence: Message) -> None:
+    """Atomically replace one bounded, redacted protobuf record."""
     if not TEST_ID_PATTERN.fullmatch(test_id):
         raise WalletEvidenceError("invalid_test_id")
-    evidence_dir.mkdir(parents=True, exist_ok=True)
-    destination = evidence_dir / f"{test_id}.json"
-    temporary = evidence_dir / f".{test_id}.json.tmp"
+    if not isinstance(evidence, EvidenceRecord):
+        raise WalletEvidenceError("invalid_implementation_evidence")
+    record = EvidenceRecord()
+    record.CopyFrom(evidence)
+    record.test_id = test_id
+    if record.ByteSize() > MAX_CONTROL_MESSAGE_BYTES:
+        raise WalletEvidenceError("invalid_implementation_evidence")
+    temporary: Path | None = None
     try:
-        temporary.write_text(
-            json.dumps({"test_id": test_id, **evidence}, sort_keys=True) + "\n",
-            encoding="utf-8",
-        )
+        evidence_dir.mkdir(parents=True, exist_ok=True)
+        destination = evidence_dir / f"{test_id}{EVIDENCE_SUFFIX}"
+        with tempfile.NamedTemporaryFile(dir=evidence_dir, delete=False) as stream:
+            temporary = Path(stream.name)
+            stream.write(record.SerializeToString(deterministic=True))
         temporary.replace(destination)
     except OSError as error:
         raise WalletEvidenceError("evidence_write_failed") from error
+    finally:
+        if temporary is not None:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError as error:
+                raise WalletEvidenceError("evidence_write_failed") from error

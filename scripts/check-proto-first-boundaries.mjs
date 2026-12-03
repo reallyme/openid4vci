@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -69,7 +70,7 @@ const requireSequentialWireNumbers = (
   const assignmentPattern =
     declarationKind === "enum"
       ? /^\s*[A-Z][A-Z0-9_]*\s*=\s*(\d+)\s*;/gmu
-      : /^\s*(?:repeated\s+)?[A-Za-z][A-Za-z0-9_.]*\s+[a-z][a-z0-9_]*\s*=\s*(\d+)(?:\s*\[[^\]]+\])?\s*;/gmu;
+      : /^\s*(?:(?:repeated|optional)\s+)?[A-Za-z][A-Za-z0-9_.]*\s+[a-z][a-z0-9_]*\s*=\s*(\d+)(?:\s*\[[^\]]+\])?\s*;/gmu;
   const numbers = [...block.matchAll(assignmentPattern)].map((match) =>
     Number.parseInt(match[1], 10),
   );
@@ -101,6 +102,61 @@ const messageSchema =
   "crates/proto/proto/reallyme/openid4vci/v1/openid4vci.proto";
 const serviceSchema =
   "crates/proto/proto/reallyme/openid4vci/v1/openid4vci_service.proto";
+const holderHarnessSchema =
+  "crates/proto/proto/reallyme/openid4vci/v1/holder_harness.proto";
+const certificationSchema =
+  "crates/proto/proto/reallyme/openid4vci/v1/oidf_certification.proto";
+const messageSchemas = [messageSchema, holderHarnessSchema, certificationSchema];
+const holderHarnessArtifacts = [
+  holderHarnessSchema,
+  "crates/proto/src/generated/buffa/holder_harness_routes.rs",
+  "crates/proto/src/generated/buffa/reallyme.openid4vci.v1.holder_harness.__oneof.rs",
+  "crates/proto/src/generated/buffa/reallyme.openid4vci.v1.holder_harness.__view.rs",
+  "crates/proto/src/generated/buffa/reallyme.openid4vci.v1.holder_harness.__view_oneof.rs",
+  "crates/proto/src/generated/buffa/reallyme.openid4vci.v1.holder_harness.rs",
+  "scripts/conformance/generated_contracts/holder-harness.b64",
+];
+const trackedHarnessArtifacts = spawnSync(
+  "git", ["ls-files", "--error-unmatch", "--", ...holderHarnessArtifacts],
+  { cwd: root, encoding: "utf8" },
+);
+if (trackedHarnessArtifacts.status !== 0) {
+  failures.push("holder harness schema and generated artifacts must be tracked");
+}
+const certificationArtifacts = [
+  certificationSchema,
+  "crates/proto/src/generated/buffa/reallyme.openid4vci.v1.oidf_certification.rs",
+  "crates/proto/src/generated/buffa/reallyme.openid4vci.v1.oidf_certification.__oneof.rs",
+  "crates/proto/src/generated/buffa/reallyme.openid4vci.v1.oidf_certification.__view.rs",
+  "crates/proto/src/generated/buffa/reallyme.openid4vci.v1.oidf_certification.__view_oneof.rs",
+  "scripts/conformance/generated_contracts/oidf-certification.b64",
+];
+const trackedCertificationArtifacts = spawnSync(
+  "git", ["ls-files", "--error-unmatch", "--", ...certificationArtifacts],
+  { cwd: root, encoding: "utf8" },
+);
+if (trackedCertificationArtifacts.status !== 0) {
+  failures.push("OIDF certification summary schema and generated artifacts must be tracked");
+}
+requireText(certificationSchema, "message OidfCertificationSummary");
+for (const role of ["issuer", "wallet"]) {
+  const runner = `scripts/conformance/run_oidf_oid4vci_${role}.sh`;
+  requireText(runner, `"$summary_codec" write-${role}`);
+  rejectText(runner, "summary.json");
+}
+requireText(holderHarnessSchema, "service OpenId4VciHolderHarnessService");
+requireText(holderHarnessSchema, "message HolderHarnessEvidenceRecord");
+requireText("crates/http/src/axum_holder_harness.rs", "openid4vci_proto::holder_harness_routes");
+requireText("scripts/conformance/oidf_wallet_evidence.py", "record.SerializeToString(");
+requireText("scripts/conformance/assert_oidf_wallet_implementation_evidence.py", "decode_evidence(body)");
+for (const file of [
+  "crates/http/src/parse_holder_offer.rs",
+  "crates/http/src/respond_holder_harness.rs",
+  "crates/http/src/holder_harness_flow_summary.rs",
+]) {
+  rejectText(file, "serde_json");
+}
+rejectText("scripts/conformance/oidf_wallet_evidence.py", "import json");
 
 rejectText("Cargo.toml", "connectrpc");
 rejectText("crates/proto/Cargo.toml", "connectrpc");
@@ -126,19 +182,8 @@ requireText(
 );
 rejectText("buf.gen.yaml", "protoc-gen-connect");
 rejectText("buf.gen.yaml", "bufbuild/es");
-requireText(
-  "scripts/harden-generated-openid4vci-proto.mjs",
-  'from "./proto-hardening/core.mjs"',
-);
-requireText(
-  "scripts/harden-generated-openid4vci-proto.mjs",
-  "OPENID4VCI_SCALAR_FIELD_CLASSIFICATIONS",
-);
-requireText(
-  "scripts/proto-hardening/core.mjs",
-  "export function hardenGeneratedProto",
-);
-requireText("scripts/proto-hardening/core.mjs", "parseProtoContracts");
+requireText("scripts/verify-generated-openid4vci-proto.mjs", "assertGeneratedProtoHardeningPolicy");
+requireText("scripts/verify-generated-openid4vci-proto.mjs", "OPENID4VCI_SCALAR_FIELD_CLASSIFICATIONS");
 rejectText(messageSchema, "service OpenId4VciIssuerService");
 requireText(serviceSchema, 'import "reallyme/openid4vci/v1/openid4vci.proto";');
 requireText(serviceSchema, "service OpenId4VciIssuerService");
@@ -152,12 +197,14 @@ requireText(messageSchema, "message OpenId4VciOperationResponse");
 rejectText(messageSchema, "CodecProtoResultEnvelope");
 rejectText("crates/proto-codec/src/operation.rs", "process_proto(");
 
-const schemaSource = read(messageSchema);
-for (const match of schemaSource.matchAll(/^enum\s+([A-Za-z][A-Za-z0-9_]*)\s*\{/gmu)) {
-  requireSequentialWireNumbers(messageSchema, "enum", match[1], 0);
-}
-for (const match of schemaSource.matchAll(/^message\s+([A-Za-z][A-Za-z0-9_]*)\s*\{/gmu)) {
-  requireSequentialWireNumbers(messageSchema, "message", match[1], 1);
+for (const path of messageSchemas) {
+  const schemaSource = read(path);
+  for (const match of schemaSource.matchAll(/^enum\s+([A-Za-z][A-Za-z0-9_]*)\s*\{/gmu)) {
+    requireSequentialWireNumbers(path, "enum", match[1], 0);
+  }
+  for (const match of schemaSource.matchAll(/^message\s+([A-Za-z][A-Za-z0-9_]*)\s*\{/gmu)) {
+    requireSequentialWireNumbers(path, "message", match[1], 1);
+  }
 }
 
 if (existsSync(resolve(root, "crates/proto/src/generated/connect"))) {
@@ -180,7 +227,7 @@ for (const platformPath of [
 ]) {
   if (existsSync(resolve(root, platformPath))) {
     failures.push(
-      `${platformPath}: platform bindings and packaging must remain owned by reallyme/identity`,
+      `${platformPath}: platform bindings and packaging must remain owned by the ReallyMe Identity SDK`,
     );
   }
 }
@@ -193,7 +240,7 @@ for (const platformWorkflow of [
 ]) {
   if (existsSync(resolve(root, platformWorkflow))) {
     failures.push(
-      `${platformWorkflow}: platform package workflows must remain owned by reallyme/identity`,
+      `${platformWorkflow}: platform package workflows must remain owned by the ReallyMe Identity SDK`,
     );
   }
 }
@@ -310,24 +357,8 @@ requireText(
   "MAX_OPENID4VCI_EMBEDDED_JSON_BYTES",
 );
 requireText(
-  "scripts/proto-hardening/core.mjs",
-  "deserialize_zeroizing_bytes",
-);
-requireText(
-  "scripts/proto-hardening/core.mjs",
-  "deserialize_zeroizing_string",
-);
-requireText(
-  "scripts/proto-hardening/core.mjs",
-  "hardenOneofDeserializers",
-);
-requireText(
-  "scripts/proto-hardening/core.mjs",
-  "enforceStrictProtoJson",
-);
-requireText(
   "crates/proto/src/generated/buffa/reallyme.openid4vci.v1.openid4vci.rs",
-  "#[serde(default, deny_unknown_fields)]",
+  "::buffa::sensitive::JsonErrorReason::UnknownField",
 );
 requireText(
   "crates/proto-codec/tests/protojson_fixture_tests.rs",
@@ -374,7 +405,7 @@ requireText(
 );
 requireText(
   "crates/proto/src/generated/buffa/reallyme.openid4vci.v1.openid4vci.rs",
-  '.field("di_vp_json", &"<redacted>")',
+  '.field("di_vp_json", &::core::format_args!("[REDACTED]"))',
 );
 requireText(
   "crates/proto/src/generated/buffa/reallyme.openid4vci.v1.openid4vci.__oneof.rs",
@@ -404,9 +435,10 @@ requireText(
   "crates/proto-codec/src/proto_json.rs",
   "pb::OpenId4VciOperationResponse",
 );
-const schemaMessages = [
-  ...read(messageSchema).matchAll(/^message\s+([A-Za-z][A-Za-z0-9_]*)\s*\{/gmu),
-].map((match) => match[1]);
+const schemaMessages = messageSchemas.flatMap((path) =>
+  [...read(path).matchAll(/^message\s+([A-Za-z][A-Za-z0-9_]*)\s*\{/gmu)]
+    .map((match) => match[1]),
+);
 const protoJsonAllowlist = [
   ...read("crates/proto-codec/src/proto_json.rs").matchAll(/\bpb::([A-Za-z][A-Za-z0-9_]*)\b/gu),
 ].map((match) => match[1]);
@@ -465,6 +497,15 @@ for (const path of collectRustFiles("crates/proto-codec/src")) {
     rejectText(path, "serde_json::from_");
     rejectText(path, "serde_json::to_");
   }
+}
+
+const nativeOwnership = spawnSync(
+  process.execPath,
+  [resolve(root, "scripts/verify-generated-openid4vci-proto.mjs")],
+  { cwd: root, stdio: "inherit" },
+);
+if (nativeOwnership.error !== undefined || nativeOwnership.status !== 0) {
+  failures.push("native generated ownership validation failed");
 }
 
 if (failures.length !== 0) {

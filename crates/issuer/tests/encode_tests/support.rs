@@ -261,11 +261,11 @@ pub(crate) fn zk_request_for_issued(issued: &IssuedCredential) -> IssuerResult<C
     let wire = decode_wire_payload(issued.credential.as_str().ok_or(encoding_error())?)?;
     let binding = wire.proof_binding.as_option().ok_or(encoding_error())?;
     let compact = compact_issuance_request(
-        binding.claims_root.clone(),
-        wire.verified_holder_public_key.clone(),
-        wire.lineage_tag_commitment.clone(),
-        wire.wallet_opening_commitment.clone(),
-        wire.opaque_lineage_leaf.clone(),
+        binding.claims_root.to_vec(),
+        wire.verified_holder_public_key.to_vec(),
+        wire.lineage_tag_commitment.to_vec(),
+        wire.wallet_opening_commitment.to_vec(),
+        wire.opaque_lineage_leaf.to_vec(),
     )?;
     let mut request = request();
     request.reallyme_zk_v1_issuance =
@@ -274,7 +274,7 @@ pub(crate) fn zk_request_for_issued(issued: &IssuedCredential) -> IssuerResult<C
 }
 
 pub(crate) fn tamper_request_root(request: &mut CredentialRequest) -> IssuerResult<()> {
-    tamper_request(request, |wire| wire.claims_root[0] ^= 1)
+    tamper_request(request, |wire| flip_first_byte(&mut wire.claims_root))
 }
 
 pub(crate) fn assert_rejects_tampered_request_field(
@@ -358,11 +358,11 @@ pub(crate) fn compact_issuance_request(
 ) -> IssuerResult<String> {
     let mut request = pb::ReallyMeZkV1IssuanceRequest::default();
     request.version = 1;
-    request.claims_root = claims_root;
-    request.verified_holder_public_key = verified_holder_public_key;
-    request.lineage_tag_commitment = lineage_tag_commitment;
-    request.wallet_opening_commitment = wallet_opening_commitment;
-    request.opaque_lineage_leaf = opaque_lineage_leaf;
+    request.claims_root = claims_root.into();
+    request.verified_holder_public_key = verified_holder_public_key.into();
+    request.lineage_tag_commitment = lineage_tag_commitment.into();
+    request.wallet_opening_commitment = wallet_opening_commitment.into();
+    request.opaque_lineage_leaf = opaque_lineage_leaf.into();
     Ok(bytes_to_base64url(&request.encode_to_vec()))
 }
 
@@ -632,4 +632,14 @@ pub(crate) fn issuer_status_verifier(material: &ZkIssuedMaterial) -> IssuerStatu
 
 pub(crate) const fn encoding_error() -> IssuerError {
     IssuerError::new(IssuerStatus::EncodingFailed)
+}
+
+/// Preserve the wiping owner while constructing a deliberately corrupted wire.
+pub(crate) fn flip_first_byte(value: &mut openid4vci_proto::GuardedBytes) {
+    let mut bytes = std::mem::take(value).into_zeroizing();
+    assert!(!bytes.is_empty(), "tamper fixture must contain a byte");
+    if let Some(first) = bytes.first_mut() {
+        *first ^= 1;
+    }
+    *value = std::mem::take(&mut *bytes).into();
 }

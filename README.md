@@ -7,11 +7,11 @@
 [![OpenID4VCI 1.0 Final](https://img.shields.io/badge/OpenID4VCI-1.0%20Final-0f766e)](https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0-final.html)
 [![HAIP 1.0 Final](https://img.shields.io/badge/HAIP-1.0%20Final-0f766e)](https://openid.net/specs/openid4vc-high-assurance-interoperability-profile-1_0-final.html)
 [![crates.io](https://img.shields.io/crates/v/reallyme-openid4vci.svg)](https://crates.io/crates/reallyme-openid4vci)
-[![MSRV](https://img.shields.io/badge/MSRV-1.99-475569)](Cargo.toml)
+[![MSRV](https://img.shields.io/badge/MSRV-1.100-475569)](Cargo.toml)
 [![Security Policy](https://img.shields.io/badge/security-policy-0f766e)](docs/SECURITY.md)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 
-[Identity](https://github.com/reallyme/identity) · [SSI](https://github.com/reallyme/ssi) · **OpenID4VCI** · [OpenID4VP](https://github.com/reallyme/openid4vp) · [Wallet](https://github.com/reallyme/wallet) · [ZK](https://github.com/reallyme/zk)
+[SSI](https://github.com/reallyme/ssi) · **OpenID4VCI** · [OpenID4VP](https://github.com/reallyme/openid4vp) · [Wallet](https://github.com/reallyme/wallet) · [ZK](https://github.com/reallyme/zk)
 
 </div>
 
@@ -29,21 +29,18 @@ management, and platform SDKs. Those capabilities are supplied through explicit
 interfaces, keeping the protocol core portable across server, native, and
 WebAssembly environments.
 
-> **Looking for the ReallyMe SDK?** Start with
-> [ReallyMe Identity](https://github.com/reallyme/identity), the
-> application-facing SDK for building issuers, wallets, and identity-enabled
-> applications. This repository provides its underlying OpenID4VCI protocol
-> implementation.
+> **Looking for the ReallyMe SDK?** ReallyMe Identity is the application-facing
+> SDK for building issuers, wallets, and identity-enabled applications. This
+> repository provides its underlying OpenID4VCI protocol implementation.
 
 ## Quick start
 
-Application developers should normally use
-[ReallyMe Identity](https://github.com/reallyme/identity). For direct access to
-the Rust protocol stack, add the public facade:
+Application developers should normally use ReallyMe Identity. For direct access
+to the Rust protocol stack, add the public facade:
 
 ```toml
 [dependencies]
-reallyme-openid4vci = "0.2"
+reallyme-openid4vci = "0.4.0"
 ```
 
 The parser treats a Credential Offer as untrusted input, enforces the final
@@ -139,7 +136,7 @@ Wasm instances.
 
 | Goal | Start here |
 | --- | --- |
-| Build an application with ReallyMe | Use the application-facing [ReallyMe Identity](https://github.com/reallyme/identity) SDK. |
+| Build an application with ReallyMe | Use the application-facing ReallyMe Identity SDK. |
 | Own wallet state, consent, lifecycle, persistence policy, and audit policy | Use [ReallyMe Wallet](https://github.com/reallyme/wallet). |
 | Validate or generate OpenID4VCI wire documents | Use `reallyme-openid4vci-types`. |
 | Integrate the wallet-side protocol boundary directly | Use `reallyme-openid4vci-wallet`; application developers should normally start with ReallyMe Identity. |
@@ -149,17 +146,23 @@ Wasm instances.
 | Add bounded protobuf conversions | Use `openid4vci-proto-codec`. |
 | Add the HTTP framing boundary | Use `openid4vci-http`. |
 
-OpenID4VCI 0.3.2 pins the published SSI 0.6.2 crates and ZK API 0.3.2
-from crates.io in the workspace and fuzz lockfiles.
+Generated contracts use ReallyMe Buffa 0.1.3 and wiping protobuf field
+owners. The protobuf wire contract is unchanged. Rust consumers must convert
+owned strings and byte vectors with `.into()` when constructing generated
+messages and use borrowed views over caller-owned encoded buffers. This
+replaces the previous generated owned-view API.
+Repeated fields use wiping lists; convert each element before collecting.
+Initialize a default message and assign its fields when a partial struct update
+would move an owned field out of a generated drop guard.
 
-OpenID4VCI 0.3.0 updates the optional `reallyme_zk_v1` issuer contract.
-Wallets send the salted `CLM1` lineage claim digest in the existing
+In OpenID4VCI 0.4.0, wallets using the optional `reallyme_zk_v1` issuer
+contract send the salted `CLM1` lineage claim digest in the existing
 `opaque_lineage_leaf` field. The issuer derives the reserved `LEAF1` leaf
 when it verifies the approved claims root. Upgrade wallets and issuers that
 use this format together.
 The issuer request binding and decoded credential container expose this value
 through `opaque_lineage_claim_digest()`. Update callers of the former
-`opaque_lineage_leaf()` accessor when moving to 0.3.0.
+`opaque_lineage_leaf()` accessor when upgrading to 0.4.0.
 
 ## Repository structure
 
@@ -230,16 +233,20 @@ Regenerate the canonical protobuf contract through the reviewed pipeline:
 scripts/regenerate-openid4vci-proto.sh
 ```
 
-Published crates declare Rust 1.99 as their minimum supported Rust version.
-Repository development and primary CI use the pinned Rust 1.99.0 toolchain;
-CI also checks the public crate set with Rust 1.99.
+Published crates declare Rust 1.100 as their minimum supported Rust version.
+Repository development and primary CI use the pinned Rust 1.100.1 toolchain;
+CI also checks the public crate set with Rust 1.100.
+
+Registry dependency constraints and upstream release requirements are documented
+in [Rust dependency compatibility](docs/DEPENDENCY_COMPATIBILITY.md).
 
 Run the repository gate and the core Rust checks before submitting changes:
 
 ```sh
 git clone --no-checkout https://github.com/reallyme/release-readiness.git .release-readiness
-git -C .release-readiness checkout --detach 18a6d91d99837e80f92e41fe04effb0b043d754e
-node .release-readiness/scripts/run-consumer-check.mjs
+git -C .release-readiness checkout --detach 6586332b039ac6ca9723bc09bfc3003359132a6f
+node .release-readiness/scripts/repository-privacy.mjs --install-local-excludes
+RELEASE_READINESS_PUBLIC_REPO=true node .release-readiness/scripts/run-consumer-check.mjs
 cargo fmt --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace --all-features

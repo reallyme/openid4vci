@@ -22,6 +22,7 @@ provenance_assertion="${OIDF_ISSUER_PROVENANCE_ASSERTION:-scripts/conformance/as
 mdoc_iaca_file="${OPENID4VCI_MDOC_IACA_FILE:-conformance/fixtures/oidf/openid4vci-conformance-mdoc-iaca.pem}"
 suite_commit="${OIDF_SUITE_COMMIT:-}"
 python_bin="${PYTHON:-python3}"
+summary_codec="scripts/conformance/oidf_certification_summary.py"
 conformance_server="${CONFORMANCE_SERVER:-https://localhost:8443/}"
 conformance_server_mtls="${CONFORMANCE_SERVER_MTLS:-https://localhost:8444/}"
 oidf_alias="${OIDF_ALIAS:-openid4vci-haip-issuer}"
@@ -89,6 +90,11 @@ for command_name in awk find git jq openssl; do
     exit 69
   fi
 done
+
+if ! "$python_bin" "$summary_codec" --help >/dev/null; then
+  echo "OIDF certification protobuf support is unavailable" >&2
+  exit 69
+fi
 
 profile_id="$(jq -er \
   --arg role "credential_issuer" \
@@ -345,32 +351,16 @@ esac
   "$source_commit" \
   "$issuer_binary_sha256"
 
-jq -n \
-  --arg source_repository "$source_repository" \
-  --arg source_commit "$source_commit" \
-  --arg profile_id "$profile_id" \
-  --arg plan_id "$plan_id" \
-  --arg plan_expression "$plan_expression" \
-  --arg oidf_alias "$oidf_alias" \
-  --arg result "passed" \
-  --arg suite_commit "$actual_suite_commit" \
-  --arg issuer_base_url "$issuer_base_url" \
-  --arg issuer_config "oid4vci-issuer-config.redacted.json" \
-  --arg issuer_binary_sha256 "$issuer_binary_sha256" \
-  --arg suite_export_sha256 "$suite_export_sha256" \
-  '{
-    schema_version: 3,
-    source_repository: $source_repository,
-    source_commit: $source_commit,
-    source_worktree_clean: true,
-    profile_id: $profile_id,
-    plan_id: $plan_id,
-    plan_expression: $plan_expression,
-    oidf_alias: $oidf_alias,
-    result: $result,
-    suite_commit: $suite_commit,
-    issuer_base_url: $issuer_base_url,
-    issuer_config: $issuer_config,
-    issuer_binary_sha256: $issuer_binary_sha256,
-    suite_export_sha256: $suite_export_sha256
-  }' > "$results_dir/$profile_id/summary.json"
+"$python_bin" "$summary_codec" write-issuer \
+  --directory "$results_dir/$profile_id" \
+  --source-repository "$source_repository" \
+  --source-commit "$source_commit" \
+  --profile-id "$profile_id" \
+  --plan-id "$plan_id" \
+  --plan-expression "$plan_expression" \
+  --oidf-alias "$oidf_alias" \
+  --suite-commit "$actual_suite_commit" \
+  --suite-export-sha256 "$suite_export_sha256" \
+  --redacted-config "oid4vci-issuer-config.redacted.json" \
+  --binary-sha256 "$issuer_binary_sha256" \
+  --base-url "$issuer_base_url"

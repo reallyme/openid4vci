@@ -22,6 +22,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from google.protobuf.message import Message
+
 from oidf_wallet_control import (
     ControlHttpError,
     HarnessEndpoint,
@@ -41,6 +43,14 @@ from oidf_wallet_plan import (
     plan_listing_path,
 )
 from oidf_wallet_outcome_policy import OutcomePolicyError, expected_outcome
+from oidf_wallet_proto import (
+    APPLICATION_PROTOBUF,
+    MAX_CONTROL_MESSAGE_BYTES,
+    HarnessContractError,
+    decode_offer_session,
+    encode_wallet_initiation,
+    harness_rpc_path,
+)
 
 
 DEFAULT_CONFORMANCE_SERVER = "https://localhost.emobix.co.uk:8443/"
@@ -182,7 +192,7 @@ def derive_initiation_endpoint(offer_endpoint: str) -> str:
     parsed = urllib.parse.urlparse(offer_endpoint)
     if parsed.query != "" or parsed.fragment != "" or not parsed.path.endswith(suffix):
         raise DriverError("missing_initiation_endpoint")
-    path = f"{parsed.path[: -len(suffix)]}/oidf/wallet/initiate"
+    path = parsed.path[: -len(suffix)] + harness_rpc_path("InitiateWallet")
     return urllib.parse.urlunparse(parsed._replace(path=path))
 
 
@@ -296,7 +306,7 @@ def drive_wallet_initiated(
     config: DriverConfig,
     state: DriverState,
     context: ssl.SSLContext,
-) -> dict[str, Any] | None:
+) -> Message | None:
     runner = fetch_json(
         config.conformance_server, f"/api/runner/{module.test_id}", context
     )
@@ -309,12 +319,10 @@ def drive_wallet_initiated(
     )
     if not isinstance(credential_issuer, str) or not isinstance(configuration_id, str):
         return None
-    response = post_json(
+    response = post_wallet_initiation(
         config.harness_initiation_endpoint,
-        {
-            "credential_issuer": credential_issuer,
-            "credential_configuration_id": configuration_id,
-        },
+        credential_issuer,
+        configuration_id,
         module.test_id,
         context,
         config,
@@ -324,7 +332,7 @@ def drive_wallet_initiated(
 
 def drive_issuer_initiated(
     module: WaitingModule, config: DriverConfig, context: ssl.SSLContext
-) -> dict[str, Any] | None:
+) -> Message | None:
     browser = fetch_json(
         config.conformance_server,
         f"/api/runner/browser/{module.test_id}",
@@ -339,7 +347,7 @@ def drive_issuer_initiated(
             continue
         if not control_same_endpoint(url, config.harness_offer_target):
             continue
-        response = fetch_harness_json_url(url, module.test_id, context, config)
+        response = fetch_harness_offer_session(url, module.test_id, context, config)
         mark_browser_url_visited(module.test_id, url, config, context)
         return evidence_from_response(
             module.module_id, "issuer_initiated", response
@@ -356,10 +364,10 @@ def same_endpoint(candidate: str, endpoint: str) -> bool:
 
 
 def evidence_from_response(
-    module_id: str, mode: str, response: Any
-) -> dict[str, Any]:
+    module_id: str, mode: str, session: Message
+) -> Message:
     try:
-        return redact_launch_evidence(module_id, mode, response)
+        return redact_launch_evidence(module_id, mode, session)
     except WalletEvidenceError as error:
         raise DriverError(error.code) from error
 
@@ -381,24 +389,30 @@ def mark_browser_url_visited(
     open_request(request, context)
 
 
-def post_json(
+def post_wallet_initiation(
     url: str,
-    payload: dict[str, str],
+    credential_issuer: str,
+    configuration_id: str,
     idempotency_key: str,
     context: ssl.SSLContext,
     config: DriverConfig,
-) -> Any:
-    body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+) -> Message:
+    try:
+        body = encode_wallet_initiation(credential_issuer, configuration_id)
+    except HarnessContractError as error:
+        raise DriverError("invalid_harness_request") from error
     request = urllib.request.Request(
         url,
         data=body,
         method="POST",
         headers={
-            "Content-Type": "application/json",
+            "Accept": APPLICATION_PROTOBUF,
+            "Content-Type": APPLICATION_PROTOBUF,
             "Idempotency-Key": idempotency_key,
         },
     )
-    return decode_json(
+    return decode_harness_session(
+        "InitiateWallet",
         open_harness_request(
             request, context, config, config.harness_initiation_target
         )
@@ -414,20 +428,28 @@ def fetch_json_url(url: str, context: ssl.SSLContext) -> Any:
     return decode_json(open_request(urllib.request.Request(url, method="GET"), context))
 
 
-def fetch_harness_json_url(
+def fetch_harness_offer_session(
     url: str,
     idempotency_key: str,
     context: ssl.SSLContext,
     config: DriverConfig,
-) -> Any:
+) -> Message:
     request = urllib.request.Request(
         url,
         method="GET",
-        headers={"Idempotency-Key": idempotency_key},
+        headers={"Accept": APPLICATION_PROTOBUF, "Idempotency-Key": idempotency_key},
     )
-    return decode_json(
+    return decode_harness_session(
+        "LaunchOffer",
         open_harness_request(request, context, config, config.harness_offer_target)
     )
+
+
+def decode_harness_session(method: str, body: bytes) -> Message:
+    try:
+        return decode_offer_session(method, body)
+    except HarnessContractError as error:
+        raise DriverError("invalid_harness_response") from error
 
 
 def open_harness_request(
@@ -443,7 +465,7 @@ def open_harness_request(
             config.harness_token,
             expected_endpoint,
             HTTP_TIMEOUT_SECONDS,
-            MAX_HTTP_RESPONSE_BYTES,
+            MAX_CONTROL_MESSAGE_BYTES,
         )
     except ControlHttpError as error:
         raise DriverError(error.code) from error

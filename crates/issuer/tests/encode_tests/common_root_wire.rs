@@ -19,7 +19,7 @@ use serde_json::{json, Value};
 use crate::support::{
     assert_rejects_tampered_request_field, assert_rejects_tampered_response_field,
     common_root_zk_material, decode_wire_payload, encoded_wire_bytes, encoding_error,
-    first_compact_credential, issuer_status_verifier, p256_uncompressed, request,
+    first_compact_credential, flip_first_byte, issuer_status_verifier, p256_uncompressed, request,
     request_for_configuration, signed_active_status_list, tamper_request_root,
     tamper_request_with_duplicate_version, tamper_wire_payload, zk_issued_credential,
     zk_request_for_issued, AuthorizedClaimDecision, STATUS_TEST_FRESHNESS, STATUS_TEST_NOW,
@@ -100,17 +100,17 @@ fn same_authorized_claim_decision_can_encode_sd_jwt_and_zk_configurations() -> I
         Some("pid-zk")
     );
     assert_eq!(
-        proof_binding.claims_root,
+        proof_binding.claims_root.as_slice(),
         prepared.material.proof_binding.claims_root
     );
     assert_eq!(
-        zk_wire.verified_holder_public_key,
+        zk_wire.verified_holder_public_key.as_slice(),
         p256_uncompressed(&prepared.material.holder_public_key)?
     );
-    assert_eq!(zk_wire.lineage_tag_commitment, [0x44; 32]);
-    assert_eq!(zk_wire.wallet_opening_commitment, [0x55; 32]);
+    assert_eq!(zk_wire.lineage_tag_commitment.as_slice(), [0x44; 32]);
+    assert_eq!(zk_wire.wallet_opening_commitment.as_slice(), [0x55; 32]);
     assert_eq!(
-        zk_wire.opaque_lineage_leaf,
+        zk_wire.opaque_lineage_leaf.as_slice(),
         prepared.opaque_lineage_claim_digest
     );
     Ok(())
@@ -183,7 +183,7 @@ fn common_root_sha256_encoder_rejects_malformed_binding() -> IssuerResult<()> {
     let request = zk_request_for_issued(&issued)?;
     tamper_wire_payload(&mut issued, |wire| {
         if let Some(binding) = wire.proof_binding.as_option_mut() {
-            binding.envelope_hash[0] ^= 1;
+            flip_first_byte(&mut binding.envelope_hash);
         }
     })?;
 
@@ -203,7 +203,7 @@ fn common_root_sha256_encoder_rejects_changed_issuance_commitment() -> IssuerRes
     let request = zk_request_for_issued(&issued)?;
     tamper_wire_payload(&mut issued, |wire| {
         if let Some(binding) = wire.proof_binding.as_option_mut() {
-            binding.issuance_binding[0] ^= 1;
+            flip_first_byte(&mut binding.issuance_binding);
         }
     })?;
     let result = encode_immediate_response(&request, &encoder, &[issued], None);
@@ -221,7 +221,7 @@ fn common_root_sha256_encoder_rejects_changed_validity_status_signature() -> Iss
     let request = zk_request_for_issued(&issued)?;
     tamper_wire_payload(&mut issued, |wire| {
         if let Some(binding) = wire.proof_binding.as_option_mut() {
-            binding.issuer_validity_status_signature[0] ^= 1;
+            flip_first_byte(&mut binding.issuer_validity_status_signature);
         }
     })?;
     let result = encode_immediate_response(&request, &encoder, &[issued], None);
@@ -374,24 +374,35 @@ fn common_root_encoder_rejects_a_different_valid_requested_holder_key() -> Issue
     let prepared = common_root_zk_material()?;
     let other_key = p256_uncompressed(&prepared.material.issuer_public_key)?;
     assert_rejects_tampered_request_field(|wire| {
-        assert_ne!(wire.verified_holder_public_key, other_key);
-        wire.verified_holder_public_key = other_key;
+        assert_ne!(
+            wire.verified_holder_public_key.as_slice(),
+            other_key.as_slice()
+        );
+        wire.verified_holder_public_key = other_key.into();
     })
 }
 
 #[test]
 fn common_root_sha256_encoder_rejects_mismatched_request_commitments() -> IssuerResult<()> {
-    assert_rejects_tampered_request_field(|wire| wire.lineage_tag_commitment[0] ^= 1)?;
-    assert_rejects_tampered_request_field(|wire| wire.wallet_opening_commitment[0] ^= 1)?;
-    assert_rejects_tampered_request_field(|wire| wire.opaque_lineage_leaf[0] ^= 1)?;
+    assert_rejects_tampered_request_field(|wire| {
+        flip_first_byte(&mut wire.lineage_tag_commitment)
+    })?;
+    assert_rejects_tampered_request_field(|wire| {
+        flip_first_byte(&mut wire.wallet_opening_commitment)
+    })?;
+    assert_rejects_tampered_request_field(|wire| flip_first_byte(&mut wire.opaque_lineage_leaf))?;
     Ok(())
 }
 
 #[test]
 fn common_root_sha256_encoder_rejects_mismatched_response_commitments() -> IssuerResult<()> {
-    assert_rejects_tampered_response_field(|wire| wire.lineage_tag_commitment[0] ^= 1)?;
-    assert_rejects_tampered_response_field(|wire| wire.wallet_opening_commitment[0] ^= 1)?;
-    assert_rejects_tampered_response_field(|wire| wire.opaque_lineage_leaf[0] ^= 1)?;
+    assert_rejects_tampered_response_field(|wire| {
+        flip_first_byte(&mut wire.lineage_tag_commitment)
+    })?;
+    assert_rejects_tampered_response_field(|wire| {
+        flip_first_byte(&mut wire.wallet_opening_commitment)
+    })?;
+    assert_rejects_tampered_response_field(|wire| flip_first_byte(&mut wire.opaque_lineage_leaf))?;
     Ok(())
 }
 

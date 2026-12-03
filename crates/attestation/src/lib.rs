@@ -21,7 +21,7 @@ pub use model::{
     AttackPotentialResistance, BindingKeyAlgorithm, CertificationReference,
     KeyAttestationAlgorithm, KeyAttestationStatusEvidence, KeyAttestationStatusReference,
     KeyAttestationTemporalPolicy, KeyAttestationTrustEvidence, KeyAttestationTrustEvidenceInput,
-    KeyAttestationTrustPurpose, VerifiedBindingKey,
+    KeyAttestationTrustPurpose, KeyStorageStatus, VerifiedBindingKey,
 };
 pub use verify_key_attestation::{
     parse_key_attestation, verify_key_attestation, KeyAttestationTrustVerifier,

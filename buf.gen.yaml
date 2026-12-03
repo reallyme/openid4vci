@@ -4,9 +4,20 @@
 
 version: v2
 plugins:
-  - local: protoc-gen-buffa
+  - local: protoc-gen-reallyme-buffa
     out: crates/proto/src/generated/buffa
-    opt: [views=true, json=true]
-  - local: protoc-gen-buffa-packaging
+    strategy: all
+    opt:
+      - views=true
+      - json=true
+      - zeroize=true
+      - unknown_fields=false
+      - deny_unknown_json_fields=true
+      - bytes_type_custom_in=.reallyme.openid4vci.v1=crate::GuardedBytes
+      - string_type_custom_in=.reallyme.openid4vci.v1=crate::GuardedText
+      - json_policy_type=crate::GuardedBytes
+      - json_policy_type=crate::GuardedText
+      - borrowed_views_only_in=.reallyme.openid4vci.v1
+  - local: protoc-gen-reallyme-buffa-packaging
     out: crates/proto/src/generated/buffa
     strategy: all

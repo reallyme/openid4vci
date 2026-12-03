@@ -51,6 +51,10 @@ fn jwt_typ_must_identify_a_credential_key_proof() {
 
 #[kani::proof]
 #[kani::unwind(6)]
+#[kani::stub(
+    zeroize::optimization_barrier,
+    crate::credential_policy_proofs::omit_assembly_optimization_barrier
+)]
 fn issuance_requires_proof_request_bindings() {
     let audience = optional_identity(ISSUER, OTHER_ISSUER);
     let client = optional_identity(CLIENT, OTHER_CLIENT);

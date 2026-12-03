@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "exceptions": [
+    {
+      "kind": "crate",
+      "path": "Cargo.lock",
+      "name": "slh-dsa",
+      "current": "0.2.0-rc.5",
+      "latest": "0.1.0",
+      "reason": "reallyme-crypto-slh-dsa 0.5.1 requires =0.2.0-rc.5. The latest stable 0.1.0 is older than the required prerelease. Replacing it requires a Crypto provider release; do not downgrade or patch the cryptographic provider.",
+      "expires": "2026-12-30"
+    },
+    {
+      "kind": "crate",
+      "path": "fuzz/Cargo.lock",
+      "name": "slh-dsa",
+      "current": "0.2.0-rc.5",
+      "latest": "0.1.0",
+      "reason": "reallyme-crypto-slh-dsa 0.5.1 requires =0.2.0-rc.5. The latest stable 0.1.0 is older than the required prerelease. Replacing it requires a Crypto provider release; do not downgrade or patch the cryptographic provider.",
+      "expires": "2026-12-30"
+    },
+    {
+      "kind": "crate",
+      "path": "fuzz/Cargo.lock",
+      "name": "ed448-goldilocks",
+      "current": "0.14.0-pre.15",
+      "latest": "0.9.0",
+      "reason": "x448 0.14.0-pre.12 requires ^0.14.0-pre.15. The latest stable Ed448 release is from an older API line. This requires a compatible X448 provider release.",
+      "expires": "2026-12-30"
+    },
+    {
+      "kind": "crate",
+      "path": "fuzz/Cargo.lock",
+      "name": "x448",
+      "current": "0.14.0-pre.12",
+      "latest": "0.6.0",
+      "reason": "reallyme-crypto-x448 0.5.1 requires =0.14.0-pre.12. The latest stable X448 release is from an older API line. This requires a compatible Crypto provider release.",
+      "expires": "2026-12-30"
+    }
+  ]
+}

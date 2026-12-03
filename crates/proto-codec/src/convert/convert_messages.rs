@@ -12,16 +12,17 @@ use std::collections::{btree_map::Entry, BTreeMap};
 use std::mem;
 
 use buffa::{DecodeOptions, EnumValue, Message, MessageField, ProtoBox};
+use openid4vci_proto::GuardedText;
 use openid4vci_types as types;
 use reallyme_codec::base64url::{base64url_to_bytes, bytes_to_base64url};
 use serde::Serialize;
 use serde_json::Value;
 use thiserror::Error;
-use zeroize::Zeroizing;
 
 use openid4vci_proto::generated::proto::reallyme::openid4vci::v1 as pb;
 
 use super::convert_values::{notification_event_from_proto, notification_event_to_proto};
+use super::take_guarded::{guard_texts, take_bytes, take_messages, take_text, take_texts};
 
 /// Result alias for protobuf conversion.
 pub type ProtoResult<T> = Result<T, ProtoError>;
@@ -55,15 +56,13 @@ pub fn credential_request_to_proto(
     let selector = match &mut domain_selector {
         types::CredentialSelector::ConfigurationId(id) => pb::CredentialSelector {
             selector: Some(
-                pb::credential_selector::Selector::CredentialConfigurationId(mem::take(id)),
+                pb::credential_selector::Selector::CredentialConfigurationId(mem::take(id).into()),
             ),
-            __buffa_unknown_fields: Default::default(),
         },
         types::CredentialSelector::CredentialIdentifier(id) => pb::CredentialSelector {
             selector: Some(pb::credential_selector::Selector::CredentialIdentifier(
-                mem::take(id),
+                mem::take(id).into(),
             )),
-            __buffa_unknown_fields: Default::default(),
         },
     };
 
@@ -87,17 +86,15 @@ pub fn credential_request_to_proto(
             .map(reallyme_zk_v1_issuance_request_to_proto)
             .transpose()?
             .into(),
-        ..Default::default()
     })
 }
 
 /// Converts a protobuf Credential Request into OpenID4VCI.
 pub fn credential_request_from_proto(
-    value: pb::CredentialRequest,
+    mut value: pb::CredentialRequest,
 ) -> ProtoResult<types::CredentialRequest> {
     let mut selector = credential_selector_from_proto(
-        value
-            .selector
+        mem::take(&mut value.selector)
             .into_option()
             .ok_or(ProtoError::MissingRequiredField)?,
     )?;
@@ -108,17 +105,19 @@ pub fn credential_request_from_proto(
     let request = types::CredentialRequest {
         credential_configuration_id,
         credential_identifier,
-        proofs: option_from_message_field(value.proofs)
+        proofs: option_from_message_field(mem::take(&mut value.proofs))
             .map(proofs_from_proto)
             .transpose()?,
-        credential_response_encryption: option_from_message_field(
-            value.credential_response_encryption,
-        )
+        credential_response_encryption: option_from_message_field(mem::take(
+            &mut value.credential_response_encryption,
+        ))
         .map(credential_response_encryption_from_proto)
         .transpose()?,
-        reallyme_zk_v1_issuance: option_from_message_field(value.reallyme_zk_v1_issuance)
-            .map(reallyme_zk_v1_issuance_request_from_proto)
-            .transpose()?,
+        reallyme_zk_v1_issuance: option_from_message_field(mem::take(
+            &mut value.reallyme_zk_v1_issuance,
+        ))
+        .map(reallyme_zk_v1_issuance_request_from_proto)
+        .transpose()?,
     };
     map_wire(request.validate())?;
     Ok(request)
@@ -164,9 +163,9 @@ pub fn credential_response_to_proto(
             credentials: credentials
                 .iter()
                 .map(credential_envelope_to_proto)
-                .collect::<ProtoResult<Vec<_>>>()?,
-            notification_id: value.notification_id.clone().unwrap_or_default(),
-            __buffa_unknown_fields: Default::default(),
+                .collect::<ProtoResult<Vec<_>>>()?
+                .into(),
+            notification_id: value.notification_id.clone().unwrap_or_default().into(),
         };
         pb::credential_response::Response::Immediate(Box::new(immediate))
     } else {
@@ -176,26 +175,24 @@ pub fn credential_response_to_proto(
             .ok_or(ProtoError::MissingRequiredField)?;
         let interval = value.interval.ok_or(ProtoError::MissingRequiredField)?;
         pb::credential_response::Response::Deferred(Box::new(pb::DeferredCredentialResponse {
-            transaction_id,
+            transaction_id: transaction_id.into(),
             interval,
-            __buffa_unknown_fields: Default::default(),
         }))
     };
     Ok(pb::CredentialResponse {
         response: Some(response),
-        ..Default::default()
     })
 }
 
 /// Converts a protobuf Credential Response into OpenID4VCI.
 pub fn credential_response_from_proto(
-    value: pb::CredentialResponse,
+    mut value: pb::CredentialResponse,
 ) -> ProtoResult<types::CredentialResponse> {
-    let response = match value.response {
-        Some(pb::credential_response::Response::Immediate(mut immediate)) => {
+    let response = match &mut value.response {
+        Some(pb::credential_response::Response::Immediate(immediate)) => {
             types::CredentialResponse {
                 credentials: Some(
-                    mem::take(&mut immediate.credentials)
+                    take_messages(&mut immediate.credentials)
                         .into_iter()
                         .map(credential_envelope_from_proto)
                         .collect::<ProtoResult<Vec<_>>>()?,
@@ -205,14 +202,12 @@ pub fn credential_response_from_proto(
                 notification_id: optional_string(mem::take(&mut immediate.notification_id)),
             }
         }
-        Some(pb::credential_response::Response::Deferred(mut deferred)) => {
-            types::CredentialResponse {
-                credentials: None,
-                transaction_id: Some(mem::take(&mut deferred.transaction_id)),
-                interval: Some(deferred.interval),
-                notification_id: None,
-            }
-        }
+        Some(pb::credential_response::Response::Deferred(deferred)) => types::CredentialResponse {
+            credentials: None,
+            transaction_id: Some(take_text(&mut deferred.transaction_id)),
+            interval: Some(deferred.interval),
+            notification_id: None,
+        },
         None => return Err(ProtoError::MissingRequiredField),
     };
     map_wire(response.validate())?;
@@ -225,14 +220,13 @@ pub fn deferred_credential_request_to_proto(
 ) -> ProtoResult<pb::DeferredCredentialRequest> {
     map_wire(value.validate())?;
     Ok(pb::DeferredCredentialRequest {
-        transaction_id: value.transaction_id.clone(),
+        transaction_id: value.transaction_id.clone().into(),
         credential_response_encryption: value
             .credential_response_encryption
             .as_ref()
             .map(credential_response_encryption_to_proto)
             .transpose()?
             .into(),
-        __buffa_unknown_fields: Default::default(),
     })
 }
 
@@ -241,7 +235,7 @@ pub fn deferred_credential_request_from_proto(
     mut value: pb::DeferredCredentialRequest,
 ) -> ProtoResult<types::DeferredCredentialRequest> {
     let request = types::DeferredCredentialRequest {
-        transaction_id: mem::take(&mut value.transaction_id),
+        transaction_id: take_text(&mut value.transaction_id),
         credential_response_encryption: option_from_message_field(mem::take(
             &mut value.credential_response_encryption,
         ))
@@ -256,8 +250,7 @@ pub fn deferred_credential_request_from_proto(
 #[must_use]
 pub fn nonce_response_to_proto(value: &types::NonceResponse) -> pb::NonceResponse {
     pb::NonceResponse {
-        c_nonce: value.c_nonce.clone(),
-        __buffa_unknown_fields: Default::default(),
+        c_nonce: value.c_nonce.clone().into(),
     }
 }
 
@@ -265,7 +258,7 @@ pub fn nonce_response_to_proto(value: &types::NonceResponse) -> pb::NonceRespons
 pub fn nonce_response_from_proto(
     mut value: pb::NonceResponse,
 ) -> ProtoResult<types::NonceResponse> {
-    types::NonceResponse::new(mem::take(&mut value.c_nonce))
+    types::NonceResponse::new(take_text(&mut value.c_nonce))
         .map_err(|_| ProtoError::InvalidWireValue)
 }
 
@@ -275,10 +268,9 @@ pub fn notification_request_to_proto(
     value: &types::NotificationRequest,
 ) -> pb::NotificationRequest {
     pb::NotificationRequest {
-        notification_id: value.notification_id.clone(),
+        notification_id: value.notification_id.clone().into(),
         event: EnumValue::from(notification_event_to_proto(value.event)),
-        event_description: value.event_description.clone().unwrap_or_default(),
-        __buffa_unknown_fields: Default::default(),
+        event_description: value.event_description.clone().unwrap_or_default().into(),
     }
 }
 
@@ -287,7 +279,7 @@ pub fn notification_request_from_proto(
     mut value: pb::NotificationRequest,
 ) -> ProtoResult<types::NotificationRequest> {
     let request = types::NotificationRequest {
-        notification_id: mem::take(&mut value.notification_id),
+        notification_id: take_text(&mut value.notification_id),
         event: notification_event_from_proto(value.event)?,
         event_description: optional_string(mem::take(&mut value.event_description)),
     };
@@ -304,39 +296,35 @@ fn credential_selector_from_proto(
         .ok_or(ProtoError::MissingRequiredField)?;
     match &mut selector {
         pb::credential_selector::Selector::CredentialConfigurationId(id) => {
-            Ok(types::CredentialSelector::ConfigurationId(mem::take(id)))
+            Ok(types::CredentialSelector::ConfigurationId(take_text(id)))
         }
         pb::credential_selector::Selector::CredentialIdentifier(id) => Ok(
-            types::CredentialSelector::CredentialIdentifier(mem::take(id)),
+            types::CredentialSelector::CredentialIdentifier(take_text(id)),
         ),
     }
 }
 
 fn proofs_to_proto(value: &types::Proofs) -> ProtoResult<pb::Proofs> {
     Ok(pb::Proofs {
-        jwt: value.jwt.clone(),
+        jwt: guard_texts(&value.jwt),
         di_vp_json: value
             .di_vp
             .iter()
-            .map(json_to_vec)
-            .collect::<ProtoResult<Vec<_>>>()?,
-        attestation: value.attestation.clone(),
-        __buffa_unknown_fields: Default::default(),
+            .map(|value| json_to_vec(value).map(Into::into))
+            .collect::<ProtoResult<_>>()?,
+        attestation: guard_texts(&value.attestation),
     })
 }
 
 fn proofs_from_proto(mut value: pb::Proofs) -> ProtoResult<types::Proofs> {
-    let encoded_presentations = mem::take(&mut value.di_vp_json);
     let proofs = types::Proofs {
-        jwt: mem::take(&mut value.jwt),
-        di_vp: encoded_presentations
-            .into_iter()
-            .map(|json| {
-                let json = Zeroizing::new(json);
-                json_from_slice(&json)
-            })
+        jwt: take_texts(&mut value.jwt),
+        di_vp: value
+            .di_vp_json
+            .iter()
+            .map(|json| json_from_slice(json))
             .collect::<ProtoResult<Vec<_>>>()?,
-        attestation: mem::take(&mut value.attestation),
+        attestation: take_texts(&mut value.attestation),
     };
     map_wire(proofs.validate())?;
     Ok(proofs)
@@ -346,10 +334,9 @@ fn credential_response_encryption_to_proto(
     value: &types::CredentialResponseEncryption,
 ) -> ProtoResult<pb::CredentialResponseEncryption> {
     Ok(pb::CredentialResponseEncryption {
-        jwk_json: json_to_vec(&value.jwk)?,
-        enc: value.enc.clone(),
-        zip: value.zip.clone().unwrap_or_default(),
-        __buffa_unknown_fields: Default::default(),
+        jwk_json: json_to_vec(&value.jwk)?.into(),
+        enc: value.enc.clone().into(),
+        zip: value.zip.clone().unwrap_or_default().into(),
     })
 }
 
@@ -359,7 +346,7 @@ fn credential_response_encryption_from_proto(
     let encryption = types::CredentialResponseEncryption {
         jwk: types::PublicJwk::try_from(json_from_slice(&value.jwk_json)?)
             .map_err(|_| ProtoError::InvalidWireValue)?,
-        enc: mem::take(&mut value.enc),
+        enc: take_text(&mut value.enc),
         zip: optional_string(mem::take(&mut value.zip)),
     };
     map_wire(encryption.validate())?;
@@ -373,18 +360,17 @@ pub fn credential_envelope_to_proto(
     map_wire(value.validate())?;
     let credential = match &value.credential {
         types::CredentialPayload::Compact(compact) => {
-            pb::credential_envelope::Credential::Compact(compact.clone())
+            pb::credential_envelope::Credential::Compact(compact.clone().into())
         }
         types::CredentialPayload::Json(value) => {
-            pb::credential_envelope::Credential::Json(json_to_vec(value)?)
+            pb::credential_envelope::Credential::Json(json_to_vec(value)?.into())
         }
         types::CredentialPayload::Binary(value) => {
-            pb::credential_envelope::Credential::Binary(value.clone())
+            pb::credential_envelope::Credential::Binary(value.clone().into())
         }
     };
     Ok(pb::CredentialEnvelope {
         credential: Some(credential),
-        __buffa_unknown_fields: Default::default(),
     })
 }
 
@@ -398,13 +384,13 @@ pub fn credential_envelope_from_proto(
         .ok_or(ProtoError::MissingRequiredField)?;
     let credential = match &mut credential {
         pb::credential_envelope::Credential::Compact(compact) => {
-            types::CredentialPayload::Compact(mem::take(compact))
+            types::CredentialPayload::Compact(take_text(compact))
         }
         pb::credential_envelope::Credential::Json(bytes) => {
             types::CredentialPayload::Json(json_from_slice(bytes)?)
         }
         pb::credential_envelope::Credential::Binary(bytes) => {
-            types::CredentialPayload::Binary(mem::take(bytes))
+            types::CredentialPayload::Binary(take_bytes(bytes))
         }
     };
     let envelope = types::CredentialEnvelope { credential };
@@ -426,11 +412,11 @@ pub(crate) fn option_from_message_field<T: Default, P: ProtoBox<T>>(
     value.into_option()
 }
 
-pub(crate) fn optional_string(value: String) -> Option<String> {
+pub(crate) fn optional_string(mut value: GuardedText) -> Option<String> {
     if value.is_empty() {
         None
     } else {
-        Some(value)
+        Some(super::take_guarded::take_text(&mut value))
     }
 }
 

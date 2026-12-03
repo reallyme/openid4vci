@@ -1,30 +1,14 @@
-# Generated Proto Hardening Core
+# Protobuf field ownership
 
-`core.mjs` owns the reusable Buffa post-generation transformations for
-sensitive `bytes`, optional `bytes`, `bytes` inside oneofs, generated views,
-owned views, and generated Debug output.
+`openid4vci-scalar-policy.mjs` classifies every protobuf string and byte field.
+Release Readiness checks that inventory against the schema and the native
+ReallyMe Buffa options in `buf.gen.yaml`.
 
-Repository wrappers supply only absolute paths and an error prefix:
+The generator selects wiping field owners, redacts diagnostics, rejects
+unknown ProtoJSON fields, discards binary unknown fields, and emits borrowed
+views over caller-owned backing. Field decoding delegates to ReallyMe Codec.
 
-```js
-import { hardenGeneratedProto } from "./proto-hardening/core.mjs";
-
-hardenGeneratedProto({
-  failurePrefix: "generated example proto hardening failed",
-  protoPath,
-  generatedPath,
-  oneofPath,
-  viewPath,
-  viewOneofPath,
-});
-```
-
-The source `.proto` is the sensitive-field policy: every message or oneof
-`bytes` field discovered there is hardened. Wrappers must point to fresh Buffa
-output and run exactly once after generation. Repository release checks should
-inspect the shared core, wrapper configuration, generated output, and generated
-security tests.
-
-Sibling repositories should consume a pinned copy or pinned upstream revision
-of `core.mjs`; they should not fork its transformation logic into a
-repository-specific script.
+Run `scripts/regenerate-openid4vci-proto.sh` to regenerate and verify the
+bindings. The script verifies the native ownership contract and the repository
+boundary rules before returning success. Generated Rust is never rewritten
+by a secondary hardening pass.

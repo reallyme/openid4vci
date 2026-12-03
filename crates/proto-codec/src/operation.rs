@@ -4,7 +4,7 @@
 
 //! Canonical versioned operation boundary used by native and Wasm SDKs.
 
-use std::str;
+use std::{mem, str};
 
 use buffa::{EnumValue, Message};
 use openid4vci_proto::generated::proto::reallyme::openid4vci::v1 as pb;
@@ -57,9 +57,8 @@ pub fn execute_operation_request(
         return error_response(proto_error_to_proto(ProtoError::InvalidEnum));
     }
 
-    // Keep the generated owner alive until return. Hardened generated Drop
-    // implementations can then wipe retained unknown fields after the selected
-    // child has been moved into its domain conversion.
+    // Keep every generated owner alive through its conversion so the native
+    // Drop implementations wipe unselected fields and vacated containers.
     let Some(operation) = request.operation.take() else {
         return error_response(proto_error_to_proto(ProtoError::MissingRequiredField));
     };
@@ -113,52 +112,53 @@ pub fn decode_operation_response_v1(
     Ok(response)
 }
 
-fn normalize_operation(operation: RequestOperation) -> ProtoResult<OperationResult> {
-    match operation {
+fn normalize_operation(mut operation: RequestOperation) -> ProtoResult<OperationResult> {
+    match &mut operation {
         RequestOperation::CredentialOffer(value) => {
-            let domain = convert::credential_offer_from_proto(*value)?;
+            let domain = convert::credential_offer_from_proto(mem::take(value.as_mut()))?;
             Ok(OperationResult::CredentialOffer(Box::new(
                 convert::credential_offer_to_proto(&domain),
             )))
         }
         RequestOperation::IssuerMetadata(value) => {
-            let domain = convert::issuer_metadata_from_proto(*value)?;
+            let domain = convert::issuer_metadata_from_proto(mem::take(value.as_mut()))?;
             Ok(OperationResult::IssuerMetadata(Box::new(
                 convert::issuer_metadata_to_proto(&domain)?,
             )))
         }
         RequestOperation::CredentialRequest(value) => {
-            let domain = convert::credential_request_from_proto(*value)?;
+            let domain = convert::credential_request_from_proto(mem::take(value.as_mut()))?;
             Ok(OperationResult::CredentialRequest(Box::new(
                 convert::credential_request_to_proto(&domain)?,
             )))
         }
         RequestOperation::CredentialResponse(value) => {
-            let domain = convert::credential_response_from_proto(*value)?;
+            let domain = convert::credential_response_from_proto(mem::take(value.as_mut()))?;
             Ok(OperationResult::CredentialResponse(Box::new(
                 convert::credential_response_to_proto(&domain)?,
             )))
         }
         RequestOperation::DeferredCredentialRequest(value) => {
-            let domain = convert::deferred_credential_request_from_proto(*value)?;
+            let domain =
+                convert::deferred_credential_request_from_proto(mem::take(value.as_mut()))?;
             Ok(OperationResult::DeferredCredentialRequest(Box::new(
                 convert::deferred_credential_request_to_proto(&domain)?,
             )))
         }
         RequestOperation::NonceResponse(value) => {
-            let domain = convert::nonce_response_from_proto(*value)?;
+            let domain = convert::nonce_response_from_proto(mem::take(value.as_mut()))?;
             Ok(OperationResult::NonceResponse(Box::new(
                 convert::nonce_response_to_proto(&domain),
             )))
         }
         RequestOperation::NotificationRequest(value) => {
-            let domain = convert::notification_request_from_proto(*value)?;
+            let domain = convert::notification_request_from_proto(mem::take(value.as_mut()))?;
             Ok(OperationResult::NotificationRequest(Box::new(
                 convert::notification_request_to_proto(&domain),
             )))
         }
         RequestOperation::ProblemDetails(value) => {
-            let domain = convert::problem_details_from_proto(*value)?;
+            let domain = convert::problem_details_from_proto(mem::take(value.as_mut()))?;
             Ok(OperationResult::ProblemDetails(Box::new(
                 convert::problem_details_to_proto(&domain)?,
             )))
@@ -239,7 +239,6 @@ fn result_response(result: OperationResult) -> pb::OpenId4VciOperationResponse {
     response_with_outcome(ResponseOutcome::Result(Box::new(
         pb::OpenId4VciOperationResult {
             result: Some(result),
-            __buffa_unknown_fields: Default::default(),
         },
     )))
 }
@@ -248,7 +247,6 @@ fn response_with_outcome(outcome: ResponseOutcome) -> pb::OpenId4VciOperationRes
     pb::OpenId4VciOperationResponse {
         contract_version: EnumValue::from(pb::OpenId4VciOperationContractVersion::V1),
         outcome: Some(outcome),
-        ..Default::default()
     }
 }
 
@@ -256,7 +254,6 @@ fn error_response(reason: pb::OpenId4VciErrorReason) -> pb::OpenId4VciOperationR
     response_with_outcome(ResponseOutcome::Error(Box::new(
         pb::OpenId4VciOperationError {
             reason: EnumValue::from(reason),
-            ..Default::default()
         },
     )))
 }

@@ -2,26 +2,27 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use super::{OfferRecord, OfferStatus, OfferSummary};
+use openid4vci_proto::generated::proto::reallyme::openid4vci::v1 as pb;
+use pb::holder_harness_offer_session::Offer;
 
 #[test]
 fn status_debug_redacts_inline_and_reference_identifiers() {
-    let inline = OfferRecord {
-        session_id: 1,
-        status: OfferStatus::Accepted,
-        offer: OfferSummary::Inline {
-            credential_issuer: "https://issuer.example/secret-tenant".to_owned(),
-            credential_configuration_count: 1,
-            authorization_code_grant_present: true,
-            pre_authorized_code_grant_present: false,
-        },
-        flow: None,
+    let inline = pb::HolderHarnessOfferSession {
+        session_id: Some(1),
+        offer: Some(Offer::Inline(Box::new(
+            pb::HolderHarnessInlineOfferSummary {
+                credential_issuer: "https://issuer.example/secret-tenant".into(),
+                credential_configuration_count: 1,
+                authorization_code_grant_present: true,
+                pre_authorized_code_grant_present: false,
+            },
+        ))),
+        flow: Default::default(),
     };
-    let reference = OfferRecord {
-        session_id: 2,
-        status: OfferStatus::ReferenceReceived,
-        offer: OfferSummary::Reference,
-        flow: None,
+    let reference = pb::HolderHarnessOfferSession {
+        session_id: Some(2),
+        offer: Some(Offer::Reference(Box::default())),
+        flow: Default::default(),
     };
 
     let inline_debug = format!("{inline:?}");

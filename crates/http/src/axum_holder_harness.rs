@@ -13,26 +13,31 @@
 
 use std::sync::{Arc, Mutex};
 
-use axum::body::{to_bytes, Body};
+use axum::body::Body;
 use axum::extract::State;
 use axum::http::header::AUTHORIZATION;
-use axum::http::{HeaderMap, Request, StatusCode};
+use axum::http::{HeaderMap, Request};
 use axum::response::Response;
 use axum::routing::{get, post};
 use axum::Router;
-use openid4vci_types::CredentialOffer;
-use reallyme_codec::jcs::canonicalize_json_text;
+use openid4vci_proto::generated::proto::reallyme::openid4vci::v1 as pb;
+use openid4vci_proto::holder_harness_routes::{
+    GET_HEALTH, GET_LATEST_SESSION, INITIATE_WALLET, LAUNCH_OFFER, RESET_SESSIONS,
+};
+use openid4vci_proto_codec::OpenId4VciProtoJson;
 use reallyme_crypto::operations::constant_time::equal as constant_time_equal;
 use secrecy::{ExposeSecret, SecretString};
-use serde::Deserialize;
 use tokio::sync::Semaphore;
 use zeroize::Zeroizing;
 
 use crate::{
-    holder_harness_flow_summary::HolderHarnessHealthSummary,
     media_type::{media_type_matches, single_content_type},
-    parse_holder_offer::{parse_offer_launch, OfferLaunchBody, OfferRecord, ParsedHarnessOffer},
-    respond_holder_harness::{json_message_response, json_response, problem_response, Problem},
+    parse_holder_offer::{
+        decode_harness_request, parse_offer_launch, proto_offer_uri, summarize_offer,
+        wallet_initiation_uri, ParsedHarnessOffer, OFFER_URI_BASE,
+    },
+    read_http_body::read_http_body,
+    respond_holder_harness::{reply, Problem, APPLICATION_PROTOBUF},
     HolderHarnessFlowDriver, HolderHarnessFlowOutcome, HolderHarnessFlowRequest,
 };
 
@@ -41,11 +46,7 @@ const DEFAULT_HARNESS_MAX_BODY_BYTES: usize = 64 * 1024;
 // configuration mistake to expand the public attack surface above the audited
 // protocol-envelope ceiling.
 const MAX_HARNESS_BODY_BYTES: usize = DEFAULT_HARNESS_MAX_BODY_BYTES;
-const APPLICATION_JSON: &str = "application/json";
 const FORM_URLENCODED: &str = "application/x-www-form-urlencoded";
-const HEALTH_STATUS_OK: &str = "ok";
-const HEALTH_SERVICE_NAME: &str = "oidf_openid4vci_wallet_harness";
-const OFFER_URI_BASE: &str = "openid-credential-offer://";
 const IDEMPOTENCY_KEY_HEADER: &str = "idempotency-key";
 const MAX_IDEMPOTENCY_KEY_BYTES: usize = 128;
 const MAX_CONTROL_TOKEN_BYTES: usize = 256;
@@ -181,7 +182,7 @@ impl HolderHarnessState {
         &self,
         offer: ParsedHarnessOffer,
         flow: Option<HolderHarnessFlowOutcome>,
-    ) -> Result<OfferRecord, Problem> {
+    ) -> Result<pb::HolderHarnessOfferSession, Problem> {
         let mut inner = self.inner.lock().map_err(|_| Problem::ServerError)?;
         inner.record(offer, flow)
     }
@@ -219,7 +220,7 @@ impl HolderHarnessState {
         self.flow_driver.is_some()
     }
 
-    fn latest(&self) -> Result<Option<OfferRecord>, Problem> {
+    fn latest(&self) -> Result<Option<pb::HolderHarnessOfferSession>, Problem> {
         let inner = self.inner.lock().map_err(|_| Problem::ServerError)?;
         Ok(inner.latest.clone())
     }
@@ -240,7 +241,7 @@ impl Default for HolderHarnessState {
 #[derive(Default)]
 struct HolderHarnessMemory {
     next_session_id: u64,
-    latest: Option<OfferRecord>,
+    latest: Option<pb::HolderHarnessOfferSession>,
 }
 
 impl HolderHarnessMemory {
@@ -248,13 +249,11 @@ impl HolderHarnessMemory {
         &mut self,
         offer: ParsedHarnessOffer,
         flow: Option<HolderHarnessFlowOutcome>,
-    ) -> Result<OfferRecord, Problem> {
+    ) -> Result<pb::HolderHarnessOfferSession, Problem> {
         let session_id = self.next_session_id;
-        self.next_session_id = self
-            .next_session_id
-            .checked_add(1)
-            .ok_or(Problem::ServerError)?;
-        let record = OfferRecord::from_offer(session_id, offer, flow);
+        let next_session_id = session_id.checked_add(1).ok_or(Problem::ServerError)?;
+        let record = summarize_offer(session_id, offer, flow)?;
+        self.next_session_id = next_session_id;
         self.latest = Some(record.clone());
         Ok(record)
     }
@@ -267,91 +266,128 @@ impl HolderHarnessMemory {
 /// Create an Axum router exposing the OpenID4VCI OIDF holder harness.
 pub fn holder_harness_router(state: HolderHarnessState) -> Router {
     Router::new()
-        .route("/healthz", get(handle_health))
+        .route(GET_HEALTH, post(handle_health))
+        .route(LAUNCH_OFFER, post(handle_launch_rpc))
+        .route(INITIATE_WALLET, post(handle_wallet_initiation))
+        .route(GET_LATEST_SESSION, post(handle_latest))
+        .route(RESET_SESSIONS, post(handle_reset))
+        .route("/healthz", get(handle_probe))
         .route(
             "/oidf/wallet/credential-offer",
             get(handle_offer_get).post(handle_offer_post),
         )
-        .route("/oidf/wallet/initiate", post(handle_wallet_initiation))
-        .route("/oidf/wallet/sessions/latest", get(handle_latest))
-        .route("/oidf/wallet/reset", post(handle_reset))
         .with_state(state)
 }
 
-async fn handle_health(State(state): State<HolderHarnessState>) -> Response {
-    json_message_response(&HolderHarnessHealthSummary {
-        status: HEALTH_STATUS_OK,
-        service: HEALTH_SERVICE_NAME,
+async fn handle_probe(State(state): State<HolderHarnessState>) -> Response {
+    reply(Ok(health(&state)))
+}
+
+async fn handle_health(
+    State(state): State<HolderHarnessState>,
+    request: Request<Body>,
+) -> Response {
+    reply(
+        async {
+            read_rpc_request::<pb::GetHealthRequest>(request, state.max_body_bytes).await?;
+            Ok(health(&state))
+        }
+        .await,
+    )
+}
+
+fn health(state: &HolderHarnessState) -> pb::GetHealthResponse {
+    pb::GetHealthResponse {
         composed_flow_driver_enabled: state.has_flow_driver(),
-    })
+        contract_version: pb::HolderHarnessContractVersion::V1.into(),
+    }
 }
 
 async fn handle_offer_get(
     State(state): State<HolderHarnessState>,
     request: Request<Body>,
 ) -> Response {
-    if let Err(problem) = state.authorize_flow_launch(request.headers()) {
-        return problem_response(problem);
-    }
-    let idempotency_key = match parse_idempotency_key(request.headers()) {
-        Ok(value) => value,
-        Err(problem) => return problem_response(problem),
-    };
-    let launch_uri = match request.uri().query() {
-        Some(query) => [OFFER_URI_BASE, "?", query].concat(),
-        None => return problem_response(Problem::InvalidRequest),
-    };
-    handle_offer_launch(state, launch_uri, idempotency_key).await
+    let (parts, _) = request.into_parts();
+    reply(
+        async move {
+            let key = launch_key(&state, &parts.headers)?;
+            let query = parts.uri.query().ok_or(Problem::InvalidRequest)?;
+            if query.len() > state.max_body_bytes {
+                return Err(Problem::PayloadTooLarge);
+            }
+            let uri = [OFFER_URI_BASE, "?", query].concat();
+            let session = handle_offer_launch(&state, uri, key).await?;
+            Ok(pb::LaunchOfferResponse {
+                session: session.into(),
+            })
+        }
+        .await,
+    )
 }
 
 async fn handle_offer_post(
     State(state): State<HolderHarnessState>,
     request: Request<Body>,
 ) -> Response {
-    if let Err(problem) = state.authorize_flow_launch(request.headers()) {
-        return problem_response(problem);
-    }
-    let idempotency_key = match parse_idempotency_key(request.headers()) {
-        Ok(value) => value,
-        Err(problem) => return problem_response(problem),
-    };
-    let content_type = single_content_type(request.headers()).map(ToOwned::to_owned);
-    let body = match read_body_bytes(request, state.max_body_bytes).await {
-        Ok(value) => value,
-        Err(problem) => return problem_response(problem),
-    };
-    let launch_uri = match decode_offer_body(content_type.as_deref(), &body) {
-        Ok(value) => value,
-        Err(problem) => return problem_response(problem),
-    };
-    handle_offer_launch(state, launch_uri, idempotency_key).await
+    reply(
+        async {
+            let key = launch_key(&state, request.headers())?;
+            require_media_type(request.headers(), FORM_URLENCODED)?;
+            let body = read_body_bytes(request, state.max_body_bytes).await?;
+            let form = core::str::from_utf8(&body).map_err(|_| Problem::InvalidRequest)?;
+            let uri = [OFFER_URI_BASE, "?", form].concat();
+            drop(body);
+            let session = handle_offer_launch(&state, uri, key).await?;
+            Ok(pb::LaunchOfferResponse {
+                session: session.into(),
+            })
+        }
+        .await,
+    )
+}
+
+async fn handle_launch_rpc(
+    State(state): State<HolderHarnessState>,
+    request: Request<Body>,
+) -> Response {
+    reply(
+        async {
+            state.authorize_control(request.headers())?;
+            let key = parse_idempotency_key(request.headers())?;
+            let input = read_rpc_request(request, state.max_body_bytes).await?;
+            let session = handle_offer_launch(&state, proto_offer_uri(input)?, key).await?;
+            Ok(pb::LaunchOfferResponse {
+                session: session.into(),
+            })
+        }
+        .await,
+    )
 }
 
 async fn handle_wallet_initiation(
     State(state): State<HolderHarnessState>,
     request: Request<Body>,
 ) -> Response {
-    if let Err(problem) = state.authorize_flow_launch(request.headers()) {
-        return problem_response(problem);
-    }
-    let idempotency_key = match parse_idempotency_key(request.headers()) {
-        Ok(value) => value,
-        Err(problem) => return problem_response(problem),
-    };
-    if !single_content_type(request.headers())
-        .is_some_and(|value| media_type_matches(value, APPLICATION_JSON))
-    {
-        return problem_response(Problem::InvalidRequest);
-    }
-    let body = match read_body_bytes(request, state.max_body_bytes).await {
-        Ok(value) => value,
-        Err(problem) => return problem_response(problem),
-    };
-    let launch_uri = match decode_wallet_initiation_body(&body) {
-        Ok(value) => value,
-        Err(problem) => return problem_response(problem),
-    };
-    handle_offer_launch(state, launch_uri, idempotency_key).await
+    reply(
+        async {
+            state.authorize_control(request.headers())?;
+            let key = parse_idempotency_key(request.headers())?;
+            let input = read_rpc_request(request, state.max_body_bytes).await?;
+            let session = handle_offer_launch(&state, wallet_initiation_uri(input)?, key).await?;
+            Ok(pb::InitiateWalletResponse {
+                session: session.into(),
+            })
+        }
+        .await,
+    )
+}
+
+fn launch_key(
+    state: &HolderHarnessState,
+    headers: &HeaderMap,
+) -> Result<Zeroizing<String>, Problem> {
+    state.authorize_flow_launch(headers)?;
+    parse_idempotency_key(headers)
 }
 
 fn validate_control_token(token: &SecretString) -> Result<(), HolderHarnessControlError> {
@@ -362,51 +398,65 @@ fn validate_control_token(token: &SecretString) -> Result<(), HolderHarnessContr
     Ok(())
 }
 
-async fn handle_latest(State(state): State<HolderHarnessState>, headers: HeaderMap) -> Response {
-    if let Err(problem) = state.authorize_control(&headers) {
-        return problem_response(problem);
-    }
-    match state.latest() {
-        Ok(Some(record)) => json_message_response(&record),
-        Ok(None) => problem_response(Problem::NotFound),
-        Err(problem) => problem_response(problem),
-    }
+async fn handle_latest(
+    State(state): State<HolderHarnessState>,
+    request: Request<Body>,
+) -> Response {
+    reply(
+        async {
+            state.authorize_control(request.headers())?;
+            read_rpc_request::<pb::GetLatestSessionRequest>(request, state.max_body_bytes).await?;
+            let session = state.latest()?.ok_or(Problem::NotFound)?;
+            Ok(pb::GetLatestSessionResponse {
+                session: session.into(),
+            })
+        }
+        .await,
+    )
 }
 
-async fn handle_reset(State(state): State<HolderHarnessState>, headers: HeaderMap) -> Response {
-    if let Err(problem) = state.authorize_control(&headers) {
-        return problem_response(problem);
-    }
-    match state.reset() {
-        Ok(()) => json_response(StatusCode::NO_CONTENT, Vec::new()),
-        Err(problem) => problem_response(problem),
-    }
+async fn handle_reset(State(state): State<HolderHarnessState>, request: Request<Body>) -> Response {
+    reply(
+        async {
+            state.authorize_control(request.headers())?;
+            read_rpc_request::<pb::ResetSessionsRequest>(request, state.max_body_bytes).await?;
+            state.reset()?;
+            Ok(pb::ResetSessionsResponse::default())
+        }
+        .await,
+    )
 }
 
 async fn handle_offer_launch(
-    state: HolderHarnessState,
+    state: &HolderHarnessState,
     launch_uri: String,
-    idempotency_key: String,
-) -> Response {
-    // Credential Offer URIs can embed pre-authorized codes. Keep both raw
-    // control-plane values in zeroizing owners across every early return.
+    idempotency_key: Zeroizing<String>,
+) -> Result<pb::HolderHarnessOfferSession, Problem> {
+    // Credential Offer URIs can contain pre-authorized codes.
     let launch_uri = Zeroizing::new(launch_uri);
-    let idempotency_key = Zeroizing::new(idempotency_key);
-    let parsed = match parse_offer_launch(&launch_uri) {
-        Ok(value) => value,
-        Err(problem) => return problem_response(problem),
-    };
-    let flow = match state.drive_flow(&launch_uri, &idempotency_key).await {
-        Ok(value) => value,
-        Err(problem) => return problem_response(problem),
-    };
-    match state.record(parsed, flow) {
-        Ok(record) => json_message_response(&record),
-        Err(problem) => problem_response(problem),
+    let parsed = parse_offer_launch(&launch_uri)?;
+    let flow = state.drive_flow(&launch_uri, &idempotency_key).await?;
+    state.record(parsed, flow)
+}
+
+async fn read_rpc_request<M: OpenId4VciProtoJson>(
+    request: Request<Body>,
+    limit: usize,
+) -> Result<M, Problem> {
+    require_media_type(request.headers(), APPLICATION_PROTOBUF)?;
+    let body = read_body_bytes(request, limit).await?;
+    decode_harness_request(&body)
+}
+
+fn require_media_type(headers: &HeaderMap, expected: &str) -> Result<(), Problem> {
+    if single_content_type(headers).is_some_and(|value| media_type_matches(value, expected)) {
+        Ok(())
+    } else {
+        Err(Problem::UnsupportedMediaType)
     }
 }
 
-fn parse_idempotency_key(headers: &HeaderMap) -> Result<String, Problem> {
+fn parse_idempotency_key(headers: &HeaderMap) -> Result<Zeroizing<String>, Problem> {
     let mut values = headers.get_all(IDEMPOTENCY_KEY_HEADER).iter();
     let value = values.next().ok_or(Problem::InvalidRequest)?;
     if values.next().is_some() {
@@ -421,57 +471,16 @@ fn parse_idempotency_key(headers: &HeaderMap) -> Result<String, Problem> {
     {
         return Err(Problem::InvalidRequest);
     }
-    Ok(text.to_owned())
+    Ok(Zeroizing::new(text.to_owned()))
 }
 
 async fn read_body_bytes(
     request: Request<Body>,
     limit: usize,
-) -> Result<axum::body::Bytes, Problem> {
-    to_bytes(request.into_body(), limit)
+) -> Result<Zeroizing<Vec<u8>>, Problem> {
+    read_http_body(request.into_body(), limit)
         .await
         .map_err(|_| Problem::PayloadTooLarge)
-}
-
-fn decode_offer_body(content_type: Option<&str>, body: &[u8]) -> Result<String, Problem> {
-    if content_type.is_some_and(|value| media_type_matches(value, FORM_URLENCODED)) {
-        return std::str::from_utf8(body)
-            .map(|value| [OFFER_URI_BASE, "?", value].concat())
-            .map_err(|_| Problem::InvalidRequest);
-    }
-
-    if content_type.is_some_and(|value| media_type_matches(value, APPLICATION_JSON)) {
-        let text = core::str::from_utf8(body).map_err(|_| Problem::InvalidRequest)?;
-        let canonical =
-            Zeroizing::new(canonicalize_json_text(text).map_err(|_| Problem::InvalidRequest)?);
-        let launch: OfferLaunchBody =
-            serde_json::from_str(canonical.as_str()).map_err(|_| Problem::InvalidRequest)?;
-        return launch.into_offer_uri();
-    }
-
-    Err(Problem::InvalidRequest)
-}
-
-fn decode_wallet_initiation_body(body: &[u8]) -> Result<String, Problem> {
-    let text = core::str::from_utf8(body).map_err(|_| Problem::InvalidRequest)?;
-    let canonical =
-        Zeroizing::new(canonicalize_json_text(text).map_err(|_| Problem::InvalidRequest)?);
-    let initiation: WalletInitiationBody =
-        serde_json::from_str(canonical.as_str()).map_err(|_| Problem::InvalidRequest)?;
-    let offer = CredentialOffer::authorization_code(
-        initiation.credential_issuer,
-        vec![initiation.credential_configuration_id],
-        None,
-    )
-    .map_err(|_| Problem::InvalidRequest)?;
-    offer.to_uri().map_err(|_| Problem::InvalidRequest)
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct WalletInitiationBody {
-    credential_issuer: String,
-    credential_configuration_id: String,
 }
 
 #[path = "tests/axum_holder_harness_tests.rs"]

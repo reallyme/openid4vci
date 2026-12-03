@@ -1,0 +1,63 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.openid4vci.v1;
+
+option go_package = "github.com/reallyme/openid4vci/gen/go/reallyme/openid4vci/v1;openid4vciv1";
+option java_multiple_files = true;
+option java_outer_classname = "OidfCertificationProto";
+option java_package = "me.really.openid4vci.v1";
+
+enum OidfCertificationSummaryVersion {
+  OIDF_CERTIFICATION_SUMMARY_VERSION_UNSPECIFIED = 0;
+  OIDF_CERTIFICATION_SUMMARY_VERSION_V1 = 1;
+}
+
+enum OidfCertificationResult {
+  OIDF_CERTIFICATION_RESULT_UNSPECIFIED = 0;
+  OIDF_CERTIFICATION_RESULT_PASSED = 1;
+}
+
+message OidfCertificationSource {
+  string repository = 1;
+  // Full 20-byte Git SHA-1 object identifier.
+  bytes commit_sha1 = 2;
+  bool worktree_clean = 3;
+}
+
+message OidfIssuerCertificationSummary {
+  string base_url = 1; // reallyme:sensitive
+  string redacted_config = 2;
+  bytes binary_sha256 = 3;
+}
+
+message OidfWalletCertificationSummary {
+  string harness_endpoint = 1; // reallyme:sensitive
+  string harness_health_endpoint = 2; // reallyme:sensitive
+  string redacted_config = 3;
+  OidfCertificationSource implementation_source = 4;
+  bytes binary_sha256 = 5;
+  uint32 evidence_count = 6;
+  string evidence_directory = 7;
+}
+
+// The runners persist this record as summary.pb after validating the profile.
+// The OIDF suite export and its redacted configuration retain their own formats.
+message OidfCertificationSummary {
+  OidfCertificationSummaryVersion schema_version = 1;
+  OidfCertificationSource adapter_source = 2;
+  string profile_id = 3;
+  string plan_id = 4;
+  string plan_expression = 5;
+  string oidf_alias = 6; // reallyme:sensitive
+  OidfCertificationResult result = 7;
+  bytes suite_commit_sha1 = 8;
+  bytes suite_export_sha256 = 9;
+  oneof implementation {
+    OidfIssuerCertificationSummary issuer = 10;
+    OidfWalletCertificationSummary wallet = 11;
+  }
+}
