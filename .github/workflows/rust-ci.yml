@@ -99,7 +99,8 @@ jobs:
         uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: ripgrep@16.0.0
-          fallback: none
+          # Keep the pinned version when the installer has no binary manifest.
+          fallback: cargo-install
 
       - name: Prove policy scripts fail closed when ripgrep is unavailable or fails
         run: scripts/test-policy-tool-failures.sh
