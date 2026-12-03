@@ -210,18 +210,20 @@ jobs:
       RELEASE_SHA: ${{ needs.verify-preflight.outputs.release_sha }}
       RELEASE_VERSION: ${{ needs.verify-preflight.outputs.release_version }}
     steps:
+      - name: Checkout verified release commit without credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.verify-preflight.outputs.release_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The root checkout cleans the workspace, so install the nested runner afterward.
       - name: Checkout publication privacy runner
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
           ref: 6586332b039ac6ca9723bc09bfc3003359132a6f # v0.9.13
           path: .release-readiness
-          persist-credentials: false
-      - name: Checkout verified release commit without credentials
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.verify-preflight.outputs.release_sha }}
-          fetch-depth: 0
           persist-credentials: false
 
       - name: Install Rust toolchain
@@ -265,6 +267,9 @@ jobs:
           RELEASE_ATTESTATION_CRATE_DIRECTORY: reviewed-crates
 
         run: node scripts/verify_release_attestation.mjs
+
+      - name: Verify publication privacy before uploading crates
+        run: node .release-readiness/scripts/repository-privacy.mjs --staged
 
       - name: Publish crates in reviewed dependency order
         id: publish_crates

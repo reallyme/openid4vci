@@ -1005,6 +1005,23 @@ assertContains(
 );
 assertWorkflowJobScalar(cratesReleaseWorkflow, "publish", "environment", "crates-io");
 assertWorkflowJobScalar(cratesReleaseWorkflow, "publish", "timeout-minutes", "120");
+const publicationJobLines = workflowJobLines(cratesReleaseWorkflow, "publish");
+const publicationStepIndices = [
+  "Checkout verified release commit without credentials",
+  "Checkout publication privacy runner",
+  "Verify publication privacy before uploading crates",
+  "Publish crates in reviewed dependency order",
+].map((name) => publicationJobLines.indexOf(`      - name: ${name}`));
+if (publicationStepIndices.some((index, position) =>
+  index < 0 || (position > 0 && index <= publicationStepIndices[position - 1]))) {
+  fail(`${cratesReleaseWorkflow} must check out the source, check out the privacy runner, and run the privacy check before publishing`);
+}
+shared.assertWorkflowRunStep(
+  cratesReleaseWorkflow,
+  "Verify publication privacy before uploading crates",
+  "node .release-readiness/scripts/repository-privacy.mjs --staged",
+  "publish",
+);
 assertWorkflowJobNotContains(cratesReleaseWorkflow, "publish", "id-token:");
 assertWorkflowJobNotContains(cratesReleaseWorkflow, "publish", "rust-cache");
 assertWorkflowJobNotContains(
