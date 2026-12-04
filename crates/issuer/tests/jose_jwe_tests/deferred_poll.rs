@@ -28,8 +28,10 @@ use super::{
 };
 
 const TRANSACTION: &str = "transaction-1";
+const OTHER_TRANSACTION: &str = "different-transaction";
 const CONFIGURATION: &str = "pid";
 const ISSUER_KEY_ID: &str = "issuer-key-1";
+const POLL_INTERVAL_SECONDS: u64 = 1;
 const NOW: u64 = 1_700_000_000;
 const EXPIRY: u64 = 1_700_000_060;
 
@@ -70,7 +72,7 @@ fn deferred_jwe_uses_each_polls_key_and_rejects_invalid_polls_before_resolution(
     )?;
     let resolver = DeferredFixture {
         store: &store,
-        pending: Cell::new(true),
+        pending_transaction_id: Cell::new(Some(TRANSACTION)),
         calls: Cell::new(0),
     };
     let poll = |encryption| {
@@ -85,8 +87,11 @@ fn deferred_jwe_uses_each_polls_key_and_rejects_invalid_polls_before_resolution(
     };
     let pending = decode_poll(poll(earlier)?, true, &earlier_private, &current_private)?;
     assert_eq!(pending.transaction_id.as_deref(), Some(TRANSACTION));
+    assert_eq!(pending.interval, Some(POLL_INTERVAL_SECONDS));
+    assert!(pending.credentials.is_none());
+    assert!(pending.notification_id.is_none());
     assert_eq!(resolver.calls.get(), 1);
-    resolver.pending.set(false);
+    resolver.pending_transaction_id.set(None);
 
     let mut unadvertised = current.clone();
     unadvertised.enc = "A256GCM".to_owned();
@@ -103,6 +108,42 @@ fn deferred_jwe_uses_each_polls_key_and_rejects_invalid_polls_before_resolution(
     let ready = decode_poll(poll(current)?, false, &current_private, &earlier_private)?;
     assert_eq!(ready.credentials.as_ref().map(Vec::len), Some(1));
     assert_eq!(resolver.calls.get(), 2);
+    Ok(())
+}
+
+#[test]
+fn encrypted_deferred_poll_rejects_mismatched_pending_transaction_id() -> IssuerResult<()> {
+    let (issuer_public, issuer_private) = keypair(3)?;
+    let (wallet_public, _) = keypair(7)?;
+    let decryptor = JoseJweCredentialRequestDecryptor::new(JoseJwePrivateKey::p256(
+        issuer_private.to_vec(),
+        Some(ISSUER_KEY_ID.to_owned()),
+    )?);
+    let input = encrypted_poll(
+        response_encryption(&wallet_public)?,
+        &issuer_public,
+        &decryptor,
+    )?;
+    let authorization =
+        IssuanceAuthorization::new(CONFIGURATION.to_owned(), "subject".to_owned(), [1; 32])?;
+    let store = InMemoryDeferredStore::new();
+    let resolver = DeferredFixture {
+        store: &store,
+        pending_transaction_id: Cell::new(Some(OTHER_TRANSACTION)),
+        calls: Cell::new(0),
+    };
+    let result = handle_deferred_credential_request_body(
+        &authorization,
+        &input,
+        &config(),
+        &resolver,
+        &JoseJweCredentialResponseEncryptor::new(),
+    );
+    assert_eq!(
+        result.err().map(|error| error.status()),
+        Some(IssuerStatus::EncodingFailed)
+    );
+    assert_eq!(resolver.calls.get(), 1);
     Ok(())
 }
 
@@ -202,7 +243,7 @@ fn config() -> CredentialEndpointConfig {
 
 struct DeferredFixture<'a> {
     store: &'a dyn DeferredStore,
-    pending: Cell<bool>,
+    pending_transaction_id: Cell<Option<&'static str>>,
     calls: Cell<u32>,
 }
 
@@ -218,9 +259,12 @@ impl DeferredIssuer for DeferredFixture<'_> {
             .checked_add(1)
             .ok_or(IssuerError::new(IssuerStatus::StorageUnavailable))?;
         self.calls.set(calls);
-        if self.pending.get() {
-            let response = CredentialResponse::deferred(transaction_id.to_owned(), 1)
-                .map_err(|_| IssuerError::new(IssuerStatus::EncodingFailed))?;
+        if let Some(pending_transaction_id) = self.pending_transaction_id.get() {
+            let response = CredentialResponse::deferred(
+                pending_transaction_id.to_owned(),
+                POLL_INTERVAL_SECONDS,
+            )
+            .map_err(|_| IssuerError::new(IssuerStatus::EncodingFailed))?;
             return Ok(DeferredResolution::new(IssuanceOutcome::Deferred(response)));
         }
         let response = self.store.take(transaction_id, NOW)?.encode_response(

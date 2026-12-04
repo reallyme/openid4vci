@@ -39,8 +39,36 @@ const OTHER_TOKEN: &str = "other-token";
 const OWNER_CLAIM: &str = "owner-claim";
 const CONCURRENT_CLAIM: &str = "concurrent-claim";
 const EXPIRES_AT: &str = "expires-at";
+const OTHER_TRANSACTION: &str = "different-transaction";
+const POLL_INTERVAL_SECONDS: u64 = 5;
 const START: i64 = 10;
 const DEADLINE: i64 = 20;
+
+#[tokio::test]
+async fn pending_deferred_poll_preserves_request_transaction_id() -> Result<(), RouteTestError> {
+    let response = poll(pending_router(OWNER_CLAIM)?, OWNER_TOKEN, OWNER_CLAIM).await?;
+    assert_eq!(
+        response,
+        (
+            StatusCode::ACCEPTED,
+            json!({"transaction_id": OWNER_CLAIM, "interval": POLL_INTERVAL_SECONDS}),
+        )
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn pending_deferred_poll_rejects_mismatched_transaction_id() -> Result<(), RouteTestError> {
+    let response = poll(pending_router(OTHER_TRANSACTION)?, OWNER_TOKEN, OWNER_CLAIM).await?;
+    assert_eq!(
+        response,
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            json!({"error": "invalid_credential_request"}),
+        )
+    );
+    Ok(())
+}
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn deferred_claims_require_the_owner_and_are_single_use_until_expiry(
@@ -93,6 +121,29 @@ async fn deferred_claims_require_the_owner_and_are_single_use_until_expiry(
     clock.0.store(DEADLINE, Ordering::SeqCst);
     assert_invalid_transaction(poll(router, OWNER_TOKEN, EXPIRES_AT).await?);
     Ok(())
+}
+
+fn pending_router(response_transaction_id: &'static str) -> Result<Router, RouteTestError> {
+    let mut configuration = parts()?;
+    configuration.access_token_validator = Arc::new(GrantValidator);
+    configuration.deferred_issuer = Arc::new(PendingResolver(response_transaction_id));
+    AxumIssuerState::new(configuration)
+        .map(issuer_router)
+        .map_err(|_| RouteTestError::State)
+}
+
+struct PendingResolver(&'static str);
+
+impl DeferredIssuer for PendingResolver {
+    fn resolve_deferred(
+        &self,
+        _authorization: &IssuanceAuthorization,
+        _transaction: &str,
+    ) -> IssuerResult<DeferredResolution> {
+        let response = CredentialResponse::deferred(self.0.to_owned(), POLL_INTERVAL_SECONDS)
+            .map_err(|_| IssuerError::new(IssuerStatus::EncodingFailed))?;
+        Ok(DeferredResolution::new(IssuanceOutcome::Deferred(response)))
+    }
 }
 
 async fn concurrent_poll(

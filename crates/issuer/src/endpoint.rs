@@ -61,6 +61,7 @@ pub trait CredentialIssuer {
 /// Resolves a deferred credential transaction.
 pub trait DeferredIssuer {
     /// Returns a final or still-deferred response for the transaction.
+    /// A pending response must repeat the requested transaction identifier.
     /// Response encryption is deliberately selected from the current Deferred
     /// Credential Request, as required by OpenID4VCI 1.0 §9.1.
     fn resolve_deferred(
@@ -392,6 +393,15 @@ fn resolve_deferred_credential_request(
     response
         .validate()
         .map_err(|_| IssuerError::new(IssuerStatus::EncodingFailed))?;
+    // OpenID4VCI 1.0 §9.2 binds a pending response to the current poll. Check
+    // the resolver output before it can be serialized or encrypted.
+    if response
+        .transaction_id
+        .as_deref()
+        .is_some_and(|transaction_id| transaction_id != request.transaction_id.as_str())
+    {
+        return Err(IssuerError::new(IssuerStatus::EncodingFailed));
+    }
     Ok(response)
 }
 
