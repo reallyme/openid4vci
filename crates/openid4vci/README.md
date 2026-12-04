@@ -28,7 +28,7 @@ only one layer can depend on the corresponding focused crate directly.
 
 ```toml
 [dependencies]
-reallyme-openid4vci = "0.4.0"
+reallyme-openid4vci = "0.4.1"
 ```
 
 The default feature set enables the native issuer and wallet surfaces, profile
@@ -64,7 +64,7 @@ composition:
 
 ```toml
 [dependencies]
-reallyme-openid4vci = { version = "0.4.0", default-features = false, features = ["native", "profiles"] }
+reallyme-openid4vci = { version = "0.4.1", default-features = false, features = ["native", "profiles"] }
 ```
 
 ## Ownership boundary

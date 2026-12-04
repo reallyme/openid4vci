@@ -6,8 +6,8 @@
       "path": "Cargo.lock",
       "name": "slh-dsa",
       "current": "0.2.0-rc.5",
-      "latest": "0.1.0",
-      "reason": "reallyme-crypto-slh-dsa 0.5.1 requires =0.2.0-rc.5. The latest stable 0.1.0 is older than the required prerelease. Replacing it requires a Crypto provider release; do not downgrade or patch the cryptographic provider.",
+      "latest": "0.2.0",
+      "reason": "reallyme-crypto-slh-dsa 0.5.1 requires exactly 0.2.0-rc.5, which excludes stable 0.2.0. A Crypto provider release that supports stable 0.2.0 is required.",
       "expires": "2026-12-30"
     },
     {
@@ -15,8 +15,8 @@
       "path": "fuzz/Cargo.lock",
       "name": "slh-dsa",
       "current": "0.2.0-rc.5",
-      "latest": "0.1.0",
-      "reason": "reallyme-crypto-slh-dsa 0.5.1 requires =0.2.0-rc.5. The latest stable 0.1.0 is older than the required prerelease. Replacing it requires a Crypto provider release; do not downgrade or patch the cryptographic provider.",
+      "latest": "0.2.0",
+      "reason": "reallyme-crypto-slh-dsa 0.5.1 requires exactly 0.2.0-rc.5, which excludes stable 0.2.0. A Crypto provider release that supports stable 0.2.0 is required.",
       "expires": "2026-12-30"
     },
     {

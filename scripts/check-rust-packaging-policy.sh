@@ -38,19 +38,6 @@ require_manifest_text "crates/openid4vci/Cargo.toml" 'publish = true'
 require_manifest_text "Cargo.toml" 'license = "MIT OR Apache-2.0"'
 require_manifest_text "Cargo.toml" 'package = "reallyme-openid4vci-types"'
 require_manifest_text "Cargo.toml" 'package = "reallyme-openid4vci-proto"'
-require_manifest_text "Cargo.toml" 'reallyme-jose = { version = "0.8.0", default-features = false }'
-require_manifest_text "Cargo.toml" 'reallyme-crypto = { version = "0.5.1", default-features = false }'
-require_manifest_text "Cargo.toml" 'reallyme-credential = { version = "=0.8.0", default-features = false }'
-require_manifest_text "Cargo.toml" 'reallyme-credential-status = { version = "=0.8.0", default-features = false }'
-require_manifest_text "Cargo.toml" 'reallyme-ssi-proto = { version = "=0.8.0", default-features = false }'
-require_manifest_text "Cargo.toml" 'reallyme-openid-oauth = { version = "=0.8.0", default-features = false }'
-require_manifest_text "Cargo.toml" 'reallyme-openid4vc-profiles = { version = "=0.8.0", default-features = false }'
-require_manifest_text "Cargo.toml" 'reallyme-trust-core = { version = "=0.8.0", default-features = false }'
-require_manifest_text "Cargo.toml" 'envelopes-x509 = { package = "reallyme-trust-x509", version = "=0.8.0", default-features = false }'
-require_manifest_text "Cargo.toml" 'reallyme-mdoc = { version = "=0.8.0", default-features = false }'
-require_manifest_text "Cargo.toml" 'reallyme-revocation = { version = "=0.8.0", default-features = false }'
-require_manifest_text "Cargo.toml" 'reallyme-zk-api = { version = "=0.4.1", default-features = false }'
-require_manifest_text "crates/http/Cargo.toml" 'reallyme-sd-jwt = { version = "=0.8.0", default-features = false, features = ["native"] }'
 
 if awk '
   index($0, "path = \"../ssi/") { invalid = 1 }
@@ -61,95 +48,12 @@ if awk '
   status=1
 fi
 
-# Verify the SSI and ZK registry sources and checksums in both lockfiles.
+# Apply the same ReallyMe registry and version policy to the workspace and fuzz graphs.
 node scripts/check-ssi-remote-resolution.mjs
 
 for private_manifest in conformance/Cargo.toml; do
   require_manifest_text "${private_manifest}" 'publish = false'
 done
-
-is_allowed_registry_reallyme_package() {
-  local package_name="$1"
-  local package_version="$2"
-
-  case "${package_name}" in
-    reallyme-buffa | reallyme-buffa-types | reallyme-buffa-descriptor)
-      [[ "${package_version}" == "0.1.3" ]]
-      ;;
-    reallyme-crypto | reallyme-crypto-*)
-      [[ "${package_version}" =~ ^0\.5\.[1-9][0-9]*$ ]]
-      ;;
-    reallyme-codec | reallyme-codec-*)
-      [[ "${package_version}" == 0.4.* ]]
-      ;;
-    reallyme-jose | reallyme-jose-*)
-      [[ "${package_version}" =~ ^0\.8\.(0|[1-9][0-9]*)$ ]]
-      ;;
-    reallyme-cose | reallyme-cose-*)
-      [[ "${package_version}" =~ ^0\.5\.[1-9][0-9]*$ ]]
-      ;;
-    reallyme-zk-api)
-      [[ "${package_version}" == "0.4.1" ]]
-      ;;
-    reallyme-credential | reallyme-credential-audit | reallyme-credential-claims | reallyme-credential-status | \
-      reallyme-mdoc | reallyme-sd-jwt | reallyme-openid-oauth | \
-      reallyme-openid4vc-profiles | reallyme-revocation | reallyme-ssi-core | reallyme-ssi-proto | \
-      reallyme-trust-core | reallyme-trust-x509)
-      [[ "${package_version}" == "0.8.0" ]]
-      ;;
-    *)
-      return 1
-      ;;
-  esac
-}
-
-if [[ -f Cargo.lock ]]; then
-  if awk '
-    function flush_package() {
-      if (reallyme && registry_source) {
-        print package_name "\t" package_version
-      }
-    }
-    /^\[\[package\]\]/ {
-      flush_package()
-      reallyme = 0
-      registry_source = 0
-      package_name = ""
-      package_version = ""
-      next
-    }
-    /^name = "reallyme-/ {
-      reallyme = 1
-      package_name = $0
-      sub(/^name = "/, "", package_name)
-      sub(/"$/, "", package_name)
-      next
-    }
-    /^version = "/ {
-      package_version = $0
-      sub(/^version = "/, "", package_version)
-      sub(/"$/, "", package_version)
-      next
-    }
-    /^source = "registry\+https:\/\/github.com\/rust-lang\/crates.io-index"/ {
-      registry_source = 1
-      next
-    }
-    END {
-      flush_package()
-    }
-  ' Cargo.lock | while IFS=$'\t' read -r package_name package_version; do
-    if is_allowed_registry_reallyme_package "${package_name}" "${package_version}"; then
-      continue
-    fi
-    printf '%s\n' "error: ${package_name} ${package_version} is not an approved independently released ReallyMe foundation package" >&2
-    exit 1
-  done; then
-    :
-  else
-    status=1
-  fi
-fi
 
 while IFS= read -r manifest; do
   crate_type_block="$(

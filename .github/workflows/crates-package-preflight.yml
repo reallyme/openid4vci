@@ -13,7 +13,7 @@ on:
         description: Crate version to preflight
         required: true
         type: string
-        default: 0.4.0
+        default: 0.4.1
       source_sha:
         description: Full commit SHA of the current main branch with successful Required CI
         required: true

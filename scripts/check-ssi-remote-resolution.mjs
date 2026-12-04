@@ -9,58 +9,61 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const cratesIoSource = "registry+https://github.com/rust-lang/crates.io-index";
+const ssiMinimum = "0.8.2";
+const generatorRuntime = "reallyme-buffa";
 const manifestDependencies = [
-  { manifest: "Cargo.toml", name: "buffa", packageName: "reallyme-buffa", version: "0.1.3" },
+  { manifest: "Cargo.toml", name: "buffa", packageName: generatorRuntime, version: "0.1.3" },
   { manifest: "Cargo.toml", name: "reallyme-codec-proto", version: "0.4.7" },
   { manifest: "Cargo.toml", name: "reallyme-jose", version: "0.8.0" },
   { manifest: "Cargo.toml", name: "reallyme-codec", version: "0.4.7" },
   { manifest: "Cargo.toml", name: "reallyme-crypto", version: "0.5.1" },
-  { manifest: "Cargo.toml", name: "reallyme-credential", version: "0.8.0" },
+  { manifest: "Cargo.toml", name: "reallyme-credential", version: ssiMinimum },
   {
     manifest: "Cargo.toml",
     name: "reallyme-credential-status",
-    version: "0.8.0",
+    version: ssiMinimum,
   },
-  { manifest: "Cargo.toml", name: "reallyme-ssi-proto", version: "0.8.0" },
+  { manifest: "Cargo.toml", name: "reallyme-ssi-proto", version: ssiMinimum },
   {
     manifest: "Cargo.toml",
     name: "reallyme-openid-oauth",
-    version: "0.8.0",
+    version: ssiMinimum,
   },
   {
     manifest: "Cargo.toml",
     name: "reallyme-openid4vc-profiles",
-    version: "0.8.0",
+    version: ssiMinimum,
   },
   {
     manifest: "Cargo.toml",
     name: "reallyme-trust-core",
-    version: "0.8.0",
+    version: ssiMinimum,
   },
   {
     manifest: "Cargo.toml",
     name: "envelopes-x509",
     packageName: "reallyme-trust-x509",
-    version: "0.8.0",
+    version: ssiMinimum,
   },
-  { manifest: "Cargo.toml", name: "reallyme-mdoc", version: "0.8.0" },
+  { manifest: "Cargo.toml", name: "reallyme-mdoc", version: ssiMinimum },
   {
     manifest: "Cargo.toml",
     name: "reallyme-revocation",
-    version: "0.8.0",
+    version: ssiMinimum,
   },
   { manifest: "Cargo.toml", name: "reallyme-cose", version: "0.5.1" },
   { manifest: "Cargo.toml", name: "reallyme-zk-api", version: "0.4.1" },
   {
     manifest: "crates/http/Cargo.toml",
     name: "reallyme-sd-jwt",
-    version: "0.8.0",
+    version: ssiMinimum,
   },
   {
     manifest: "fuzz/Cargo.toml",
     name: "reallyme-crypto",
     version: "0.5.1",
   },
+  { manifest: "fuzz/Cargo.toml", name: "reallyme-codec", version: "0.4.7" },
 ];
 const rootLockedDependencies = [
   { name: "reallyme-buffa", version: "0.1.3" },
@@ -69,25 +72,38 @@ const rootLockedDependencies = [
   { name: "reallyme-jose-proto", version: "0.8.0" },
   { name: "reallyme-codec", version: "0.4.7" },
   { name: "reallyme-crypto", version: "0.5.1" },
-  { name: "reallyme-credential", version: "0.8.0" },
-  { name: "reallyme-credential-audit", version: "0.8.0" },
-  { name: "reallyme-credential-claims", version: "0.8.0" },
-  { name: "reallyme-credential-status", version: "0.8.0" },
-  { name: "reallyme-ssi-core", version: "0.8.0" },
-  { name: "reallyme-ssi-proto", version: "0.8.0" },
-  { name: "reallyme-openid-oauth", version: "0.8.0" },
-  { name: "reallyme-openid4vc-profiles", version: "0.8.0" },
-  { name: "reallyme-trust-core", version: "0.8.0" },
-  { name: "reallyme-trust-x509", version: "0.8.0" },
-  { name: "reallyme-mdoc", version: "0.8.0" },
-  { name: "reallyme-revocation", version: "0.8.0" },
+  { name: "reallyme-credential", version: ssiMinimum },
+  { name: "reallyme-credential-audit", version: ssiMinimum },
+  { name: "reallyme-credential-claims", version: ssiMinimum },
+  { name: "reallyme-credential-status", version: ssiMinimum },
+  { name: "reallyme-ssi-core", version: ssiMinimum },
+  { name: "reallyme-ssi-proto", version: ssiMinimum },
+  { name: "reallyme-openid-oauth", version: ssiMinimum },
+  { name: "reallyme-openid4vc-profiles", version: ssiMinimum },
+  { name: "reallyme-trust-core", version: ssiMinimum },
+  { name: "reallyme-trust-x509", version: ssiMinimum },
+  { name: "reallyme-mdoc", version: ssiMinimum },
+  { name: "reallyme-revocation", version: ssiMinimum },
   { name: "reallyme-cose", version: "0.5.1" },
-  { name: "reallyme-sd-jwt", version: "0.8.0" },
+  { name: "reallyme-sd-jwt", version: ssiMinimum },
   { name: "reallyme-zk-api", version: "0.4.1" },
 ];
-const fuzzLockedDependencies = rootLockedDependencies.filter(
-  ({ name }) => name !== "reallyme-mdoc" && name !== "reallyme-sd-jwt",
-);
+const rootMinimums = new Map(rootLockedDependencies.map(({ name, version }) => [name, version]));
+const fuzzMinimums = new Map(rootMinimums);
+fuzzMinimums.delete("reallyme-mdoc");
+fuzzMinimums.delete("reallyme-sd-jwt");
+const localPackages = new Set([
+  "reallyme-openid4vci",
+  "reallyme-openid4vci-proto",
+  "reallyme-openid4vci-types",
+  "reallyme-openid4vci-wallet",
+]);
+const transitiveFamilies = [
+  ["reallyme-codec-", "0.4.0"],
+  ["reallyme-cose-", "0.5.1"],
+  ["reallyme-crypto-", "0.5.1"],
+  ["reallyme-jose-", "0.8.0"],
+];
 
 function fail(message) {
   console.error(`published dependency resolution check failed: ${message}`);
@@ -98,13 +114,8 @@ function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 }
 
-// These 0.x contracts permit patch releases within the reviewed minor version.
-function isCompatiblePatchPackage(name) {
-  return /^reallyme-(?:codec|crypto|cose|jose)(?:-|$)/u.test(name);
-}
-
-function matchesLockedVersion(name, minimum, actual) {
-  if (!isCompatiblePatchPackage(name)) return actual === minimum;
+// These 0.x contracts permit stable patches within the reviewed minor version.
+function matchesCompatibleVersion(minimum, actual) {
   if (typeof actual !== "string") return false;
   const stable = /^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)$/u;
   const floor = stable.exec(minimum);
@@ -128,29 +139,37 @@ for (const { manifest, name, packageName = name, version } of manifestDependenci
   }
 
   const declaration = matches[0][1];
-  const compatiblePatches = isCompatiblePatchPackage(packageName);
-  const versionPattern = new RegExp(
-    compatiblePatches
-      ? `version\\s*=\\s*"(?:\\^)?${escapeRegExp(version)}"`
-      : `version\\s*=\\s*"=${escapeRegExp(version)}"`,
-    "u",
-  );
-  if (!versionPattern.test(declaration)) {
-    fail(compatiblePatches
-      ? `${manifest} ${name} must allow compatible patches from ${version}`
-      : `${manifest} ${name} must use exact version =${version}`);
+  const requirement = declaration.match(/(?:^|,)\s*version\s*=\s*"([^"]+)"/u)?.[1];
+  const pinnedRuntime = packageName === generatorRuntime;
+  const minimum = pinnedRuntime ? version : requirement?.replace(/^\^/u, "");
+  if (pinnedRuntime && requirement !== `=${version}`) {
+    fail(`${manifest} ${name} must match the protobuf generator at =${version}`);
+  }
+  if (!pinnedRuntime && !matchesCompatibleVersion(version, minimum)) {
+    fail(`${manifest} ${name} must allow compatible patches from ${version}`);
   }
   if (/\b(?:git|path|registry)\s*=/u.test(declaration)) {
     fail(`${manifest} ${name} must resolve from crates.io`);
   }
-  if (
-    packageName !== name &&
-    !new RegExp(
-      `package\\s*=\\s*"${escapeRegExp(packageName)}"`,
-      "u",
-    ).test(declaration)
-  ) {
+  const declaredPackage = declaration.match(/(?:^|,)\s*package\s*=\s*"([^"]+)"/u)?.[1] ?? name;
+  if (declaredPackage !== packageName) {
     fail(`${manifest} ${name} must select package ${packageName}`);
+  }
+  if (manifest !== "fuzz/Cargo.toml" && !pinnedRuntime &&
+      !/(?:^|,)\s*default-features\s*=\s*false\s*(?:,|$)/u.test(declaration)) {
+    fail(`${manifest} ${name} must disable default features`);
+  }
+  if (name === "reallyme-sd-jwt" && !/(?:^|,)\s*features\s*=\s*\[\s*"native"\s*\]/u.test(declaration)) {
+    fail(`${manifest} ${name} must select only its native feature`);
+  }
+
+  // The fuzz workspace inherits the member manifests and can also raise its own floor.
+  const applicableLockfiles = manifest === "fuzz/Cargo.toml" ? [fuzzMinimums] : [rootMinimums, fuzzMinimums];
+  for (const minimums of applicableLockfiles) {
+    const previous = minimums.get(packageName);
+    if (previous !== undefined && matchesCompatibleVersion(previous, minimum)) {
+      minimums.set(packageName, minimum);
+    }
   }
 }
 
@@ -166,36 +185,53 @@ function readLockedPackages(lockfile) {
     }));
 }
 
-function validateLockedPackage(lockfile, packages, expected) {
-  const matches = packages.filter(({ name }) => name === expected.name);
-  if (matches.length !== 1) {
-    fail(`${lockfile} must contain exactly one ${expected.name} package`);
+function approvedTransitiveMinimum(name) {
+  if (name === "reallyme-buffa-descriptor" || name === "reallyme-buffa-types") {
+    return "0.1.3";
   }
-
-  const [cargoPackage] = matches;
-  if (
-    !matchesLockedVersion(expected.name, expected.version, cargoPackage.version) ||
-    cargoPackage.source !== cratesIoSource
-  ) {
-    fail(
-      `${lockfile} must resolve ${expected.name} ${expected.version} from crates.io`,
-    );
-  }
-  if (cargoPackage.checksum === undefined) {
-    fail(`${lockfile} must lock the crates.io checksum for ${expected.name}`);
-  }
+  return transitiveFamilies.find(([prefix]) => name.startsWith(prefix))?.[1];
 }
 
-const rootPackages = readLockedPackages("Cargo.lock");
-for (const expected of rootLockedDependencies) {
-  validateLockedPackage("Cargo.lock", rootPackages, expected);
+function validateLockfile(lockfile, requiredMinimums) {
+  const minimums = new Map(requiredMinimums);
+  const packagesByName = new Map();
+  for (const entry of readLockedPackages(lockfile)) {
+    const { name, source } = entry;
+    if (!name?.startsWith("reallyme-") || (localPackages.has(name) && source === undefined)) {
+      continue;
+    }
+    const minimum = minimums.get(name) ?? rootMinimums.get(name) ?? approvedTransitiveMinimum(name);
+    if (minimum === undefined) {
+      fail(`${lockfile} ${name} is not an approved independently released ReallyMe foundation package`);
+    }
+    if (packagesByName.has(name)) {
+      fail(`${lockfile} must contain exactly one ${name} package`);
+    }
+    packagesByName.set(name, entry);
+    minimums.set(name, minimum);
+  }
+
+  for (const [name, minimum] of minimums) {
+    const entry = packagesByName.get(name);
+    if (entry === undefined) {
+      fail(`${lockfile} must contain exactly one ${name} package`);
+    }
+    if (name === generatorRuntime) {
+      if (entry.version !== minimum || entry.source !== cratesIoSource) {
+        fail(`${lockfile} must resolve the generator runtime ${name} ${minimum} from crates.io`);
+      }
+    } else if (!matchesCompatibleVersion(minimum, entry.version) || entry.source !== cratesIoSource) {
+      fail(`${lockfile} must resolve ${name} ${minimum} or a compatible patch from crates.io`);
+    }
+    if (entry.checksum === undefined) {
+      fail(`${lockfile} must lock the crates.io checksum for ${name}`);
+    }
+  }
+  return packagesByName.size;
 }
 
-const fuzzPackages = readLockedPackages("fuzz/Cargo.lock");
-for (const expected of fuzzLockedDependencies) {
-  validateLockedPackage("fuzz/Cargo.lock", fuzzPackages, expected);
-}
-
+const rootCount = validateLockfile("Cargo.lock", rootMinimums);
+const fuzzCount = validateLockfile("fuzz/Cargo.lock", fuzzMinimums);
 console.log(
-  `dependency resolution check passed for ${rootLockedDependencies.length} registry crates`,
+  `dependency resolution check passed for ${rootCount} workspace and ${fuzzCount} fuzz registry crates`,
 );

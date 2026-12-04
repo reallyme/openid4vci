@@ -7,10 +7,13 @@
     {
       "matchManagers": ["cargo"],
       "matchPackageNames": [
+        "reallyme-credential",
+        "reallyme-credential-status",
         "reallyme-mdoc",
         "reallyme-openid-oauth",
         "reallyme-openid4vc-profiles",
         "reallyme-revocation",
+        "reallyme-sd-jwt",
         "reallyme-ssi-proto",
         "reallyme-trust-core",
         "reallyme-trust-x509"

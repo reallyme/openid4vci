@@ -24,7 +24,7 @@ const expected = Object.freeze({
   repository: "reallyme/openid4vci",
   runId: 123,
   releaseSha,
-  releaseVersion: "0.4.0",
+  releaseVersion: "0.4.1",
 });
 const attestation = (overrides = {}) => ({
   schema: "reallyme.openid4vci.crates_preflight.v5",
@@ -189,7 +189,7 @@ test("automatic resolution selects the latest exact successful preflight", () =>
   assert.equal(latest.id, 123);
 });
 
-test("the preflight workflow title qualifies a successful 0.4.0 run", () => {
+test("the preflight workflow title qualifies a successful 0.4.1 run", () => {
   const workflow = readFileSync(
     new URL("../.github/workflows/crates-package-preflight.yml", import.meta.url),
     "utf8",

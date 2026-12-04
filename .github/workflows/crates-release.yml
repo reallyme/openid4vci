@@ -13,7 +13,7 @@ on:
         description: Release version from the successful package preflight
         required: true
         type: string
-        default: 0.4.0
+        default: 0.4.1
       source_sha:
         description: Copy the full source SHA from this ecosystem's successful package preflight summary
         required: true
@@ -470,8 +470,9 @@ jobs:
           fi
           while IFS= read -r evidence; do
             asset_name="${evidence##*/}"
-            if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-                --json assets --jq '.assets[].name' | grep -Fxq "$asset_name"; then
+            existing_assets="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+              --json assets --jq '.assets[].name')"
+            if ! grep -Fxq "$asset_name" <<<"$existing_assets"; then
               gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" "$evidence"
             fi
           done < <(find release-evidence -maxdepth 1 -type f \

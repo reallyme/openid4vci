@@ -500,10 +500,6 @@ assertContains(
   "ProtoCodecResult<Zeroizing<Vec<u8>>>",
 );
 assertContains("Cargo.toml", 'license = "MIT OR Apache-2.0"');
-assertContains(
-  "Cargo.toml",
-  'reallyme-zk-api = { version = "=0.4.1", default-features = false }',
-);
 assertContains("README.md", "[MIT License](LICENSE-MIT)");
 assertContains("README.md", "[Apache License, Version 2.0](LICENSE-APACHE)");
 assertContains(
@@ -655,10 +651,13 @@ if (renovateConfig.minimumReleaseAge !== "7 days") {
   fail("Renovate must enforce the dependency release cooling-off period");
 }
 const requiredGroupedSsiPackages = [
+  "reallyme-credential",
+  "reallyme-credential-status",
   "reallyme-mdoc",
   "reallyme-openid-oauth",
   "reallyme-openid4vc-profiles",
   "reallyme-revocation",
+  "reallyme-sd-jwt",
   "reallyme-ssi-proto",
   "reallyme-trust-core",
   "reallyme-trust-x509",
