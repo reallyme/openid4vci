@@ -46,7 +46,7 @@ jobs:
           cache-bin: false
 
       - name: Install cargo-semver-checks
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-semver-checks@0.52.0
 
@@ -86,7 +86,7 @@ jobs:
           cache-bin: false
 
       - name: Install nextest
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-nextest@0.9.152
 
@@ -96,7 +96,7 @@ jobs:
           node-version: "26"
 
       - name: Install ripgrep
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: ripgrep@16.0.0
           # Keep the pinned version when the installer has no binary manifest.
@@ -176,9 +176,9 @@ jobs:
         run: node --test scripts/*.test.mjs
 
       - name: Install cargo-deny
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
-          tool: cargo-deny@0.22.2
+          tool: cargo-deny@0.22.3
           fallback: none
 
       - name: Dependency policy
@@ -188,7 +188,7 @@ jobs:
         run: cargo deny --locked --manifest-path fuzz/Cargo.toml --config fuzz/deny.toml check
 
       - name: Install cargo-audit
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-audit@0.23.0
 
