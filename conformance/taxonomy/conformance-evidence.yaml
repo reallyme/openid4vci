@@ -311,7 +311,7 @@ requirements:
       path: crates/http/src/validate_http_security.rs
       symbol: pub(crate) fn validate_http_security(
       artifact_id:
-      source_sha256: caccbf5868dab5440e86f0a59b7204c3f1b3bacf65af26fa11e35ac4a75a570e
+      source_sha256: ef2b1cff2c5b8a189c3479319f5c0d39c799194fa46e68c6d5eb0926b5661cb9
   command:identity.openid4vci.client_authentication.verify_dpop_proof:
     accepted_requirement_sha256: 90f801d365469d1cf968e6bcc6b85c427889d3e4a9af2afd71b0eed05a9b4288
     status: blocked
@@ -321,7 +321,7 @@ requirements:
       path: crates/http/src/validate_http_security.rs
       symbol: pub(crate) fn validate_http_security(
       artifact_id:
-      source_sha256: caccbf5868dab5440e86f0a59b7204c3f1b3bacf65af26fa11e35ac4a75a570e
+      source_sha256: ef2b1cff2c5b8a189c3479319f5c0d39c799194fa46e68c6d5eb0926b5661cb9
   command:identity.openid4vci.client_authentication.verify_wallet_attestation:
     accepted_requirement_sha256: 5a9cf419c4d6a36600adaa860f24becd5782b98a14537708847e8908f24bd57f
     status: blocked
@@ -331,7 +331,7 @@ requirements:
       path: crates/http/src/validate_http_security.rs
       symbol: pub(crate) fn validate_http_security(
       artifact_id:
-      source_sha256: caccbf5868dab5440e86f0a59b7204c3f1b3bacf65af26fa11e35ac4a75a570e
+      source_sha256: ef2b1cff2c5b8a189c3479319f5c0d39c799194fa46e68c6d5eb0926b5661cb9
   command:identity.openid4vci.credential_endpoint.decrypt_response:
     accepted_requirement_sha256: 4832b53ea9a58e87110f20c36d7b52192f3d4972f4b54cd7dc745c6434e0dec6
     status: blocked
@@ -351,7 +351,7 @@ requirements:
       path: crates/issuer/src/endpoint.rs
       symbol: pub fn handle_credential_request(
       artifact_id:
-      source_sha256: ed29dd25f306358874304437dfe9dcc43f0a3a081f566e024acc4330705c53c5
+      source_sha256: 3a5751c7386a6d6a19d1b5391baec63b9eae3fc47e8999e5bba3df2940a60cde
   command:identity.openid4vci.credential_endpoint.issue_batch:
     accepted_requirement_sha256: acebce11f0c145b70f5598cdf4e14166605f0ed68935d794c580099cbfb9eebc
     status: blocked
@@ -361,7 +361,7 @@ requirements:
       path: crates/issuer/src/validate_credential_request.rs
       symbol: fn enforce_batch_size(
       artifact_id:
-      source_sha256: e0d57a60cf731fd9e41463072a5e2b3af9a2002d3631dc4265577ad65f62f971
+      source_sha256: 48fe2eeb85c9a2f4739a75da3ecb85c91160c1680f7960bc6b5a3d01e047046b
   command:identity.openid4vci.credential_endpoint.request:
     accepted_requirement_sha256: 9f0ee8fc5a48ddef808bb5a783f866e65a8295525ade9188239343e469d6fd6f
     status: blocked
@@ -371,7 +371,7 @@ requirements:
       path: crates/wallet/src/request.rs
       symbol: pub struct WalletCredentialRequest
       artifact_id:
-      source_sha256: be7d79c1c10572f31353e5845659cc6fe81d85ab228c271c464c50bd7bb167a0
+      source_sha256: 69858a6c21f61bdc951c161822ca1143e2679be52601f8a625d0998ac7d92d38
   command:identity.openid4vci.credential_endpoint.request_batch:
     accepted_requirement_sha256: 8e08ae5519c6edf4cf9a06e74c4fd7296bca546feecc5f2d2eba80cad59e819c
     status: blocked
@@ -394,14 +394,29 @@ requirements:
     evidence: []
   command:identity.openid4vci.deferred_endpoint.retrieve:
     accepted_requirement_sha256: e1c3e2d96b9ea4e660b2bf2c26adad4b759c1d3de03e96a93b8f2cd23553bdff
-    status: blocked
-    reason_code: requirement_specific_test_missing
+    status: implemented
+    reason_code:
     evidence:
     - class: code_symbol
       path: crates/issuer/src/endpoint.rs
       symbol: pub fn handle_deferred_credential_request_body(
       artifact_id:
-      source_sha256: ed29dd25f306358874304437dfe9dcc43f0a3a081f566e024acc4330705c53c5
+      source_sha256: 3a5751c7386a6d6a19d1b5391baec63b9eae3fc47e8999e5bba3df2940a60cde
+    - class: behavior_test
+      path: crates/http/tests/axum_issuer_tests/deferred_claim.rs
+      symbol: async fn pending_deferred_poll_preserves_request_transaction_id(
+      artifact_id:
+      source_sha256: 4ff1dbf0894eb18be7d056ae362e870273cb107f48889e1a8b4f3bac448f959b
+    - class: invalid_input_test
+      path: crates/http/tests/axum_issuer_tests/deferred_claim.rs
+      symbol: async fn pending_deferred_poll_rejects_mismatched_transaction_id(
+      artifact_id:
+      source_sha256: 4ff1dbf0894eb18be7d056ae362e870273cb107f48889e1a8b4f3bac448f959b
+    - class: round_trip_test
+      path: crates/issuer/tests/jose_jwe_tests/deferred_poll.rs
+      symbol: fn deferred_jwe_uses_each_polls_key_and_rejects_invalid_polls_before_resolution(
+      artifact_id:
+      source_sha256: 3716f7a5bcc02b816308d9a5afa954fe2771de18881825274d592d3848f3076c
   command:identity.openid4vci.deferred_endpoint.return_error:
     accepted_requirement_sha256: 3e4bc7e5a9a568e2486f3bbf3eaa1c2d75c503bfc80206653a194a1ef1c42095
     status: blocked
@@ -486,7 +501,7 @@ requirements:
       path: crates/issuer/src/nonce.rs
       symbol: fn consume(
       artifact_id:
-      source_sha256: fcb403f2086637ccafa97bc328bc77698e1ddb8a496ac332b355f5e6c39843fb
+      source_sha256: 8d1aa999df1f6c3514437474ad84df12b26e1692b0fc4e7982bd73fe739fd535
   command:identity.openid4vci.nonce.create:
     accepted_requirement_sha256: d13328b9a8fd34b0f542cd5be59cb09b06988bbab7561edd627b14f4dcca1c98
     status: blocked
@@ -496,7 +511,7 @@ requirements:
       path: crates/issuer/src/nonce.rs
       symbol: fn issue(&self
       artifact_id:
-      source_sha256: fcb403f2086637ccafa97bc328bc77698e1ddb8a496ac332b355f5e6c39843fb
+      source_sha256: 8d1aa999df1f6c3514437474ad84df12b26e1692b0fc4e7982bd73fe739fd535
   command:identity.openid4vci.nonce.expire:
     accepted_requirement_sha256: 7f09e90dccd278539ca6b7d4cf061457b8f629c2eee95ec9b7e15be33d232d34
     status: blocked
@@ -511,7 +526,7 @@ requirements:
       path: crates/issuer/src/endpoint.rs
       symbol: pub fn handle_nonce_request(
       artifact_id:
-      source_sha256: ed29dd25f306358874304437dfe9dcc43f0a3a081f566e024acc4330705c53c5
+      source_sha256: 3a5751c7386a6d6a19d1b5391baec63b9eae3fc47e8999e5bba3df2940a60cde
   command:identity.openid4vci.nonce.validate:
     accepted_requirement_sha256: 3dcd05660ad94550222f105a804785b6a69b28faf4ad248dbb2d2e60d3c066f5
     status: blocked
@@ -536,7 +551,7 @@ requirements:
       path: crates/issuer/src/endpoint.rs
       symbol: pub fn handle_notification_request(
       artifact_id:
-      source_sha256: ed29dd25f306358874304437dfe9dcc43f0a3a081f566e024acc4330705c53c5
+      source_sha256: 3a5751c7386a6d6a19d1b5391baec63b9eae3fc47e8999e5bba3df2940a60cde
   command:identity.openid4vci.notification.send:
     accepted_requirement_sha256: 67eb13c8f508af9373e37f14dc9577cc01c86b370eaf9e983b4a36acd096e1ad
     status: blocked
@@ -611,7 +626,7 @@ requirements:
       path: crates/wallet/src/build_key_proof.rs
       symbol: pub fn sign(&self
       artifact_id:
-      source_sha256: 639ebe6f2f08cfc664e0d5c4377be392b7947a2267cfe2290f1444f4d07230f4
+      source_sha256: 3bbd7c1f53d6fdacff632ab2c104214b6342c7191e44c20f826f55932d0d6b81
   command:identity.openid4vci.proof.validate:
     accepted_requirement_sha256: 740003a885641bc702982fa88a74fe4a475d9354912a61a98c065df8db4d3ba1
     status: blocked
@@ -621,17 +636,17 @@ requirements:
       path: crates/issuer/src/proof/process.rs
       symbol: pub fn validate_common_proof_claims(
       artifact_id:
-      source_sha256: f5a394827100f7bdbae55806bc36d7fb5ce717e5961b2ea469dc5e7e3ffacb13
+      source_sha256: ca9f096fe344dcdf1f95cf7da4dc8e58af5a7c87195fb48db1ebb032e1dd4745
   command:identity.openid4vci.token.create_request:
     accepted_requirement_sha256: 8347e99afa5b753141788868be2e96aa40db00aeace7c57a396cc4798b6b65ce
     status: blocked
     reason_code: requirement_specific_test_missing
     evidence:
     - class: code_symbol
-      path: crates/wallet/src/request.rs
+      path: crates/wallet/src/build_token_request.rs
       symbol: pub struct AuthorizationCodeTokenRequest
       artifact_id:
-      source_sha256: be7d79c1c10572f31353e5845659cc6fe81d85ab228c271c464c50bd7bb167a0
+      source_sha256: 0de46dae7aed00b67e0cb2cb3e7251c06cc813d383432eb0473f241bc17afe54
   command:identity.openid4vci.token.handle_request:
     accepted_requirement_sha256: d6d55b9b151fea5059c28efc11b44a41a63d1d3c83364ef5497bba384f4a3502
     status: blocked
