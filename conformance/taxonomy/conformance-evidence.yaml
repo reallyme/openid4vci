@@ -341,17 +341,32 @@ requirements:
       path: crates/wallet/src/credential_jwe.rs
       symbol: pub fn decrypt_response(&self
       artifact_id:
-      source_sha256: de7f4c90839dc092ced4df27e31d134a485a07c396a02256c819759d421ca4c5
+      source_sha256: 5e2c46a3858ca02f352a9d52ba8fa12ab90a9dd6059c5e844b2da22e66f6e2e7
   command:identity.openid4vci.credential_endpoint.issue:
     accepted_requirement_sha256: dc166993b3a9339e102b011ef6a0c0fba0f6368fe82dd4c91797d10a4e01fd7d
-    status: blocked
-    reason_code: requirement_specific_test_missing
+    status: implemented
+    reason_code:
     evidence:
     - class: code_symbol
       path: crates/issuer/src/endpoint.rs
-      symbol: pub fn handle_credential_request(
+      symbol: pub fn handle_credential_request_body(
       artifact_id:
       source_sha256: 3a5751c7386a6d6a19d1b5391baec63b9eae3fc47e8999e5bba3df2940a60cde
+    - class: behavior_test
+      path: crates/http/tests/axum_issuer_tests.rs
+      symbol: async fn json_credential_endpoint_issues_response(
+      artifact_id:
+      source_sha256: 5b95085dece32576f3790604a27bacf14983e225c76169e092eedf3e0d04c9ad
+    - class: invalid_input_test
+      path: crates/issuer/tests/jose_proof_tests/request_binding.rs
+      symbol: fn signed_proof_must_bind_the_request_before_issuance(
+      artifact_id:
+      source_sha256: 0e6b292bfec76645d300d71715c482484ce671986153f8cb41216d3cf560ced6
+    - class: round_trip_test
+      path: crates/proto-codec/tests/roundtrip_tests.rs
+      symbol: fn credential_response_maps_compact_and_json_credentials(
+      artifact_id:
+      source_sha256: c476afb93e7521268070ebb6ddfe9ae78796e078cc630f186f3cf9c477aae52e
   command:identity.openid4vci.credential_endpoint.issue_batch:
     accepted_requirement_sha256: acebce11f0c145b70f5598cdf4e14166605f0ed68935d794c580099cbfb9eebc
     status: blocked
@@ -384,14 +399,54 @@ requirements:
     evidence: []
   command:identity.openid4vci.deferred_endpoint.complete:
     accepted_requirement_sha256: 206933e9406a6664440b495659e420ea50a2d8624401556e5b019a94f57ec43c
-    status: blocked
-    reason_code: implementation_not_found_after_review
-    evidence: []
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/issuer/src/endpoint.rs
+      symbol: pub fn handle_deferred_credential_request_body(
+      artifact_id:
+      source_sha256: 3a5751c7386a6d6a19d1b5391baec63b9eae3fc47e8999e5bba3df2940a60cde
+    - class: behavior_test
+      path: crates/http/tests/axum_issuer_tests/deferred_claim.rs
+      symbol: async fn deferred_claims_require_the_owner_and_are_single_use_until_expiry(
+      artifact_id:
+      source_sha256: 4ff1dbf0894eb18be7d056ae362e870273cb107f48889e1a8b4f3bac448f959b
+    - class: invalid_input_test
+      path: crates/issuer/tests/state_machine_tests.rs
+      symbol: fn restored_deferred_transaction_completes_once_then_replay_fails(
+      artifact_id:
+      source_sha256: ae28f87d4baa4b31235aacb99d34b2d76f523366b69f176c72b936176d424bbf
+    - class: round_trip_test
+      path: crates/issuer/tests/jose_jwe_tests/deferred_poll.rs
+      symbol: fn deferred_jwe_uses_each_polls_key_and_rejects_invalid_polls_before_resolution(
+      artifact_id:
+      source_sha256: 3716f7a5bcc02b816308d9a5afa954fe2771de18881825274d592d3848f3076c
   command:identity.openid4vci.deferred_endpoint.request:
     accepted_requirement_sha256: 44159b7540cf70f04b72e49f183b26a48f663adfaf6c3843f8030c88d4050c59
-    status: blocked
-    reason_code: implementation_not_found_after_review
-    evidence: []
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/credential_jwe.rs
+      symbol: pub fn encrypt_deferred_request(
+      artifact_id:
+      source_sha256: 5e2c46a3858ca02f352a9d52ba8fa12ab90a9dd6059c5e844b2da22e66f6e2e7
+    - class: behavior_test
+      path: conformance/tests/credential_jwe_interop_tests.rs
+      symbol: fn deferred_request_encryption_uses_issuer_plaintext_limit(
+      artifact_id:
+      source_sha256: 925213acc254a90342e58487a44e03d0fe3409646bcdc5b15e1e3e7d12b8829c
+    - class: invalid_input_test
+      path: conformance/tests/credential_jwe_interop_tests.rs
+      symbol: fn deferred_request_encryption_rejects_invalid_requests_and_metadata(
+      artifact_id:
+      source_sha256: 925213acc254a90342e58487a44e03d0fe3409646bcdc5b15e1e3e7d12b8829c
+    - class: round_trip_test
+      path: conformance/tests/credential_jwe_interop_tests.rs
+      symbol: fn deferred_request_encryption_interoperates_with_production_issuer(
+      artifact_id:
+      source_sha256: 925213acc254a90342e58487a44e03d0fe3409646bcdc5b15e1e3e7d12b8829c
   command:identity.openid4vci.deferred_endpoint.retrieve:
     accepted_requirement_sha256: e1c3e2d96b9ea4e660b2bf2c26adad4b759c1d3de03e96a93b8f2cd23553bdff
     status: implemented

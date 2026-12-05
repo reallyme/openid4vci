@@ -17,6 +17,9 @@ use crate::validation::{
     EXTENSIBLE_DOCUMENT_JSON,
 };
 
+/// Maximum plaintext JSON size accepted for Credential and Deferred Credential Requests.
+pub const MAX_CREDENTIAL_REQUEST_JSON_BYTES: usize = EXTENSIBLE_DOCUMENT_JSON.max_input_bytes;
+
 /// Maximum compact base64url length accepted for a ZK issuance intent.
 pub const MAX_REALLYME_ZK_V1_ISSUANCE_REQUEST_BYTES: usize = 2048;
 

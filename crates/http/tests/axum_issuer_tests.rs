@@ -6,6 +6,8 @@
 
 #![cfg(feature = "axum")]
 
+use std::sync::Arc;
+
 use axum::body::Body;
 use axum::http::header::{AUTHORIZATION, CONTENT_TYPE, LOCATION, WWW_AUTHENTICATE};
 use axum::http::{Request, StatusCode};
@@ -14,8 +16,13 @@ use openid4vci_http::{
     issuer_router, issuer_router_at_path, AxumIssuerError, AxumIssuerSecurityPolicy,
     AxumIssuerState,
 };
+use openid4vci_issuer::{
+    CredentialIssuer, IssuanceAuthorization, IssuanceOutcome, IssuerError, IssuerResult,
+    IssuerStatus, VerifiedProofSet,
+};
 use openid4vci_types::{
-    CredentialErrorResponse, CredentialResponse, IssuerMetadata, NonceResponse, ProblemDetails,
+    CredentialErrorResponse, CredentialRequest, CredentialResponse, CredentialSelector,
+    IssuerMetadata, NonceResponse, ProblemDetails,
 };
 use reallyme_openid_oauth::{
     AuthorizationServerMetadata, OAUTH_CLIENT_ATTESTATION_HEADER,
@@ -40,6 +47,9 @@ use exercise_axum_issuer::{
     state_with_authorization_server_metadata, state_with_authorization_server_routes,
     RouteTestError, ISSUER, TEST_NONCE,
 };
+
+const INITIAL_DEFERRED_TRANSACTION_ID: &str = "initial-deferred-transaction";
+const INITIAL_DEFERRED_INTERVAL_SECONDS: u64 = 5;
 
 #[test]
 fn router_rejects_runtime_policy_that_weakens_published_metadata() -> Result<(), RouteTestError> {
@@ -480,8 +490,45 @@ async fn black_box_issuer_http_fixture_covers_final_openid4vci_endpoints(
 
 #[tokio::test]
 async fn json_credential_endpoint_issues_response() -> Result<(), RouteTestError> {
+    let response = post_credential_request_for_issuance(state()?).await?;
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = response_body(response).await?;
+    let credential_response =
+        CredentialResponse::parse_json(&body).map_err(|_| RouteTestError::Json)?;
+    assert_eq!(
+        credential_response.credentials.as_ref().map(Vec::len),
+        Some(1)
+    );
+
+    let mut configuration = parts()?;
+    configuration.credential_issuer = Arc::new(PendingCredentialIssuer);
+    let state = AxumIssuerState::new(configuration).map_err(|_| RouteTestError::State)?;
+
+    let response = post_credential_request_for_issuance(state).await?;
+    assert_eq!(response.status(), StatusCode::ACCEPTED);
+    assert_eq!(
+        response
+            .headers()
+            .get(CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok()),
+        Some("application/json")
+    );
+    let body = response_body(response).await?;
+    assert_eq!(
+        serde_json::from_str::<Value>(&body).map_err(|_| RouteTestError::Json)?,
+        json!({
+            "transaction_id": INITIAL_DEFERRED_TRANSACTION_ID,
+            "interval": INITIAL_DEFERRED_INTERVAL_SECONDS,
+        })
+    );
+    Ok(())
+}
+
+async fn post_credential_request_for_issuance(
+    state: AxumIssuerState,
+) -> Result<axum::response::Response, RouteTestError> {
     let request_body = r#"{"credential_configuration_id":"pid","proofs":{"jwt":["a.b.c"]}}"#;
-    let response = issuer_router(state()?)
+    issuer_router(state)
         .oneshot(
             Request::builder()
                 .method("POST")
@@ -492,17 +539,26 @@ async fn json_credential_endpoint_issues_response() -> Result<(), RouteTestError
                 .map_err(|_| RouteTestError::Request)?,
         )
         .await
-        .map_err(|_| RouteTestError::Response)?;
+        .map_err(|_| RouteTestError::Response)
+}
 
-    assert_eq!(response.status(), StatusCode::OK);
-    let body = response_body(response).await?;
-    let credential_response =
-        CredentialResponse::parse_json(&body).map_err(|_| RouteTestError::Json)?;
-    assert_eq!(
-        credential_response.credentials.as_ref().map(Vec::len),
-        Some(1)
-    );
-    Ok(())
+struct PendingCredentialIssuer;
+
+impl CredentialIssuer for PendingCredentialIssuer {
+    fn issue(
+        &self,
+        _authorization: &IssuanceAuthorization,
+        _request: &CredentialRequest,
+        _selector: &CredentialSelector,
+        _verified_proofs: Option<&VerifiedProofSet>,
+    ) -> IssuerResult<IssuanceOutcome> {
+        CredentialResponse::deferred(
+            INITIAL_DEFERRED_TRANSACTION_ID.to_owned(),
+            INITIAL_DEFERRED_INTERVAL_SECONDS,
+        )
+        .map(IssuanceOutcome::Deferred)
+        .map_err(|_| IssuerError::new(IssuerStatus::EncodingFailed))
+    }
 }
 
 #[tokio::test]

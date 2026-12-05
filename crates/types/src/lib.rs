@@ -46,7 +46,8 @@ pub use offer::{
 pub use problem::{IssuerProblemStatus, ProblemDetails, ProblemType};
 pub use request::{
     CredentialRequest, CredentialResponseEncryption, CredentialSelector, Proofs,
-    ReallyMeZkV1IssuanceRequest, MAX_REALLYME_ZK_V1_ISSUANCE_REQUEST_BYTES,
+    ReallyMeZkV1IssuanceRequest, MAX_CREDENTIAL_REQUEST_JSON_BYTES,
+    MAX_REALLYME_ZK_V1_ISSUANCE_REQUEST_BYTES,
 };
 pub use response::{
     CredentialEnvelope, CredentialPayload, CredentialResponse, DeferredCredentialRequest,

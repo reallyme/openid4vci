@@ -5,8 +5,9 @@
 //! Cross-crate credential JWE interoperability tests for issuer and wallet roles.
 
 use openid4vci_issuer::{
-    CredentialRequestDecryptor, CredentialResponseEncryptor, JoseJweCredentialRequestDecryptor,
-    JoseJweCredentialResponseEncryptor, JoseJwePrivateKey,
+    decrypt_credential_request_json, CredentialRequestDecryptor, CredentialResponseEncryptor,
+    JoseJweCredentialRequestDecryptor, JoseJweCredentialResponseEncryptor, JoseJwePrivateKey,
+    DEFAULT_MAX_CREDENTIAL_REQUEST_JSON_BYTES,
 };
 use openid4vci_types::{
     CredentialEnvelope, CredentialRequest, CredentialRequestEncryptionMetadata, CredentialResponse,
@@ -37,13 +38,8 @@ fn request_encryption_interoperates_with_production_issuer() -> InteropTestResul
     let request = credential_request();
     let encrypted =
         test_result(JoseJweCredentialRequestEncryptor::new().encrypt_request(&request, &metadata))?;
-    let issuer_key = test_result(JoseJwePrivateKey::p256(
-        issuer_private,
-        Some("issuer-key-1".to_owned()),
-    ))?;
-    let decrypted = test_result(
-        JoseJweCredentialRequestDecryptor::new(issuer_key).decrypt_request(encrypted.as_str()),
-    )?;
+    let decryptor = issuer_decryptor(issuer_private, "issuer-key-1")?;
+    let decrypted = test_result(decryptor.decrypt_request(encrypted.as_str()))?;
     let decoded = test_result(CredentialRequest::parse_json(decrypted.as_str()))?;
 
     assert_eq!(decoded, request);
@@ -94,13 +90,8 @@ fn deferred_request_encryption_interoperates_with_production_issuer() -> Interop
     let encrypted = test_result(
         JoseJweCredentialRequestEncryptor::new().encrypt_deferred_request(&request, &metadata),
     )?;
-    let issuer_key = test_result(JoseJwePrivateKey::p256(
-        issuer_private,
-        Some("issuer-key-deferred".to_owned()),
-    ))?;
-    let decrypted = test_result(
-        JoseJweCredentialRequestDecryptor::new(issuer_key).decrypt_request(encrypted.as_str()),
-    )?;
+    let decryptor = issuer_decryptor(issuer_private, "issuer-key-deferred")?;
+    let decrypted = test_result(decryptor.decrypt_request(encrypted.as_str()))?;
     let decoded = test_result(DeferredCredentialRequest::parse_json(decrypted.as_str()))?;
     assert_eq!(decoded, request);
 
@@ -120,6 +111,96 @@ fn deferred_request_encryption_interoperates_with_production_issuer() -> Interop
     ))?;
     let decoded_response = test_result(decryptor.decrypt_response(encrypted_response.as_str()))?;
     assert_eq!(decoded_response, response);
+    Ok(())
+}
+
+#[test]
+fn deferred_request_encryption_uses_issuer_plaintext_limit() -> InteropTestResult {
+    let (issuer_public, issuer_private) = p256_keypair(15)?;
+    let kid = "issuer-key-deferred-boundary";
+    let metadata = request_encryption_metadata(public_jwk(&issuer_public, kid)?)?;
+    let decryptor = issuer_decryptor(issuer_private, kid)?;
+    let encryptor = JoseJweCredentialRequestEncryptor::new();
+    let mut request = DeferredCredentialRequest {
+        transaction_id: "x".to_owned(),
+        credential_response_encryption: None,
+    };
+
+    // The receiver limits serialized JSON bytes, including the member name and
+    // quotes. ASCII keeps each added character to exactly one byte.
+    let serialized = Zeroizing::new(test_result(request.to_json())?);
+    let remaining = DEFAULT_MAX_CREDENTIAL_REQUEST_JSON_BYTES
+        .checked_sub(serialized.len())
+        .ok_or(InteropTestError)?;
+    let suffix = Zeroizing::new("x".repeat(remaining));
+    request.transaction_id.push_str(&suffix);
+    let encrypted = test_result(encryptor.encrypt_deferred_request(&request, &metadata))?;
+    let plaintext = test_result(decrypt_credential_request_json(
+        &decryptor,
+        encrypted.as_str(),
+    ))?;
+    let decoded = test_result(plaintext.parse_deferred_credential_request())?;
+    assert_eq!(decoded.request(), &request);
+
+    request.transaction_id.push('x');
+    assert_eq!(
+        encryptor
+            .encrypt_deferred_request(&request, &metadata)
+            .err()
+            .map(|error| error.status()),
+        Some(WalletStatus::EncryptionFailed)
+    );
+    Ok(())
+}
+
+#[test]
+fn deferred_request_encryption_rejects_invalid_requests_and_metadata() -> InteropTestResult {
+    let (issuer_public, _issuer_private) = p256_keypair(16)?;
+    let mut metadata =
+        request_encryption_metadata(public_jwk(&issuer_public, "issuer-key-deferred")?)?;
+    let encryptor = JoseJweCredentialRequestEncryptor::new();
+    for invalid_id in ["", "invalid\ntransaction"] {
+        let request = DeferredCredentialRequest {
+            transaction_id: invalid_id.to_owned(),
+            credential_response_encryption: None,
+        };
+        assert_eq!(
+            encryptor
+                .encrypt_deferred_request(&request, &metadata)
+                .err()
+                .map(|error| error.status()),
+            Some(WalletStatus::InvalidRequest)
+        );
+    }
+
+    let request = DeferredCredentialRequest {
+        transaction_id: "deferred-transaction-1".to_owned(),
+        credential_response_encryption: Some(CredentialResponseEncryption {
+            jwk: public_jwk(&issuer_public, "response-key")?,
+            enc: String::new(),
+            zip: None,
+        }),
+    };
+    assert_eq!(
+        encryptor
+            .encrypt_deferred_request(&request, &metadata)
+            .err()
+            .map(|error| error.status()),
+        Some(WalletStatus::InvalidRequest)
+    );
+
+    let request = DeferredCredentialRequest {
+        transaction_id: "deferred-transaction-1".to_owned(),
+        credential_response_encryption: None,
+    };
+    metadata.enc_values_supported = vec!["A128CBC-HS256".to_owned()];
+    assert_eq!(
+        encryptor
+            .encrypt_deferred_request(&request, &metadata)
+            .err()
+            .map(|error| error.status()),
+        Some(WalletStatus::InvalidEncryptionParameters)
+    );
     Ok(())
 }
 
@@ -227,9 +308,21 @@ fn credential_request() -> CredentialRequest {
     }
 }
 
-fn p256_keypair(seed: u8) -> InteropTestResult<(Vec<u8>, Vec<u8>)> {
-    test_result(reallyme_crypto::p256::generate_p256_keypair_from_secret_key(&[seed; 32]))
-        .map(|(public, private)| (public, private.to_vec()))
+fn p256_keypair(seed: u8) -> InteropTestResult<(Vec<u8>, Zeroizing<Vec<u8>>)> {
+    let seed = Zeroizing::new([seed; 32]);
+    test_result(reallyme_crypto::p256::generate_p256_keypair_from_secret_key(&seed))
+}
+
+fn issuer_decryptor(
+    mut private_key: Zeroizing<Vec<u8>>,
+    kid: &str,
+) -> InteropTestResult<JoseJweCredentialRequestDecryptor> {
+    // The issuer key takes ownership and keeps the private bytes zeroizing.
+    let key = test_result(JoseJwePrivateKey::p256(
+        core::mem::take(&mut *private_key),
+        Some(kid.to_owned()),
+    ))?;
+    Ok(JoseJweCredentialRequestDecryptor::new(key))
 }
 
 fn request_encryption_metadata(

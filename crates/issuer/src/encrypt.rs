@@ -14,6 +14,7 @@ use std::borrow::Cow;
 use openid4vci_types::{
     CredentialRequest, CredentialResponse, CredentialResponseEncryption,
     CredentialResponseEncryptionMetadata, DeferredCredentialRequest,
+    MAX_CREDENTIAL_REQUEST_JSON_BYTES,
 };
 use serde_json::Value;
 use zeroize::{Zeroize, Zeroizing};
@@ -23,7 +24,7 @@ use crate::error::{IssuerError, IssuerResult, IssuerStatus};
 /// Maximum compact JWE response accepted from an encryption backend.
 pub const DEFAULT_MAX_ENCRYPTED_RESPONSE_BYTES: usize = 256 * 1024;
 /// Maximum cleartext Credential Request JSON retained across adapter boundaries.
-pub const DEFAULT_MAX_CREDENTIAL_REQUEST_JSON_BYTES: usize = 64 * 1024;
+pub const DEFAULT_MAX_CREDENTIAL_REQUEST_JSON_BYTES: usize = MAX_CREDENTIAL_REQUEST_JSON_BYTES;
 const COMPACT_JWE_SEGMENT_COUNT: usize = 5;
 
 /// HTTP/media response body produced by issuer endpoint logic.

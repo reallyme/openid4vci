@@ -8,7 +8,7 @@ use core::fmt::{Debug, Formatter};
 
 use openid4vci_types::{
     CredentialRequest, CredentialRequestEncryptionMetadata, CredentialResponse,
-    CredentialResponseEncryption, DeferredCredentialRequest,
+    CredentialResponseEncryption, DeferredCredentialRequest, MAX_CREDENTIAL_REQUEST_JSON_BYTES,
 };
 use reallyme_jose::jwe::{CompactJweEncryptRequest, JweContentEncryptionAlgorithm};
 use zeroize::{Zeroize, Zeroizing};
@@ -19,7 +19,6 @@ use crate::credential_jwe_key::{
 };
 use crate::{WalletError, WalletResult, WalletStatus};
 
-const MAX_CREDENTIAL_REQUEST_PLAINTEXT_BYTES: usize = 131_072;
 const MAX_CREDENTIAL_RESPONSE_PLAINTEXT_BYTES: usize = 131_072;
 const MAX_COMPACT_JWE_BYTES: usize = 262_144;
 
@@ -120,7 +119,7 @@ impl JoseJweCredentialRequestEncryptor {
         issuer_metadata: &CredentialRequestEncryptionMetadata,
     ) -> WalletResult<EncryptedCredentialRequest> {
         let plaintext = Zeroizing::new(plaintext);
-        if plaintext.len() > MAX_CREDENTIAL_REQUEST_PLAINTEXT_BYTES {
+        if plaintext.len() > MAX_CREDENTIAL_REQUEST_JSON_BYTES {
             return Err(WalletError::new(WalletStatus::EncryptionFailed));
         }
         let selection = select_request_encryption_key(issuer_metadata)?;
