@@ -9,14 +9,18 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const cratesIoSource = "registry+https://github.com/rust-lang/crates.io-index";
-const ssiMinimum = "0.8.2";
+const ssiMinimum = "0.8.4";
+const cryptoMinimum = "0.5.3";
+const joseMinimum = "0.8.3";
+const coseMinimum = "0.5.2";
+const zkMinimum = "0.4.2";
 const generatorRuntime = "reallyme-buffa";
 const manifestDependencies = [
   { manifest: "Cargo.toml", name: "buffa", packageName: generatorRuntime, version: "0.1.3" },
   { manifest: "Cargo.toml", name: "reallyme-codec-proto", version: "0.4.7" },
-  { manifest: "Cargo.toml", name: "reallyme-jose", version: "0.8.0" },
+  { manifest: "Cargo.toml", name: "reallyme-jose", version: joseMinimum },
   { manifest: "Cargo.toml", name: "reallyme-codec", version: "0.4.7" },
-  { manifest: "Cargo.toml", name: "reallyme-crypto", version: "0.5.1" },
+  { manifest: "Cargo.toml", name: "reallyme-crypto", version: cryptoMinimum },
   { manifest: "Cargo.toml", name: "reallyme-credential", version: ssiMinimum },
   {
     manifest: "Cargo.toml",
@@ -51,8 +55,8 @@ const manifestDependencies = [
     name: "reallyme-revocation",
     version: ssiMinimum,
   },
-  { manifest: "Cargo.toml", name: "reallyme-cose", version: "0.5.1" },
-  { manifest: "Cargo.toml", name: "reallyme-zk-api", version: "0.4.1" },
+  { manifest: "Cargo.toml", name: "reallyme-cose", version: coseMinimum },
+  { manifest: "Cargo.toml", name: "reallyme-zk-api", version: zkMinimum },
   {
     manifest: "crates/http/Cargo.toml",
     name: "reallyme-sd-jwt",
@@ -61,17 +65,17 @@ const manifestDependencies = [
   {
     manifest: "fuzz/Cargo.toml",
     name: "reallyme-crypto",
-    version: "0.5.1",
+    version: cryptoMinimum,
   },
   { manifest: "fuzz/Cargo.toml", name: "reallyme-codec", version: "0.4.7" },
 ];
 const rootLockedDependencies = [
   { name: "reallyme-buffa", version: "0.1.3" },
   { name: "reallyme-codec-proto", version: "0.4.7" },
-  { name: "reallyme-jose", version: "0.8.0" },
-  { name: "reallyme-jose-proto", version: "0.8.0" },
+  { name: "reallyme-jose", version: joseMinimum },
+  { name: "reallyme-jose-proto", version: joseMinimum },
   { name: "reallyme-codec", version: "0.4.7" },
-  { name: "reallyme-crypto", version: "0.5.1" },
+  { name: "reallyme-crypto", version: cryptoMinimum },
   { name: "reallyme-credential", version: ssiMinimum },
   { name: "reallyme-credential-audit", version: ssiMinimum },
   { name: "reallyme-credential-claims", version: ssiMinimum },
@@ -84,9 +88,9 @@ const rootLockedDependencies = [
   { name: "reallyme-trust-x509", version: ssiMinimum },
   { name: "reallyme-mdoc", version: ssiMinimum },
   { name: "reallyme-revocation", version: ssiMinimum },
-  { name: "reallyme-cose", version: "0.5.1" },
+  { name: "reallyme-cose", version: coseMinimum },
   { name: "reallyme-sd-jwt", version: ssiMinimum },
-  { name: "reallyme-zk-api", version: "0.4.1" },
+  { name: "reallyme-zk-api", version: zkMinimum },
 ];
 const rootMinimums = new Map(rootLockedDependencies.map(({ name, version }) => [name, version]));
 const fuzzMinimums = new Map(rootMinimums);
@@ -100,9 +104,9 @@ const localPackages = new Set([
 ]);
 const transitiveFamilies = [
   ["reallyme-codec-", "0.4.0"],
-  ["reallyme-cose-", "0.5.1"],
-  ["reallyme-crypto-", "0.5.1"],
-  ["reallyme-jose-", "0.8.0"],
+  ["reallyme-cose-", coseMinimum],
+  ["reallyme-crypto-", cryptoMinimum],
+  ["reallyme-jose-", joseMinimum],
 ];
 
 function fail(message) {

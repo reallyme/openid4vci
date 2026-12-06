@@ -62,7 +62,7 @@ const shared = createReleaseReadinessContext({
 
 shared.assertReallyMeReleasePackagePolicy({
   scriptPath: "scripts/check_release_readiness.mjs",
-  version: "0.9.13",
+  version: "0.9.17",
 });
 const releaseReadinessConfig = JSON.parse(shared.readText(".github/release-readiness.json"));
 shared.assertWorkflowActionsPinned({
@@ -504,7 +504,7 @@ assertContains("README.md", "[MIT License](LICENSE-MIT)");
 assertContains("README.md", "[Apache License, Version 2.0](LICENSE-APACHE)");
 assertContains(
   "README.md",
-  "git -C .release-readiness checkout --detach 6586332b039ac6ca9723bc09bfc3003359132a6f",
+  "git -C .release-readiness checkout --detach a7af720ced150139e99c8655d160c89c25ee6fdc",
 );
 assertContains(
   "README.md",
@@ -854,7 +854,7 @@ for (const releaseReadinessWorkflow of [
   assertContains(releaseReadinessWorkflow, "repository: reallyme/release-readiness");
   assertContains(
     releaseReadinessWorkflow,
-    "ref: 6586332b039ac6ca9723bc09bfc3003359132a6f",
+    "ref: a7af720ced150139e99c8655d160c89c25ee6fdc",
   );
   assertContains(releaseReadinessWorkflow, "persist-credentials: false");
   assertNotContains(releaseReadinessWorkflow, "npm exec --yes --package=github:");

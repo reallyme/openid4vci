@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! Exercises deferred claim authorization and expiry at the HTTP boundary.
+//! Exercises deferred issuance, claim authorization and expiry at the HTTP boundary.
 
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicUsize, Ordering};
 use std::sync::{Arc, Barrier};
@@ -16,9 +16,9 @@ use openid4vci_http::{
     OAuthHttpError, OAuthHttpErrorReason, OAuthHttpResult, ValidatedAccessToken,
 };
 use openid4vci_issuer::{
-    DeferredIssuance, DeferredIssuer, DeferredResolution, DeferredStore, InMemoryDeferredStore,
-    IssuanceAuthorization, IssuanceOutcome, IssuedCredential, IssuerError, IssuerResult,
-    IssuerStatus, PassThroughCredentialEncoder,
+    CredentialIssuer, DeferredIssuance, DeferredIssuer, DeferredResolution, DeferredStore,
+    InMemoryDeferredStore, IssuanceAuthorization, IssuanceOutcome, IssuedCredential, IssuerError,
+    IssuerResult, IssuerStatus, PassThroughCredentialEncoder, VerifiedProofSet,
 };
 use openid4vci_types::{
     CredentialFormat, CredentialRequest, CredentialResponse, CredentialSelector,
@@ -40,9 +40,54 @@ const OWNER_CLAIM: &str = "owner-claim";
 const CONCURRENT_CLAIM: &str = "concurrent-claim";
 const EXPIRES_AT: &str = "expires-at";
 const OTHER_TRANSACTION: &str = "different-transaction";
+const INITIAL_DEFERRED_TRANSACTION_ID: &str = "initial-deferred-transaction";
 const POLL_INTERVAL_SECONDS: u64 = 5;
 const START: i64 = 10;
 const DEADLINE: i64 = 20;
+
+pub(super) async fn assert_initial_deferral() -> Result<(), RouteTestError> {
+    let mut configuration = parts()?;
+    configuration.credential_issuer = Arc::new(PendingCredentialIssuer);
+    let state = AxumIssuerState::new(configuration).map_err(|_| RouteTestError::State)?;
+
+    let response = super::post_credential_request_for_issuance(state).await?;
+    assert_eq!(response.status(), StatusCode::ACCEPTED);
+    assert_eq!(
+        response
+            .headers()
+            .get(CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok()),
+        Some("application/json")
+    );
+    let body = response_body(response).await?;
+    assert_eq!(
+        serde_json::from_str::<Value>(&body).map_err(|_| RouteTestError::Json)?,
+        json!({
+            "transaction_id": INITIAL_DEFERRED_TRANSACTION_ID,
+            "interval": POLL_INTERVAL_SECONDS,
+        })
+    );
+    Ok(())
+}
+
+struct PendingCredentialIssuer;
+
+impl CredentialIssuer for PendingCredentialIssuer {
+    fn issue(
+        &self,
+        _authorization: &IssuanceAuthorization,
+        _request: &CredentialRequest,
+        _selector: &CredentialSelector,
+        _verified_proofs: Option<&VerifiedProofSet>,
+    ) -> IssuerResult<IssuanceOutcome> {
+        CredentialResponse::deferred(
+            INITIAL_DEFERRED_TRANSACTION_ID.to_owned(),
+            POLL_INTERVAL_SECONDS,
+        )
+        .map(IssuanceOutcome::Deferred)
+        .map_err(|_| IssuerError::new(IssuerStatus::EncodingFailed))
+    }
+}
 
 #[tokio::test]
 async fn pending_deferred_poll_preserves_request_transaction_id() -> Result<(), RouteTestError> {

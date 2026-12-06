@@ -4,7 +4,7 @@
 
 [package]
 name = "openid4vci-http"
-version = "0.4.1"
+version = "0.4.2"
 description = "Feature-gated HTTP adapter boundary for OpenID4VCI."
 edition.workspace = true
 rust-version.workspace = true
@@ -123,7 +123,7 @@ reallyme-mdoc = { workspace = true, features = ["native"] }
 buffa = { workspace = true }
 envelopes-x509 = { workspace = true }
 reallyme-revocation = { workspace = true }
-reallyme-sd-jwt = { version = "^0.8.2", default-features = false, features = ["native"] }
+reallyme-sd-jwt = { version = "^0.8.4", default-features = false, features = ["native"] }
 reallyme-trust-core = { workspace = true }
 serde_json = { workspace = true }
 time = { workspace = true }

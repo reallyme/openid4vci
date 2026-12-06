@@ -356,7 +356,7 @@ requirements:
       path: crates/http/tests/axum_issuer_tests.rs
       symbol: async fn json_credential_endpoint_issues_response(
       artifact_id:
-      source_sha256: 5b95085dece32576f3790604a27bacf14983e225c76169e092eedf3e0d04c9ad
+      source_sha256: ad41ee16b974949c34ffbd830ed7a07725c860da6124081af4ad1284cf6e5980
     - class: invalid_input_test
       path: crates/issuer/tests/jose_proof_tests/request_binding.rs
       symbol: fn signed_proof_must_bind_the_request_before_issuance(
@@ -411,7 +411,7 @@ requirements:
       path: crates/http/tests/axum_issuer_tests/deferred_claim.rs
       symbol: async fn deferred_claims_require_the_owner_and_are_single_use_until_expiry(
       artifact_id:
-      source_sha256: 4ff1dbf0894eb18be7d056ae362e870273cb107f48889e1a8b4f3bac448f959b
+      source_sha256: f07da02df115d2bfabe5ebf30539792196e6d548de209ddd9acb0c5e385b69d8
     - class: invalid_input_test
       path: crates/issuer/tests/state_machine_tests.rs
       symbol: fn restored_deferred_transaction_completes_once_then_replay_fails(
@@ -461,12 +461,12 @@ requirements:
       path: crates/http/tests/axum_issuer_tests/deferred_claim.rs
       symbol: async fn pending_deferred_poll_preserves_request_transaction_id(
       artifact_id:
-      source_sha256: 4ff1dbf0894eb18be7d056ae362e870273cb107f48889e1a8b4f3bac448f959b
+      source_sha256: f07da02df115d2bfabe5ebf30539792196e6d548de209ddd9acb0c5e385b69d8
     - class: invalid_input_test
       path: crates/http/tests/axum_issuer_tests/deferred_claim.rs
       symbol: async fn pending_deferred_poll_rejects_mismatched_transaction_id(
       artifact_id:
-      source_sha256: 4ff1dbf0894eb18be7d056ae362e870273cb107f48889e1a8b4f3bac448f959b
+      source_sha256: f07da02df115d2bfabe5ebf30539792196e6d548de209ddd9acb0c5e385b69d8
     - class: round_trip_test
       path: crates/issuer/tests/jose_jwe_tests/deferred_poll.rs
       symbol: fn deferred_jwe_uses_each_polls_key_and_rejects_invalid_polls_before_resolution(

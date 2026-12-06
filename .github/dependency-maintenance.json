@@ -3,24 +3,6 @@
   "exceptions": [
     {
       "kind": "crate",
-      "path": "Cargo.lock",
-      "name": "slh-dsa",
-      "current": "0.2.0-rc.5",
-      "latest": "0.2.0",
-      "reason": "reallyme-crypto-slh-dsa 0.5.1 requires exactly 0.2.0-rc.5, which excludes stable 0.2.0. A Crypto provider release that supports stable 0.2.0 is required.",
-      "expires": "2026-12-30"
-    },
-    {
-      "kind": "crate",
-      "path": "fuzz/Cargo.lock",
-      "name": "slh-dsa",
-      "current": "0.2.0-rc.5",
-      "latest": "0.2.0",
-      "reason": "reallyme-crypto-slh-dsa 0.5.1 requires exactly 0.2.0-rc.5, which excludes stable 0.2.0. A Crypto provider release that supports stable 0.2.0 is required.",
-      "expires": "2026-12-30"
-    },
-    {
-      "kind": "crate",
       "path": "fuzz/Cargo.lock",
       "name": "ed448-goldilocks",
       "current": "0.14.0-pre.15",
@@ -34,7 +16,57 @@
       "name": "x448",
       "current": "0.14.0-pre.12",
       "latest": "0.6.0",
-      "reason": "reallyme-crypto-x448 0.5.1 requires =0.14.0-pre.12. The latest stable X448 release is from an older API line. This requires a compatible Crypto provider release.",
+      "reason": "reallyme-crypto-x448 0.5.3 requires =0.14.0-pre.12. The latest stable X448 release is from an older API line. This requires a compatible Crypto provider release.",
+      "expires": "2026-12-30"
+    },
+    {
+      "kind": "crate",
+      "path": "Cargo.lock",
+      "name": "generic-array",
+      "current": "0.14.7",
+      "latest": "0.14.9",
+      "reason": "crypto-common 0.1.7 requires =0.14.7. Arkworks still uses the Digest 0.10 dependency graph.",
+      "expires": "2026-12-30"
+    },
+    {
+      "kind": "crate",
+      "path": "Cargo.lock",
+      "name": "matchit",
+      "current": "0.8.4",
+      "latest": "0.8.6",
+      "reason": "Axum 0.8.9 requires =0.8.4. The latest compatible Axum release retains that exact dependency.",
+      "expires": "2026-12-30"
+    },
+    {
+      "kind": "crate",
+      "path": "fuzz/Cargo.lock",
+      "name": "generic-array",
+      "current": "0.14.7",
+      "latest": "0.14.9",
+      "reason": "crypto-common 0.1.7 requires =0.14.7. Arkworks still uses the Digest 0.10 dependency graph.",
+      "expires": "2026-12-30"
+    },
+    {
+      "kind": "crate",
+      "path": "fuzz/Cargo.lock",
+      "name": "matchit",
+      "current": "0.8.4",
+      "latest": "0.8.6",
+      "reason": "Axum 0.8.9 requires =0.8.4. The latest compatible Axum release retains that exact dependency.",
+      "expires": "2026-12-30"
+    }
+  ],
+  "cargoCaretExceptions": [
+    {
+      "path": "Cargo.toml",
+      "table": [
+        "workspace",
+        "dependencies"
+      ],
+      "dependency": "buffa",
+      "package": "reallyme-buffa",
+      "requirement": "=0.1.3",
+      "reason": "The protobuf generator and the generated ownership and zeroization checks require this exact runtime version.",
       "expires": "2026-12-30"
     }
   ]

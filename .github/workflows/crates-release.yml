@@ -13,7 +13,7 @@ on:
         description: Release version from the successful package preflight
         required: true
         type: string
-        default: 0.4.1
+        default: 0.4.2
       source_sha:
         description: Copy the full source SHA from this ecosystem's successful package preflight summary
         required: true
@@ -50,7 +50,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 6586332b039ac6ca9723bc09bfc3003359132a6f
+          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
           path: .release-readiness
           persist-credentials: false
       - name: Install Rust toolchain
@@ -102,7 +102,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 6586332b039ac6ca9723bc09bfc3003359132a6f
+          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
           path: .release-readiness
           persist-credentials: false
 
@@ -222,7 +222,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 6586332b039ac6ca9723bc09bfc3003359132a6f # v0.9.13
+          ref: a7af720ced150139e99c8655d160c89c25ee6fdc # v0.9.17
           path: .release-readiness
           persist-credentials: false
 

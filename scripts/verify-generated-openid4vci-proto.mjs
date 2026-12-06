@@ -14,8 +14,8 @@ import {
 const coreUrl = process.env.RELEASE_READINESS_CORE_URL ??
   new URL("../.release-readiness/core.mjs", import.meta.url).href;
 const { createReleaseReadinessContext, RELEASE_READINESS_VERSION } = await import(coreUrl);
-if (RELEASE_READINESS_VERSION !== "0.9.13") {
-  console.error("native protobuf verification requires release readiness 0.9.13");
+if (RELEASE_READINESS_VERSION !== "0.9.17") {
+  console.error("native protobuf verification requires release readiness 0.9.17");
   process.exit(1);
 }
 process.env.RELEASE_READINESS_CORE_URL ??= coreUrl;

@@ -46,7 +46,6 @@
       "tagJob": "prepare-source-release",
       "finalizeJob": "finalize",
       "artifacts": [
-        "reallyme-openid4vci-crates-preflight-{version}-{sha}",
         "reallyme-openid4vci-crate-archives-{version}-{sha}"
       ]
     }

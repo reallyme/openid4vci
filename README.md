@@ -40,7 +40,7 @@ to the Rust protocol stack, add the public facade:
 
 ```toml
 [dependencies]
-reallyme-openid4vci = "0.4.1"
+reallyme-openid4vci = "0.4.2"
 ```
 
 The parser treats a Credential Offer as untrusted input, enforces the final
@@ -244,7 +244,7 @@ Run the repository gate and the core Rust checks before submitting changes:
 
 ```sh
 git clone --no-checkout https://github.com/reallyme/release-readiness.git .release-readiness
-git -C .release-readiness checkout --detach 6586332b039ac6ca9723bc09bfc3003359132a6f
+git -C .release-readiness checkout --detach a7af720ced150139e99c8655d160c89c25ee6fdc
 node .release-readiness/scripts/repository-privacy.mjs --install-local-excludes
 RELEASE_READINESS_PUBLIC_REPO=true node .release-readiness/scripts/run-consumer-check.mjs
 cargo fmt --check
