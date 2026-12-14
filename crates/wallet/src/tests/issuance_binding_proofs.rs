@@ -197,6 +197,8 @@ pub(crate) fn bound_issuance(
         authorization_server: server.to_owned(),
         authorization_servers_advertised: server != ISSUER,
         credential_configuration_ids: vec![FIRST_CONFIGURATION.to_owned()],
+        // With no advertised batch support, the fixture permits one proof.
+        max_batch_size: 1,
         request_encryption: None,
         response_encryption: None,
     }
