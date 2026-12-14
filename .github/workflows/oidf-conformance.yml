@@ -151,11 +151,29 @@ jobs:
         working-directory: conformance-suite
         run: |
           grep -Fqx '    image: mongo:6.0.13' docker-compose.yml
+          export OIDF_SUITE_TLS_DIR="${RUNNER_TEMP}/oidf-suite-tls"
+          mkdir -m 0700 "${OIDF_SUITE_TLS_DIR}"
+          # The runner verifies loopback TLS, and browser callbacks use the suite hostname.
+          openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 1 \
+            -subj '/CN=localhost.emobix.co.uk' \
+            -addext 'subjectAltName=IP:127.0.0.1,DNS:localhost.emobix.co.uk' \
+            -keyout "${OIDF_SUITE_TLS_DIR}/key.pem" \
+            -out "${OIDF_SUITE_TLS_DIR}/cert.pem"
           cat > docker-compose.openid4vci-host.yml <<'YAML'
           services:
             mongodb:
-              image: mongo@sha256:b0c835c26e5997413e985000f1013c275377cd9607761c1784d486f6dd620b7f
+              image: mongo@sha256:b415b12f638e2685d06c58ab7fb5943577c50fadec6d9340ef67d21aeac72070
+            nginx:
+              ports: !override
+                - '127.0.0.1:8443:8443'
+                - '127.0.0.1:8444:8444'
+              volumes:
+                - '${OIDF_SUITE_TLS_DIR}/cert.pem:/etc/ssl/certs/nginx-selfsigned.crt:ro'
+                - '${OIDF_SUITE_TLS_DIR}/key.pem:/etc/ssl/private/nginx-selfsigned.key:ro'
             server:
+              environment:
+                # The suite lets regular users mint temporary tokens and forbids it for administrators.
+                FINTECHLABS_MAKEDUMMYUSERADMININDEVMODE: 'false'
               extra_hosts:
                 - "host.docker.internal:host-gateway"
           YAML
@@ -167,15 +185,30 @@ jobs:
 
       - name: Run OID4VCI issuer test plan
         working-directory: openid4vci
+        shell: bash
         env:
           OIDF_CONFORMANCE_MODE: local
+          CONFORMANCE_SERVER: https://127.0.0.1:8443/
+          CONFORMANCE_SERVER_MTLS: https://127.0.0.1:8444/
+          OPENID4VCI_OIDF_CALLBACK_BASE_URL: https://localhost.emobix.co.uk:8443
           OPENID4VCI_ISSUER_BASE_URL: https://host.docker.internal:9443/
           OPENID4VCI_ISSUER_HEALTHCHECK_BASE_URL: https://localhost.emobix.co.uk:9443/
           OPENID4VCI_ISSUER_BIND: 0.0.0.0:9443
           OIDF_PLAN_ID: ${{ matrix.target.plan_id }}
           OIDF_ISSUER_PLAN_EXPRESSION: ${{ matrix.target.plan_expression }}
           OIDF_ALIAS: reallyme-${{ matrix.target.profile_id }}
-        run: scripts/conformance/run_oidf_oid4vci_issuer.sh ../conformance-suite target/debug/examples/issuer
+        run: |
+          export SSL_CERT_FILE="${RUNNER_TEMP}/oidf-suite-tls/cert.pem"
+          curl --fail --silent --show-error --cacert "${SSL_CERT_FILE}" \
+            --retry 20 --retry-connrefused --retry-delay 2 --max-time 10 \
+            --output /dev/null "${CONFORMANCE_SERVER}api/currentuser"
+          OIDF_LOCAL_SUITE_TOKEN="$(curl --fail --silent --show-error --cacert "${SSL_CERT_FILE}" \
+            --max-time 10 --header 'Content-Type: application/json' \
+            --data '{"permanent":false}' "${CONFORMANCE_SERVER}api/token" | jq -er '.token | strings')"
+          export OIDF_LOCAL_SUITE_TOKEN
+          python3 scripts/conformance/oidf_local_suite.py
+          printf '::add-mask::%s\n' "${OIDF_LOCAL_SUITE_TOKEN}"
+          scripts/conformance/run_oidf_oid4vci_issuer.sh ../conformance-suite target/debug/examples/issuer
 
       - name: Upload conformance results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
