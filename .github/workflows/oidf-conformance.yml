@@ -69,10 +69,10 @@ jobs:
         run: |
           grep -Fqx 'FROM eclipse-temurin:21' server-dev/Dockerfile
           grep -Fqx 'RUN apt-get update && apt-get install redir' server-dev/Dockerfile
-          grep -Fqx 'FROM nginx:1.27.3' nginx/Dockerfile
+          grep -Fqx 'FROM nginx:1.31.9' nginx/Dockerfile
           sed -i 's|^FROM eclipse-temurin:21$|FROM eclipse-temurin@sha256:db5cc6341a1d7bc40cdb51e1f0d9824f3bb2cc8107d29da421dc4df7d11f05f1|' server-dev/Dockerfile
           sed -i 's|^RUN apt-get update && apt-get install redir$|RUN apt-get update \&\& apt-get install --yes --no-install-recommends redir \&\& rm -rf /var/lib/apt/lists/\*|' server-dev/Dockerfile
-          sed -i 's|^FROM nginx:1.27.3$|FROM nginx@sha256:42c68eab6f7e22611786a9fe1d1c019e275c50185bd54b8f75dc2b9184322703|' nginx/Dockerfile
+          sed -i 's|^FROM nginx:1.31.9$|FROM nginx@sha256:84f7876d21d154885f99554d7ae325d8c2213f9169726ea7ab60642f2573a787|' nginx/Dockerfile
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
