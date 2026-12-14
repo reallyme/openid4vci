@@ -1,0 +1,6 @@
+{
+  "credential_configuration_ids": [
+    "pid"
+  ],
+  "credential_issuer": "https://issuer.example"
+}

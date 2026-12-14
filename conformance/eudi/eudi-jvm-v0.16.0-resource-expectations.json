@@ -1,0 +1,309 @@
+{
+  "contractVersion": "CONFORMANCE_FIXTURE_VERSION_V1",
+  "resources": [
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_REJECT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/credential_issuer_metadata_negative_preferred_client_status_period.json",
+      "sha256": "0gec5lbIyqC+jow9BXqTdeMak1ugQYpn1vdmWkojKCo="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_REJECT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/credential_issuer_metadata_no_asymmetric_algs.json",
+      "sha256": "Eohtr5B52cfEoyv4mfcLlXL7aLCxNJ1MCPI0Nm6bCuc="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/credential_issuer_metadata_no_request_encryption.json",
+      "sha256": "ZBdHCmdyOgoVAGi2TiyFhwWvieFRgYGe8qBtiU11MBo="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/credential_issuer_metadata_no_response_encryption.json",
+      "sha256": "eClsA7F7ja7w8HABpJR5rSdnvBZnWsl/PI6AgNQqgPg="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/credential_issuer_metadata_valid.json",
+      "sha256": "ik0sDJ6ZhQ2BJh6lbFwKdxon/Aab5Q9g6vrrBJjM8RI="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/credential_issuer_metadata_valid_multiple_auth_servers.json",
+      "sha256": "H4D8n1k8m+IUAwj2f59qVVw3OWJK/hqYT81g5ZesVy4="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_REJECT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/credential_issuer_metadata_with_reuse_policy_both_once_only_limited_time_compact.json",
+      "semanticProfile": "EUDI_REFERENCE_SEMANTIC_PROFILE_ETSI_REUSE_POLICY",
+      "sha256": "4C9TeRLTvTAnQ/kAkJRDQdzhOZRW1InuPAW5+mvZeCE="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_REJECT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/credential_issuer_metadata_with_reuse_policy_both_once_only_limited_time_expanded.json",
+      "semanticProfile": "EUDI_REFERENCE_SEMANTIC_PROFILE_ETSI_REUSE_POLICY",
+      "sha256": "MUsEqD7gFDePaKpnvDMSS6ybl//AIY5qM/hs1rcCI20="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/credential_issuer_metadata_with_reuse_policy_compact.json",
+      "semanticProfile": "EUDI_REFERENCE_SEMANTIC_PROFILE_ETSI_REUSE_POLICY",
+      "sha256": "FDJn4wkf1ix+WhvLBaG7vca8J4kY6bER9H0KxkJriUE="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/credential_issuer_metadata_with_reuse_policy_duplicate_details_compact.json",
+      "semanticProfile": "EUDI_REFERENCE_SEMANTIC_PROFILE_ETSI_REUSE_POLICY",
+      "sha256": "2Pt+M8JBKcjIQeaayLALmFYIgqHw4NCjZ0KQpWwVzwk="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/credential_issuer_metadata_with_reuse_policy_duplicate_details_expanded.json",
+      "semanticProfile": "EUDI_REFERENCE_SEMANTIC_PROFILE_ETSI_REUSE_POLICY",
+      "sha256": "N91zVcSohk2L4a5M0/zBO8Wd6ARO4S+fRYB+oDhoStQ="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/credential_issuer_metadata_with_reuse_policy_duplicates_compact.json",
+      "semanticProfile": "EUDI_REFERENCE_SEMANTIC_PROFILE_ETSI_REUSE_POLICY",
+      "sha256": "A+KC1HPeJ0Q/CFkSqzm7PxqOjn9BfVkgE/HB99EaSkI="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/credential_issuer_metadata_with_reuse_policy_duplicates_expanded.json",
+      "semanticProfile": "EUDI_REFERENCE_SEMANTIC_PROFILE_ETSI_REUSE_POLICY",
+      "sha256": "wXP9CPFhDUzxnFC7VFag5if7WghK7hUu12pziIWvB1g="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/credential_issuer_metadata_with_reuse_policy_expanded.json",
+      "semanticProfile": "EUDI_REFERENCE_SEMANTIC_PROFILE_ETSI_REUSE_POLICY",
+      "sha256": "imjKWOl6c4vh3DrXYttOAxzxqX7br1w3LYwR2TJcsLI="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_REJECT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/credential_issuer_metadata_with_reuse_policy_only_per_relying_party.json",
+      "semanticProfile": "EUDI_REFERENCE_SEMANTIC_PROFILE_ETSI_REUSE_POLICY",
+      "sha256": "dvmT/LEXCtD+P/318pv4jkN5MkJVHW78xqJOxOQ6mII="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_REJECT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/credential_issuer_metadata_with_reuse_policy_only_rotating_batch.json",
+      "semanticProfile": "EUDI_REFERENCE_SEMANTIC_PROFILE_ETSI_REUSE_POLICY",
+      "sha256": "xNeNmbAZlPFxOJ73vbpzAqKAJi7/VP8q5VCvsndzJhE="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/credential_issuer_metadata_with_unknown_reuse_policy.json",
+      "semanticProfile": "EUDI_REFERENCE_SEMANTIC_PROFILE_ETSI_REUSE_POLICY",
+      "sha256": "/nZ78lgpLipww4RvV0tiJPUcDI54FzLsdw1UlxBGLLo="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_REJECT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/credential_issuer_metadata_zero_preferred_client_status_period.json",
+      "sha256": "wkWH0JLlvCTBu7xUO23Udnq4ctRB97iKhmkHg53M0Io="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_REJECT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_CREDENTIAL_OFFER",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/credential_offer_over_sized_tx_code_description.json",
+      "sha256": "/usKbgOxPSpCWQW2uevX/GPX32weIqy6D5h3BCg0G3Y="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_REJECT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_CREDENTIAL_OFFER",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/credential_offer_with_blank_issuer_state.json",
+      "sha256": "dQN3AQHNf+AAVE41LZX04nRxGVqcszQI7PbhZNfTz70="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_REJECT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_CREDENTIAL_OFFER",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/credential_offer_with_blank_pre_authorized_code.json",
+      "sha256": "Ugz2t2+PqBZiCN87xsBvClhxRrz6fqfkf5KeX3+qzNw="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_CREDENTIAL_OFFER",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/credential_offer_with_different_authorization_servers.json",
+      "sha256": "ToquGz1eo8QU57R+TvZojFbX8UTCslvkfxhzKszmDCU="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_CREDENTIAL_OFFER",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/credential_offer_with_unknown_format.json",
+      "sha256": "/nIqwSRwFgItP9LjlIt9G5oEEEf7q5KeD6Qg1566rws="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_REJECT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/invalid_credential_issuer_metadata.json",
+      "sha256": "msLHfJSmv+dLAc46sxKu2e9Xc4jaycY8zyIS7uZ/WiA="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_NOT_APPLICABLE",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/oauth_authorization_server_metadata.json",
+      "sha256": "S0aX1x/IY4QZWrzjCOBXgGCa2qB14Iv/AneL6HfQJCI="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_NOT_APPLICABLE",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/oauth_authorization_server_metadata_no_auth_endpoint.json",
+      "sha256": "j4mbtXJkhlQSZNKsRMtM0mWfT6izSkDjPw9phh1EMFM="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_NOT_APPLICABLE",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/request_encryption_keyset.json",
+      "sha256": "5fjjSbTculfxPJak8OsyUoLS7tLnJgsE7QpgrmsMR4g="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_CREDENTIAL_OFFER",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/sample_credential_offer.json",
+      "sha256": "+WOgvrEx91gzDuFF2CCRGL9sGLa0UAeH9fahupDE/LI="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_CREDENTIAL_OFFER",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/sample_credential_offer_auth_code.json",
+      "sha256": "yx3uswaZfjs8nqSeDS1hOR7Ko/+wiYzvJpyYPLgmL4o="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_CREDENTIAL_OFFER",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/sample_credential_offer_pre-auth_code.json",
+      "sha256": "rjh7ugdSK5x/SpFNBdckuYtluOQ8FkuaYwNkdvCd21g="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_NOT_APPLICABLE",
+      "relativePath": "eu/europa/ec/eudi/openid4vci/internal/signed_metadata_jwk.json",
+      "sha256": "DM5rRMXnwQ2+7D1/L2NIwDbMvoWYpKmraC6iVzNl+ho="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_NOT_APPLICABLE",
+      "relativePath": "well-known/openid-configuration-no-client-attestation.json",
+      "sha256": "SLHpo3x3AHj7S5BO+pcfTYaKrPx98YzVzrNR5ByiD4A="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_NOT_APPLICABLE",
+      "relativePath": "well-known/openid-configuration.json",
+      "sha256": "uYM5B63ZsiQOF4b4I06SqZY192klsv+AXTS13L8QNug="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_NOT_APPLICABLE",
+      "relativePath": "well-known/openid-configuration_no_dpop.json",
+      "sha256": "XOw57p4gQqTI9K7hG5+psHf2A2Ow51xw3S1q0LQ/FHw="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "well-known/openid-credential-issuer_attestation_proof_supported.json",
+      "sha256": "75Pb74yU6OtB0MgYtr/I8vVsEi+SY1qOModnlMTVcWw="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_REJECT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "well-known/openid-credential-issuer_contains_invalid_configuration.json",
+      "sha256": "gYmlHOb+S80l8LvhE3R05SMyJ+Nh2lrIFY4IhJynPmI="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "well-known/openid-credential-issuer_encrypted_requests_only.json",
+      "sha256": "7Ga9Ro0IW7oCoPckKlcwZu+9zJeEL0Cav4OaaWwfpFU="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "well-known/openid-credential-issuer_encrypted_responses.json",
+      "sha256": "bTtAL3tDBDyQ/yuGT1en/tg8GbTCm769gQzLqh/Odfo="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "well-known/openid-credential-issuer_encryption_not_required.json",
+      "sha256": "m387yMKI9zyWC8bgUNdb9HikPdcSAsuGDKhcHebfdXU="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "well-known/openid-credential-issuer_encryption_not_supported.json",
+      "sha256": "G2cBNVWA5IyT4epI2Ge48lqqIsWhFA0fdH7Xaw+Z7xA="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_REJECT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "well-known/openid-credential-issuer_invalid_attestation_proof_supported.json",
+      "sha256": "1A6/hDkURfMyAtpGi/FJtquZ+TJAAWadNXhcHxJi38o="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "well-known/openid-credential-issuer_jwt_proof_no_keyattestation.json",
+      "sha256": "6qiwgpVvXldh9Qfj9ZNoJro7PXpRL9ryym9n75/VEws="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "well-known/openid-credential-issuer_no_batch.json",
+      "sha256": "mESt7pTDQLR/OCP63i11XF918NFynJ3aVI++ah9Le1s="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "well-known/openid-credential-issuer_no_nonce_endpoint.json",
+      "sha256": "/scDRtKaKLf18dhj2GGvAToTeB4PwC58lRUos+1GE7E="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "well-known/openid-credential-issuer_no_scopes.json",
+      "sha256": "y9ZYVSpRWfQ2I/6c7y8CHHMqP8KBuYBMJxhxtyeQWvY="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "well-known/openid-credential-issuer_only_attestation_proof.json",
+      "sha256": "NOV8W4RgbOYDDArb46JWFzWfQkGVhNMu30LteExmvs8="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "well-known/openid-credential-issuer_only_jwt_proof.json",
+      "sha256": "H1eHixRE6gQo60ZeH20AC7EiNAVYbgNRcK/QZXhZdxA="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "well-known/openid-credential-issuer_only_jwt_proofs_without_key_attestation.json",
+      "sha256": "6qiwgpVvXldh9Qfj9ZNoJro7PXpRL9ryym9n75/VEws="
+    },
+    {
+      "expectation": "EUDI_REFERENCE_EXPECTATION_ACCEPT",
+      "parserTarget": "EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA",
+      "relativePath": "well-known/openid-credential-issuer_with_preferred_client_status_period.json",
+      "sha256": "Ei+li7x5dqVukVI1fWq7qHqKH9jclgqoRCVAxNrH3Ec="
+    }
+  ],
+  "source": {
+    "commitSha1": "tjgL3QWcfk8WLQ24CEoVGFFi0uw=",
+    "id": "eudi-jvm-openid4vci",
+    "release": "v0.16.0",
+    "resourceRoot": "upstream:eudi-jvm-openid4vci/src/test/resources"
+  }
+}

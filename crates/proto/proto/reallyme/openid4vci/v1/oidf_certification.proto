@@ -1,0 +1,238 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.openid4vci.v1;
+
+option go_package = "github.com/reallyme/openid4vci/gen/go/reallyme/openid4vci/v1;openid4vciv1";
+option java_multiple_files = true;
+option java_outer_classname = "OidfCertificationProto";
+option java_package = "me.really.openid4vci.v1";
+
+enum OidfCertificationSummaryVersion {
+  OIDF_CERTIFICATION_SUMMARY_VERSION_UNSPECIFIED = 0;
+  OIDF_CERTIFICATION_SUMMARY_VERSION_V1 = 1;
+}
+
+enum OidfCertificationResult {
+  OIDF_CERTIFICATION_RESULT_UNSPECIFIED = 0;
+  OIDF_CERTIFICATION_RESULT_PASSED = 1;
+}
+
+message OidfCertificationSource {
+  string repository = 1;
+  // Full 20-byte Git SHA-1 object identifier.
+  bytes commit_sha1 = 2;
+  bool worktree_clean = 3;
+}
+
+// Conformance evidence for the Credential Issuer under test.
+message OidfIssuerCertificationSummary {
+  string base_url = 1; // reallyme:sensitive
+  string redacted_config = 2;
+  bytes binary_sha256 = 3;
+}
+
+// Conformance evidence for the Wallet under test.
+message OidfWalletCertificationSummary {
+  string harness_endpoint = 1; // reallyme:sensitive
+  string harness_health_endpoint = 2; // reallyme:sensitive
+  string redacted_config = 3;
+  OidfCertificationSource implementation_source = 4;
+  bytes binary_sha256 = 5;
+  uint32 evidence_count = 6;
+  string evidence_directory = 7;
+}
+
+// The runners persist this record as summary.pb after validating the profile.
+// The OIDF suite export and its redacted configuration retain their own formats.
+message OidfCertificationSummary {
+  OidfCertificationSummaryVersion schema_version = 1;
+  OidfCertificationSource adapter_source = 2;
+  string profile_id = 3;
+  string plan_id = 4;
+  string plan_expression = 5;
+  string oidf_alias = 6; // reallyme:sensitive
+  OidfCertificationResult result = 7;
+  bytes suite_commit_sha1 = 8;
+  bytes suite_export_sha256 = 9;
+  oneof implementation {
+    OidfIssuerCertificationSummary issuer = 10;
+    OidfWalletCertificationSummary wallet = 11;
+  }
+}
+
+// Reviewed inputs use ProtoJSON. Hex digests and OIDF identifiers preserve
+// the forms supplied by the certification runner and suite tooling.
+message OidfReviewedPlan {
+  string plan_id = 1;
+  string entity_under_test = 2;
+  string profile = 3;
+  optional bool certification = 4;
+}
+
+message OidfReviewedSuiteContract {
+  uint32 schema_version = 1;
+  string repository = 2;
+  string commit = 3;
+  string describe = 4;
+  repeated OidfReviewedPlan plans = 5;
+}
+
+message OidfCertificationProfile {
+  string profile_id = 1;
+  string entity_under_test = 2;
+  string plan_id = 3;
+  string plan_expression = 4;
+  string profile_name = 5;
+  uint32 expected_module_count = 6;
+}
+
+message OidfCertificationProfileMatrix {
+  uint32 schema_version = 1;
+  string suite_contract = 2;
+  string source_repository = 3;
+  string protocol_profile = 4;
+  repeated string repository_role_scope = 5;
+  repeated string credential_format_scope = 6;
+  repeated OidfCertificationProfile profiles = 7;
+}
+
+message OidfCertificationProfileSelection {
+  OidfCertificationProfile profile = 1;
+  string source_repository = 2;
+}
+
+// Defaults use the published OIDF OpenID4VCI variant names. Presence matters
+// because an omitted default must come from the selected plan expression.
+message OidfPlanVariantDefaults {
+  optional string credential_format = 1;
+  optional string grant_management = 2;
+  optional string vci_authorization_code_flow_variant = 3;
+  optional string vci_credential_offer_variant = 4;
+}
+
+message OidfPlanModuleInventory {
+  string plan_id = 1;
+  string module_variant_sha256 = 2;
+  repeated string plan_variant_keys = 3;
+  OidfPlanVariantDefaults default_plan_variant = 4;
+  repeated string module_ids = 5;
+}
+
+message OidfCertificationModuleInventory {
+  uint32 schema_version = 1;
+  string suite_commit = 2;
+  string suite_version = 3;
+  repeated OidfPlanModuleInventory plans = 4;
+}
+
+message OidfDiscoveredPlan {
+  OidfReviewedPlan plan = 1;
+  string display_name = 2;
+  string class_name = 3;
+  string source = 4;
+}
+
+message OidfDiscoveredModule {
+  string module_id = 1;
+  string class_name = 2;
+  string display_name = 3;
+  repeated string candidate_plan_ids = 4;
+  string entity_under_test = 5;
+  string topic = 6;
+  string specification = 7;
+  string source = 8;
+}
+
+// The discovery adapter persists one deterministic binary record.
+message OidfSuiteDiscovery {
+  uint32 schema_version = 1;
+  string repository = 2;
+  string commit = 3;
+  string describe = 4;
+  repeated OidfDiscoveredPlan plans = 5;
+  repeated OidfDiscoveredModule modules = 6;
+}
+
+message OidfExcludedModule {
+  string module_id = 1;
+  string entity_under_test = 2;
+  string specification = 3;
+  bool supported = 4;
+  string exclusion_reason = 5;
+}
+
+message OidfSuiteExclusions {
+  uint32 schema_version = 1;
+  repeated OidfExcludedModule exclusions = 2;
+}
+
+enum OidfWalletRunnerOutcome {
+  OIDF_WALLET_RUNNER_OUTCOME_UNSPECIFIED = 0;
+  OIDF_WALLET_RUNNER_OUTCOME_OIDF_WALLET_SUITE_RUNNER_COMPLETED = 1;
+  OIDF_WALLET_RUNNER_OUTCOME_CONFORMANCE_SUITE_COMMIT_MISMATCH = 2;
+  OIDF_WALLET_RUNNER_OUTCOME_INVALID_OIDF_SUITE_CONTRACT = 3;
+  OIDF_WALLET_RUNNER_OUTCOME_MISSING_CONFORMANCE_SERVER = 4;
+  OIDF_WALLET_RUNNER_OUTCOME_MISSING_CONFORMANCE_SUITE = 5;
+  OIDF_WALLET_RUNNER_OUTCOME_MISSING_CURL = 6;
+  OIDF_WALLET_RUNNER_OUTCOME_MISSING_OIDF_CERTIFICATION_PROTOBUF_SUPPORT = 7;
+  OIDF_WALLET_RUNNER_OUTCOME_MISSING_OIDF_MODULE_INVENTORY = 8;
+  OIDF_WALLET_RUNNER_OUTCOME_MISSING_OIDF_PROFILE_MATRIX = 9;
+  OIDF_WALLET_RUNNER_OUTCOME_MISSING_OIDF_RESULT_ASSERTION = 10;
+  OIDF_WALLET_RUNNER_OUTCOME_MISSING_OIDF_RUNNER = 11;
+  OIDF_WALLET_RUNNER_OUTCOME_MISSING_OIDF_SUITE_CONTRACT = 12;
+  OIDF_WALLET_RUNNER_OUTCOME_MISSING_OIDF_WALLET_ALIAS = 13;
+  OIDF_WALLET_RUNNER_OUTCOME_MISSING_OIDF_WALLET_CONFIG = 14;
+  OIDF_WALLET_RUNNER_OUTCOME_MISSING_OIDF_WALLET_IMPLEMENTATION_ASSERTION = 15;
+  OIDF_WALLET_RUNNER_OUTCOME_MISSING_OIDF_WALLET_MODULE_DRIVER = 16;
+  OIDF_WALLET_RUNNER_OUTCOME_MISSING_OIDF_WALLET_PLAN = 17;
+  OIDF_WALLET_RUNNER_OUTCOME_MISSING_REQUIRED_COMMAND = 18;
+  OIDF_WALLET_RUNNER_OUTCOME_MISSING_WALLET_HARNESS_ENDPOINT = 19;
+  OIDF_WALLET_RUNNER_OUTCOME_MISSING_WALLET_HARNESS_HEALTH_ENDPOINT = 20;
+  OIDF_WALLET_RUNNER_OUTCOME_MISSING_WALLET_HARNESS_PROTOBUF_RUNTIME = 21;
+  OIDF_WALLET_RUNNER_OUTCOME_MISSING_WALLET_HARNESS_TOKEN = 22;
+  OIDF_WALLET_RUNNER_OUTCOME_OIDF_CERTIFICATION_SUMMARY_FAILED = 23;
+  OIDF_WALLET_RUNNER_OUTCOME_OIDF_SUITE_CONTRACT_MISMATCH = 24;
+  OIDF_WALLET_RUNNER_OUTCOME_OIDF_SUITE_EXPORT_COUNT_INVALID = 25;
+  OIDF_WALLET_RUNNER_OUTCOME_OIDF_SUITE_EXPORT_DIGEST_FAILED = 26;
+  OIDF_WALLET_RUNNER_OUTCOME_OIDF_SUITE_EXPORT_DIGEST_INVALID = 27;
+  OIDF_WALLET_RUNNER_OUTCOME_OIDF_SUITE_EXPORT_MISSING = 28;
+  OIDF_WALLET_RUNNER_OUTCOME_OIDF_WALLET_IMPLEMENTATION_EVIDENCE_FAILED = 29;
+  OIDF_WALLET_RUNNER_OUTCOME_OIDF_WALLET_MODULE_DRIVER_EXITED = 30;
+  OIDF_WALLET_RUNNER_OUTCOME_OIDF_WALLET_MODULE_DRIVER_FAILED = 31;
+  OIDF_WALLET_RUNNER_OUTCOME_OIDF_WALLET_SUITE_RUNNER_FAILED = 32;
+  OIDF_WALLET_RUNNER_OUTCOME_SOURCE_CHANGED_DURING_EXECUTION = 33;
+  OIDF_WALLET_RUNNER_OUTCOME_SOURCE_COMMIT_INVALID = 34;
+  OIDF_WALLET_RUNNER_OUTCOME_SOURCE_COMMIT_UNAVAILABLE = 35;
+  OIDF_WALLET_RUNNER_OUTCOME_SOURCE_COMMIT_UNAVAILABLE_AFTER_EXECUTION = 36;
+  OIDF_WALLET_RUNNER_OUTCOME_SOURCE_WORKTREE_NOT_CLEAN = 37;
+  OIDF_WALLET_RUNNER_OUTCOME_UNSAFE_WALLET_EVIDENCE_DIR = 38;
+  OIDF_WALLET_RUNNER_OUTCOME_WALLET_HARNESS_BINARY_CHANGED_DURING_EXECUTION = 39;
+  OIDF_WALLET_RUNNER_OUTCOME_WALLET_HARNESS_BINARY_DIGEST_FAILED = 40;
+  OIDF_WALLET_RUNNER_OUTCOME_WALLET_HARNESS_BINARY_DIGEST_FAILED_AFTER_EXECUTION = 41;
+  OIDF_WALLET_RUNNER_OUTCOME_WALLET_HARNESS_BINARY_DIGEST_INVALID = 42;
+  OIDF_WALLET_RUNNER_OUTCOME_WALLET_HARNESS_BINARY_MISSING = 43;
+  OIDF_WALLET_RUNNER_OUTCOME_WALLET_HARNESS_HEALTH_BUFFER_UNAVAILABLE = 44;
+  OIDF_WALLET_RUNNER_OUTCOME_WALLET_HARNESS_INCOMPATIBLE_CONTROL_CONTRACT = 45;
+  OIDF_WALLET_RUNNER_OUTCOME_WALLET_HARNESS_MISSING_COMPOSED_FLOW_DRIVER = 46;
+  OIDF_WALLET_RUNNER_OUTCOME_WALLET_PLAN_EXPRESSION_NOT_ALLOWLISTED = 47;
+  OIDF_WALLET_RUNNER_OUTCOME_WALLET_PLAN_LAUNCH_MODE_MISSING = 48;
+  OIDF_WALLET_RUNNER_OUTCOME_WALLET_RUNNER_DISABLED = 49;
+  OIDF_WALLET_RUNNER_OUTCOME_WALLET_SOURCE_CHANGED_DURING_EXECUTION = 50;
+  OIDF_WALLET_RUNNER_OUTCOME_WALLET_SOURCE_COMMIT_INVALID = 51;
+  OIDF_WALLET_RUNNER_OUTCOME_WALLET_SOURCE_COMMIT_UNAVAILABLE = 52;
+  OIDF_WALLET_RUNNER_OUTCOME_WALLET_SOURCE_COMMIT_UNAVAILABLE_AFTER_EXECUTION = 53;
+  OIDF_WALLET_RUNNER_OUTCOME_WALLET_SOURCE_REPOSITORY_IDENTITY_MISSING = 54;
+  OIDF_WALLET_RUNNER_OUTCOME_WALLET_SOURCE_REPOSITORY_MISSING = 55;
+  OIDF_WALLET_RUNNER_OUTCOME_WALLET_SOURCE_WORKTREE_NOT_CLEAN = 56;
+  OIDF_WALLET_RUNNER_OUTCOME_INVALID_LOCAL_SUITE_TRANSPORT = 57;
+}
+
+message OidfWalletRunnerResult {
+  uint32 schema_version = 1;
+  string plan_id = 2;
+  OidfWalletRunnerOutcome outcome = 3;
+}

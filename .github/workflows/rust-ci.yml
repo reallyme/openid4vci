@@ -1,0 +1,264 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+name: Rust CI
+
+on:
+  workflow_call:
+    outputs:
+      verified_sha:
+        value: ${{ jobs.rust.outputs.verified_sha }}
+
+permissions:
+  contents: read
+
+
+jobs:
+  semver:
+    name: Public API semver
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout openid4vci
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: openid4vci
+          persist-credentials: false
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+
+      # cargo-semver-checks consumes rustdoc JSON, whose schema follows the
+      # compiler. Pin both so an upstream release cannot silently change this
+      # release gate.
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: 1.100.1
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: openid4vci
+          cache-bin: false
+
+      - name: Install cargo-semver-checks
+        uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2.90.15
+        with:
+          tool: cargo-semver-checks@0.52.0
+
+      - name: Check public crate versions against crates.io
+        working-directory: openid4vci
+        run: node scripts/check-published-semver.mjs
+
+  rust-checks:
+    name: Rust source, lint, tests, and dependency policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout openid4vci
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Checkout release-readiness runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: reallyme/release-readiness
+          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
+          path: .release-readiness
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: 1.100.1
+          components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: .
+          cache-bin: false
+
+      - name: Install nextest
+        uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2.90.15
+        with:
+          tool: cargo-nextest@0.9.152
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+
+      - name: Install ripgrep
+        uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2.90.15
+        with:
+          tool: ripgrep@16.0.0
+          # Keep the pinned version when the installer has no binary manifest.
+          fallback: cargo-install
+
+      - name: Prove policy scripts fail closed when ripgrep is unavailable or fails
+        run: scripts/test-policy-tool-failures.sh
+
+      - name: Check source formatting
+        run: scripts/check-openid4vci-format.sh
+
+      - name: Check Rust source policy
+        run: scripts/check-rust-source-policy.sh
+
+      - name: Check shared release readiness policy
+        run: node .release-readiness/scripts/run-consumer-check.mjs --policy-only
+
+      - name: Verify published dependency graph
+        run: node scripts/check-ssi-remote-resolution.mjs
+
+      - name: Check proto-first boundaries
+        run: node scripts/check-proto-first-boundaries.mjs
+
+      - name: Check JSON boundaries
+        run: node scripts/check-json-boundaries.mjs
+
+      - name: Check SDK facade surface
+        run: node scripts/check-sdk-facade-inventory.mjs
+
+      - name: Test OIDF runner tooling
+        run: |
+          python3 -m venv "$RUNNER_TEMP/openid4vci-runner-tests"
+          . "$RUNNER_TEMP/openid4vci-runner-tests/bin/activate"
+          python3 -m pip install --only-binary=:all: --require-hashes -r scripts/conformance/protobuf-requirements.lock
+          python3 -m unittest discover -s scripts/conformance -p 'test_*.py'
+
+      - name: Check all features with warnings denied
+        env:
+          RUSTFLAGS: -Dwarnings
+        run: cargo check --locked --workspace --all-features
+
+      - name: Clippy
+        run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+
+      - name: Test default lane
+        run: cargo nextest run --locked --workspace
+
+      - name: Test native lane
+        run: cargo nextest run --locked --workspace --no-default-features --features native
+
+      - name: Test all features
+        run: cargo +1.100.1 test --locked --workspace --all-features
+
+      - name: Test issuer composition
+        run: cargo test --locked -p openid4vci-http --example issuer --features axum,identity-jose,tls
+
+      - name: Build documentation
+        env:
+          RUSTDOCFLAGS: -Dwarnings
+        run: cargo doc --locked --workspace --no-deps --all-features
+
+      - name: Test documentation contracts
+        env:
+          RUSTDOCFLAGS: -Dwarnings
+        run: cargo test --locked --doc --workspace --all-features
+
+      - name: Check wasm lane
+        run: cargo check --locked --workspace --no-default-features --features wasm --target wasm32-unknown-unknown
+
+      - name: Check Rust packaging policy
+        run: scripts/check-rust-packaging-policy.sh
+
+      - name: Check ZK boundary policy
+        run: scripts/check-zk-boundary-policy.sh
+
+      - name: Test release tooling
+        run: node --test scripts/*.test.mjs
+
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2.90.15
+        with:
+          tool: cargo-deny@0.22.3
+          fallback: none
+
+      - name: Dependency policy
+        run: cargo +1.100.1 deny --locked --workspace --all-features --config deny.toml check advisories licenses sources
+
+      - name: Fuzz dependency policy
+        run: cargo deny --locked --manifest-path fuzz/Cargo.toml --config fuzz/deny.toml check
+
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2.90.15
+        with:
+          tool: cargo-audit@0.23.0
+
+      - name: Security advisory audit
+        run: scripts/audit_committed_lockfiles.sh
+
+  msrv:
+    name: published crates on Rust 1.100
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout openid4vci
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install minimum supported Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: 1.100.0
+
+      - name: Test reallyme-openid4vci-proto at its declared MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-openid4vci-proto --all-features
+
+      - name: Test reallyme-openid4vci-types at its declared MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-openid4vci-types --all-features
+
+      - name: Test openid4vci-attestation at its declared MSRV
+        run: cargo +1.100.0 test --locked --package openid4vci-attestation --all-features
+
+      - name: Test reallyme-openid4vci-wallet at its declared MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-openid4vci-wallet --all-features
+
+      - name: Test openid4vci-profiles at its declared MSRV
+        run: cargo +1.100.0 test --locked --package openid4vci-profiles --all-features
+
+      - name: Test openid4vci-issuer at its declared MSRV
+        run: cargo +1.100.0 test --locked --package openid4vci-issuer --all-features
+
+      - name: Test openid4vci-proto-codec at its declared MSRV
+        run: cargo +1.100.0 test --locked --package openid4vci-proto-codec --all-features
+
+      - name: Test openid4vci-http at its declared MSRV
+        run: cargo +1.100.0 test --locked --package openid4vci-http --all-features
+
+      - name: Test reallyme-openid4vci at its declared MSRV
+        run: cargo +1.100.0 test --locked --package reallyme-openid4vci --all-features
+
+
+
+  rust:
+    name: fmt, lint, test, dependency policy
+    if: ${{ always() }}
+    needs: [rust-checks, semver, msrv]
+    outputs:
+      verified_sha: ${{ steps.verified.outputs.sha }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every Rust validation gate
+        env:
+          SOURCE_RESULT: ${{ needs.rust-checks.result }}
+          SEMVER_RESULT: ${{ needs.semver.result }}
+          MSRV_RESULT: ${{ needs.msrv.result }}
+        run: |
+          test "$SOURCE_RESULT" = success
+          test "$SEMVER_RESULT" = success
+          test "$MSRV_RESULT" = success
+
+      - name: Record verified source
+        id: verified
+        shell: bash
+        run: echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"

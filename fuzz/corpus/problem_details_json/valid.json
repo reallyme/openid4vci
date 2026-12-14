@@ -1,0 +1,7 @@
+{
+  "error": "invalid_proof",
+  "instance": "urn:reallyme:synthetic:problem:1",
+  "status": 400,
+  "title": "invalid_proof",
+  "type": "about:blank"
+}

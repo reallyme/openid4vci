@@ -1,0 +1,15 @@
+{
+  "credentialConfigurationsSupported": [
+    {
+      "configuration": {
+        "format": "CREDENTIAL_FORMAT_DC_SD_JWT",
+        "scope": "pid",
+        "vct": "https://credentials.example/pid"
+      },
+      "credentialConfigurationId": "pid"
+    }
+  ],
+  "credentialEndpoint": "https://issuer.example/credential",
+  "credentialIssuer": "https://issuer.example",
+  "nonceEndpoint": "https://issuer.example/nonce"
+}

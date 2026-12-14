@@ -1,0 +1,5 @@
+{
+  "event": "NOTIFICATION_EVENT_CREDENTIAL_ACCEPTED",
+  "eventDescription": "synthetic credential stored",
+  "notificationId": "synthetic-notification-1"
+}

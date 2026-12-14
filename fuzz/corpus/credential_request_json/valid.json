@@ -1,0 +1,8 @@
+{
+  "credential_configuration_id": "pid",
+  "proofs": {
+    "jwt": [
+      "eyJhbGciOiJFZERTQSIsImp3ayI6eyJjcnYiOiJFZDI1NTE5Iiwia3R5IjoiT0tQIiwieCI6IjZrcHNZLUtjVWdxLTlWQjdFeTdGLVpWSGRxNi12bnVTUWg3cWFSUkcwaXcifSwidHlwIjoib3BlbmlkNHZjaS1wcm9vZitqd3QifQ.eyJhdWQiOiJodHRwczovL2lzc3Vlci5leGFtcGxlIiwiaWF0IjoxNzAwMDAwMDAwLCJub25jZSI6Im5vbmNlLTEifQ.HDvojBELb_PV5Q4JgDUIm4-AJ8VPOoQ86xNmaiAjPx_btTByMC92cnXDplJirygaD93_o5fzPS08Alu0IrRpDA"
+    ]
+  }
+}

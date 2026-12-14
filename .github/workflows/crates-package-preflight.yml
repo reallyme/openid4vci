@@ -1,0 +1,293 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+name: Crates Package Preflight
+
+run-name: Preflight crates ${{ inputs.version }} ${{ inputs.source_sha }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Crate version to preflight
+        required: true
+        type: string
+        default: 0.5.0
+      source_sha:
+        description: Full commit SHA of the current main branch with successful Required CI
+        required: true
+        type: string
+
+concurrency:
+  group: crates-package-preflight-${{ inputs.version }}-${{ inputs.source_sha }}
+  cancel-in-progress: false
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  verify-source-sha:
+    name: Verify release source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    outputs:
+      ci_run_id: ${{ steps.candidate.outputs.ci_run_id }}
+      release_sha: ${{ steps.verify-source.outputs.release_sha }}
+      release_version: ${{ steps.verify-source.outputs.release_version }}
+    steps:
+      - name: Checkout requested release commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+
+      - name: Checkout release-readiness runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: reallyme/release-readiness
+          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
+          path: .release-readiness
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: 1.100.1
+
+      - name: Match workflow head, current main, and crate versions
+        id: verify-source
+        env:
+          RELEASE_SHA: ${{ inputs.source_sha }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_SOURCE_WRITE_GITHUB_OUTPUT: '1'
+
+        run: node scripts/verify_release_source.mjs
+
+      - name: Wait for successful exact-commit release evidence
+        id: required-ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ steps.verify-source.outputs.release_sha }}
+          REQUIRED_CI_POLL_SECONDS: '60'
+          REQUIRED_CI_WAIT_SECONDS: '3600'
+
+        run: node scripts/verify_required_ci.mjs
+
+      - name: Install dependency maintenance tools
+        uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2.90.15
+        with:
+          tool: cargo-audit@0.23.0,cargo-outdated@0.20.0
+
+      - name: Verify release candidate
+        id: candidate
+
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_TAG: reallyme-openid4vci-v${{ inputs.version }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: node .release-readiness/scripts/run-consumer-check.mjs --check-release crates preflight "$RELEASE_VERSION" "$RELEASE_TAG" "$SOURCE_SHA"
+
+      - name: Verify publication privacy
+        shell: bash
+        env:
+          PUBLICATION_PATH: ${{ runner.temp }}/release-readiness-ci.json
+        run: node .release-readiness/scripts/repository-privacy.mjs --artifact "$PUBLICATION_PATH"
+
+      - name: Record verified CI
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-readiness-ci-${{ github.run_attempt }}-${{ steps.candidate.outputs.ci_run_id }}
+          path: ${{ runner.temp }}/release-readiness-ci.json
+          if-no-files-found: error
+          retention-days: 30
+
+  crates-package:
+    name: Review crates.io packages
+    needs: verify-source-sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout verified release commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.verify-source-sha.outputs.release_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Checkout release-readiness runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: reallyme/release-readiness
+          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
+          path: .release-readiness
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: 1.100.1
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@b4a0145386adfac90a0e85917a881f5755a52721 # v2.90.15
+        with:
+          tool: cargo-audit@0.23.0
+
+      - name: Scan complete Git history
+
+        run: scripts/run-gitleaks.sh
+
+      - name: Audit committed lockfiles
+
+        run: scripts/audit_committed_lockfiles.sh
+
+      - name: Run complete release-readiness gate
+        env:
+          RELEASE_VERSION: ${{ needs.verify-source-sha.outputs.release_version }}
+
+        run: node .release-readiness/scripts/run-consumer-check.mjs
+
+      - name: Check release version and publish order
+        env:
+          RELEASE_VERSION: ${{ needs.verify-source-sha.outputs.release_version }}
+
+        run: node scripts/publish-crates-in-order.mjs order
+
+      - name: Inspect normalized crate tarballs and dry-run publication
+        env:
+          RELEASE_VERSION: ${{ needs.verify-source-sha.outputs.release_version }}
+
+        run: node scripts/publish-crates-in-order.mjs inspect
+
+      - name: Write reviewed package attestation
+        env:
+          FUZZ_RUN_ID: ${{ needs.verify-source-sha.outputs.ci_run_id }}
+          PROTOBUF_CI_RUN_ID: ${{ needs.verify-source-sha.outputs.ci_run_id }}
+          RELEASE_SHA: ${{ needs.verify-source-sha.outputs.release_sha }}
+          RELEASE_VERSION: ${{ needs.verify-source-sha.outputs.release_version }}
+          RUST_CI_RUN_ID: ${{ needs.verify-source-sha.outputs.ci_run_id }}
+
+        run: node scripts/write_release_attestation.mjs
+
+      - name: Verify publication privacy
+        shell: bash
+        env:
+          PUBLICATION_PATH: release-attestation/crates-preflight.json
+        run: node .release-readiness/scripts/repository-privacy.mjs --artifact "$PUBLICATION_PATH"
+
+      - name: Upload reviewed package attestation
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reallyme-openid4vci-crates-preflight-${{ inputs.version }}-${{ github.sha }}
+          path: release-attestation/crates-preflight.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Stage the attested archive set
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import { constants, copyFileSync, mkdirSync, readFileSync } from "node:fs";
+          const { crates } = JSON.parse(readFileSync("release-attestation/crates-preflight.json", "utf8"));
+          mkdirSync("reviewed-crate-archives");
+          for (const { file } of crates) {
+            if (!/^[a-z0-9-]+-[0-9]+[.][0-9]+[.][0-9]+[.]crate$/u.test(file)) process.exit(1);
+            copyFileSync(`target/package/${file}`, `reviewed-crate-archives/${file}`, constants.COPYFILE_EXCL);
+          }
+          JS
+
+      - name: Verify published dependency metadata
+        shell: bash
+        working-directory: .
+        env:
+          PUBLICATION_PATH: reviewed-crate-archives
+        run: node .release-readiness/scripts/run-consumer-check.mjs --check-package-dependencies crates "$PUBLICATION_PATH"
+
+      - name: Verify publication privacy
+        shell: bash
+        working-directory: .
+        env:
+          PUBLICATION_PATH: reviewed-crate-archives
+        run: node .release-readiness/scripts/repository-privacy.mjs --artifact "$PUBLICATION_PATH"
+
+      - name: Upload reviewed crate archives
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reallyme-openid4vci-crate-archives-${{ inputs.version }}-${{ github.sha }}
+          path: reviewed-crate-archives
+          if-no-files-found: error
+          retention-days: 30
+
+  attest-reviewed-evidence:
+    name: Attest reviewed package evidence
+    needs: [verify-source-sha, crates-package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      attestations: write
+      contents: read
+      id-token: write
+    steps:
+      - name: Download reviewed package attestation
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: reallyme-openid4vci-crates-preflight-${{ inputs.version }}-${{ github.sha }}
+          path: release-attestation
+
+      - name: Download reviewed crate archives
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: reallyme-openid4vci-crate-archives-${{ inputs.version }}-${{ github.sha }}
+          path: reviewed-crates
+
+      - name: Cryptographically attest reviewed package evidence
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: release-attestation/crates-preflight.json
+
+      - name: Cryptographically attest reviewed crate archives
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: reviewed-crates/*.crate
+
+      - name: Show release form inputs
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          VERSION_PATTERN: '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          SHA_PATTERN: '^[0-9a-f]{40}$'
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch || "$GITHUB_REF" != refs/heads/main ||
+                "$SOURCE_SHA" != "$GITHUB_SHA" || ! "$SOURCE_SHA" =~ $SHA_PATTERN ||
+                ! "$RELEASE_VERSION" =~ $VERSION_PATTERN ||
+                ! "$GITHUB_REPOSITORY" =~ ^[a-zA-Z0-9-]+/[a-zA-Z0-9_.-]+$ ]]; then
+            echo "::warning::Cannot show release inputs without a matching preflight dispatch on main." >&2
+            exit 0
+          fi
+          if [[ -z "$GITHUB_STEP_SUMMARY" ]]; then
+            echo "::warning::GitHub Actions did not provide a job summary file." >&2
+            exit 0
+          fi
+          if ! printf '%s\n' '## Release form inputs' '' \
+              'After this preflight succeeds, run this command to dispatch publish with both inputs set.' '' \
+              '```sh' "gh workflow run crates-release.yml --repo github.com/$GITHUB_REPOSITORY --ref main -f version=$RELEASE_VERSION -f source_sha=$SOURCE_SHA" '```' '' \
+              'Copy these values into the release form for this ecosystem once the preflight run succeeds.' '' \
+              '**Version**' '```text' "$RELEASE_VERSION" '```' '' \
+              '**Source SHA**' '```text' "$SOURCE_SHA" '```' >>"$GITHUB_STEP_SUMMARY"; then
+            echo "::warning::Could not write release inputs to the GitHub Actions summary." >&2
+          fi

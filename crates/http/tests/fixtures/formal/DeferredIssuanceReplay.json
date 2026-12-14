@@ -1,0 +1,15 @@
+[
+  {"scenario": "last-instant-claim", "step": 1, "now": 0, "operation": "ready", "input": "", "decision": "ready", "expiry": 2, "ready": 1, "consumed": 0},
+  {"scenario": "last-instant-claim", "step": 3, "now": 1, "operation": "poll", "input": "other", "decision": "unauthorized", "expiry": 2, "ready": 1, "consumed": 0},
+  {"scenario": "last-instant-claim", "step": 7, "now": 1, "operation": "poll", "input": "owner", "decision": "delivered", "expiry": 2, "ready": 0, "consumed": 1},
+  {"scenario": "last-instant-claim", "step": 8, "now": 1, "operation": "poll", "input": "owner", "decision": "rejected", "expiry": 2, "ready": 0, "consumed": 1},
+  {"scenario": "last-instant-claim", "step": 9, "now": 1, "operation": "final", "input": "", "decision": "", "expiry": 2, "ready": 0, "consumed": 1},
+  {"scenario": "pending-and-expiry", "step": 2, "now": 0, "operation": "poll", "input": "owner", "decision": "pending", "expiry": 2, "ready": 0, "consumed": 0},
+  {"scenario": "pending-and-expiry", "step": 4, "now": 1, "operation": "ready", "input": "", "decision": "ready", "expiry": 2, "ready": 1, "consumed": 0},
+  {"scenario": "pending-and-expiry", "step": 7, "now": 2, "operation": "poll", "input": "owner", "decision": "rejected", "expiry": 2, "ready": 0, "consumed": 0},
+  {"scenario": "pending-and-expiry", "step": 9, "now": 2, "operation": "poll", "input": "owner", "decision": "rejected", "expiry": 2, "ready": 0, "consumed": 0},
+  {"scenario": "pending-and-expiry", "step": 10, "now": 2, "operation": "final", "input": "", "decision": "", "expiry": 2, "ready": 0, "consumed": 0},
+  {"scenario": "unauthorized-leaves-ready", "step": 1, "now": 0, "operation": "ready", "input": "", "decision": "ready", "expiry": 2, "ready": 1, "consumed": 0},
+  {"scenario": "unauthorized-leaves-ready", "step": 3, "now": 1, "operation": "poll", "input": "other", "decision": "unauthorized", "expiry": 2, "ready": 1, "consumed": 0},
+  {"scenario": "unauthorized-leaves-ready", "step": 4, "now": 1, "operation": "final", "input": "", "decision": "", "expiry": 2, "ready": 1, "consumed": 0}
+]

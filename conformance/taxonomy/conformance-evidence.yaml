@@ -1,0 +1,2424 @@
+# SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# Every entry pins an atomic taxonomy requirement. Exact implementation symbols
+# are retained where found; missing requirement-specific evidence remains blocked.
+---
+schema: reallyme.identity.conformance_evidence_map.v1
+repository: reallyme/openid4vci
+requirements:
+  claim-rule:claim_models.assurance_evidence.types.key_attestation.invariants:
+    accepted_requirement_sha256: '17e0e080305adf7a7c4257b5667e740ce5c76b06cf18074a0234668f3b474e18'
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/attestation/src/validate_trust_evidence.rs
+      symbol: "pub(crate) fn validate_for("
+      artifact_id:
+      source_sha256: 28186838b3f3921509c66901d1f894564373918270fc25d0f9a62675edda2e96
+    - class: behavior_test
+      path: crates/attestation/tests/key_attestation_tests.rs
+      symbol: "fn key_attestation_preserves_unknown_resistance_and_trust_provenance("
+      artifact_id:
+      source_sha256: 252035010a176a407e809f34839ad26b548a98b51698181677e63d8441fffca3
+    - class: invalid_input_test
+      path: crates/attestation/tests/key_attestation_tests.rs
+      symbol: "fn present_status_requires_evidence_from_the_current_verification_window("
+      artifact_id:
+      source_sha256: 252035010a176a407e809f34839ad26b548a98b51698181677e63d8441fffca3
+  claim-rule:claim_models.assurance_evidence.types.key_attestation.outcome_classes:
+    accepted_requirement_sha256: 'ff9c8aac065047ef078271c0ce5b1488586a5583ede8c3193cffb97670dd2452'
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/attestation/src/verify_key_attestation.rs
+      symbol: "pub fn verify_key_attestation("
+      artifact_id:
+      source_sha256: a0c19126cc429cdda7b9f2861f6087e2bba16dfc0c63f9f34fba42d25d206431
+    - class: behavior_test
+      path: crates/attestation/tests/key_attestation_tests.rs
+      symbol: "fn key_attestation_accepts_final_spec_shape("
+      artifact_id:
+      source_sha256: 252035010a176a407e809f34839ad26b548a98b51698181677e63d8441fffca3
+    - class: invalid_input_test
+      path: crates/attestation/tests/key_attestation_tests/verified_receipt.rs
+      symbol: "fn trust_rejection_and_indeterminate_status_have_distinct_errors("
+      artifact_id:
+      source_sha256: 1946b12d9b8ebc63fef003c55836666cb0abe6d784a5aad605230162335342c6
+  claim-rule:claim_models.assurance_evidence.types.key_attestation.proof_of_possession:
+    accepted_requirement_sha256: 'aa90a2cf752211f0e001e47fde0f9cea94455a2ff01f7da2c6c70af633884c79'
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/issuer/src/jose.rs
+      symbol: "impl ProofVerifier for JoseJwtProofVerifier"
+      artifact_id:
+      source_sha256: 10902c6f62f10e53fda6ce528f429fd7b0d89078e7849ecf92c8b388e1fb3059
+    - class: behavior_test
+      path: crates/issuer/tests/jose_proof_tests.rs
+      symbol: "fn jose_verifier_accepts_header_key_attestation("
+      artifact_id:
+      source_sha256: b1094d1d43eabfc1b1ed8c37c46884f78d3026be530bad00b81f34249097d589
+    - class: invalid_input_test
+      path: crates/issuer/tests/jose_proof_tests.rs
+      symbol: "fn jose_verifier_rejects_tampered_proof_before_attestation_trust("
+      artifact_id:
+      source_sha256: b1094d1d43eabfc1b1ed8c37c46884f78d3026be530bad00b81f34249097d589
+  claim-rule:claim_models.assurance_evidence.types.key_attestation.rule:
+    accepted_requirement_sha256: '3f1babedf55c072bc667658b7be7d83f9341904681ae3d0c0a91673e6a6e16d6'
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/attestation/src/verify_key_attestation.rs
+      symbol: "pub fn verify_key_attestation("
+      artifact_id:
+      source_sha256: a0c19126cc429cdda7b9f2861f6087e2bba16dfc0c63f9f34fba42d25d206431
+    - class: behavior_test
+      path: crates/attestation/tests/key_attestation_tests.rs
+      symbol: "fn key_attestation_accepts_final_spec_shape("
+      artifact_id:
+      source_sha256: 252035010a176a407e809f34839ad26b548a98b51698181677e63d8441fffca3
+    - class: invalid_input_test
+      path: crates/attestation/tests/key_attestation_tests.rs
+      symbol: "fn key_attestation_rejects_missing_required_nonce("
+      artifact_id:
+      source_sha256: 252035010a176a407e809f34839ad26b548a98b51698181677e63d8441fffca3
+  claim-rule:claim_models.assurance_evidence.types.key_attestation.scope:
+    accepted_requirement_sha256: '9c4da825703f93713260a2f5ad071cb7c40338b74ce8de96187df132fc18968a'
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/issuer/src/proof/bind_attested_keys.rs
+      symbol: "pub(super) fn attestations_cover_proofs("
+      artifact_id:
+      source_sha256: 878507192cb53417f34cc99f3ef045d452204f7ec98b32166d13d5dd209d6c07
+    - class: behavior_test
+      path: crates/issuer/tests/attestation_proof_tests/binding.rs
+      symbol: "fn full_jwt_coverage_requires_each_proofs_own_attestation("
+      artifact_id:
+      source_sha256: 62e20100787793d5f4c4a5f4a6786c771203e6789b5288972c789f0cf88986e3
+    - class: invalid_input_test
+      path: crates/issuer/tests/attestation_proof_tests/binding.rs
+      symbol: "fn required_attestation_rejects_uncovered_keys_before_nonce_consumption_or_issuance("
+      artifact_id:
+      source_sha256: 62e20100787793d5f4c4a5f4a6786c771203e6789b5288972c789f0cf88986e3
+  claim-rule:claim_models.assurance_evidence.types.key_attestation.verified_receipt.keys:
+    accepted_requirement_sha256: '5d664c5133ec58cedcfed0c733d8daecdfa200a5f09c4d1c3f5287d0567f851d'
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/attestation/src/validate_key_attestation_claims.rs
+      symbol: "fn validate_public_jwk("
+      artifact_id:
+      source_sha256: c1c7ad73d269c816ffbf49a420b7b057ce90dc3be2dbc7c467d35e8142c0965c
+    - class: behavior_test
+      path: crates/issuer/tests/attestation_proof_tests.rs
+      symbol: "fn direct_attestation_exposes_every_attested_key_for_credential_binding("
+      artifact_id:
+      source_sha256: 9d927874ddfe6d3c9978bb2c020216a424ac6fdbc3662d034b84188d80b46ee5
+    - class: invalid_input_test
+      path: crates/attestation/tests/key_attestation_tests.rs
+      symbol: "fn key_attestation_rejects_disallowed_algorithm_and_duplicate_key_material("
+      artifact_id:
+      source_sha256: 252035010a176a407e809f34839ad26b548a98b51698181677e63d8441fffca3
+  claim-rule:claim_models.assurance_evidence.types.key_attestation.verified_receipt.properties:
+    accepted_requirement_sha256: 'cc6e7549b6db969fda780c5c6ce5455a6e709f1cf3b92f8453acb8e717b3a535'
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/attestation/src/validate_key_attestation_claims.rs
+      symbol: "fn validate_optional_key_metadata("
+      artifact_id:
+      source_sha256: c1c7ad73d269c816ffbf49a420b7b057ce90dc3be2dbc7c467d35e8142c0965c
+    - class: behavior_test
+      path: crates/attestation/tests/key_attestation_tests.rs
+      symbol: "fn key_attestation_preserves_unknown_resistance_and_trust_provenance("
+      artifact_id:
+      source_sha256: 252035010a176a407e809f34839ad26b548a98b51698181677e63d8441fffca3
+    - class: invalid_input_test
+      path: crates/attestation/tests/key_attestation_tests.rs
+      symbol: "fn key_attestation_rejects_malformed_certification_and_status_claims("
+      artifact_id:
+      source_sha256: 252035010a176a407e809f34839ad26b548a98b51698181677e63d8441fffca3
+  claim-rule:claim_models.assurance_evidence.types.key_attestation.verified_receipt.temporal:
+    accepted_requirement_sha256: 'a1c659e0904c9ffaa526a10a3b6ca8fea002d71383797d04e7fc39d0830cce7a'
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/attestation/src/verify_key_attestation.rs
+      symbol: "pub const fn temporal_policy("
+      artifact_id:
+      source_sha256: a0c19126cc429cdda7b9f2861f6087e2bba16dfc0c63f9f34fba42d25d206431
+    - class: behavior_test
+      path: crates/attestation/tests/key_attestation_tests/verified_receipt.rs
+      symbol: "fn verified_receipt_retains_the_time_policy_used_to_admit_the_attestation("
+      artifact_id:
+      source_sha256: 1946b12d9b8ebc63fef003c55836666cb0abe6d784a5aad605230162335342c6
+    - class: invalid_input_test
+      path: crates/attestation/tests/key_attestation_tests.rs
+      symbol: "fn key_attestation_enforces_inclusive_time_boundaries("
+      artifact_id:
+      source_sha256: 252035010a176a407e809f34839ad26b548a98b51698181677e63d8441fffca3
+  claim-rule:claim_models.assurance_evidence.types.key_attestation.verified_receipt.trust:
+    accepted_requirement_sha256: 'fb2d236480881dba66f3cab93c8d72509893729452263373373afc906b68bca2'
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/attestation/src/validate_trust_evidence.rs
+      symbol: "pub(crate) fn validate_for("
+      artifact_id:
+      source_sha256: 28186838b3f3921509c66901d1f894564373918270fc25d0f9a62675edda2e96
+    - class: behavior_test
+      path: crates/attestation/tests/key_attestation_tests.rs
+      symbol: "fn key_attestation_preserves_unknown_resistance_and_trust_provenance("
+      artifact_id:
+      source_sha256: 252035010a176a407e809f34839ad26b548a98b51698181677e63d8441fffca3
+    - class: invalid_input_test
+      path: crates/attestation/tests/key_attestation_tests.rs
+      symbol: "fn key_attestation_rejects_trust_evidence_for_another_jws("
+      artifact_id:
+      source_sha256: 252035010a176a407e809f34839ad26b548a98b51698181677e63d8441fffca3
+  claim-rule:claim_models.openid4vci.authorization_details.claims.items:
+    accepted_requirement_sha256: 3fd4178940c00f37242eb0133a5afb874c6f39f44a0da61d7bb6d146e7b5e467
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "fn read_claim_descriptions<'a>("
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_routes_accept_optional_claims_and_preserve_extensions("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+    - class: invalid_input_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_claim_descriptions_must_be_a_nonempty_array_of_objects("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+  claim-rule:claim_models.openid4vci.authorization_details.claims.required:
+    accepted_requirement_sha256: dab3afa038c1e878f1debeef684689591d0b0e06266ab40b37d636c73ca6e57a
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_authorization_details.rs
+      symbol: "let descriptions = match detail.get(\"claims\")"
+      artifact_id:
+      source_sha256: d94080f92948ce85b94ec0522d738d89222404e5fc0a38c6a9d9ff74913036d0
+    - class: behavior_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_routes_accept_optional_claims_and_preserve_extensions("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+    - class: invalid_input_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_claim_descriptions_must_be_a_nonempty_array_of_objects("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+  claim-rule:claim_models.openid4vci.authorization_details.claims.when_present:
+    accepted_requirement_sha256: 33aafea1773722aae2b45e2d634dc01997e9e8a203f3e2dd4a72c16382548ee1
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "let descriptions = nonempty_array(claims)?"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_routes_accept_optional_claims_and_preserve_extensions("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+    - class: invalid_input_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_claim_descriptions_must_be_a_nonempty_array_of_objects("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+  claim-rule:claim_models.openid4vci.authorization_details.credential_configuration_id.required:
+    accepted_requirement_sha256: '063893d1e2254b16b07fc306a70de54bba8308bf7d57a25a9a7ff0dff28baf09'
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/build_authorization_details.rs
+      symbol: if !issuance.allows_configuration(id) || !seen.insert(id)
+      artifact_id:
+      source_sha256: 0ffa73e0c78f23e82b42e80852f7aa5010ac8976df2c57042ebcb86fa3a01c4e
+    - class: behavior_test
+      path: crates/wallet/tests/offer_tests.rs
+      symbol: fn pre_authorized_request_serializes_one_detail_per_matching_configuration(
+      artifact_id:
+      source_sha256: 05943a1b6df7cc67ef00d8d1fbe797beb61de8db47e415416466f9e75cec66e2
+    - class: invalid_input_test
+      path: crates/wallet/tests/offer_tests.rs
+      symbol: fn wallet_rejects_empty_unknown_and_repeated_authorization_configurations(
+      artifact_id:
+      source_sha256: 05943a1b6df7cc67ef00d8d1fbe797beb61de8db47e415416466f9e75cec66e2
+  claim-rule:claim_models.openid4vci.authorization_details.locations.required_when_issuer_metadata_has_authorization_servers:
+    accepted_requirement_sha256: b77cdcdfa4bbcfb679351d6f6cebba7457d516f6cfe8f399bdfcc5c8ab6de2e3
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/resolve.rs
+      symbol: "fn authorization_detail_location("
+      artifact_id:
+      source_sha256: cef979171e013dc2e890c87131bc620ba8ba34d69aa4ca65bc9fb75a66674abb
+    - class: behavior_test
+      path: crates/wallet/tests/offer_tests.rs
+      symbol: "fn token_request_authorization_details_use_metadata_presence_for_locations("
+      artifact_id:
+      source_sha256: 05943a1b6df7cc67ef00d8d1fbe797beb61de8db47e415416466f9e75cec66e2
+    - class: invalid_input_test
+      path: crates/wallet/tests/offer_tests/issuance_boundaries.rs
+      symbol: "fn authorization_details_never_substitute_the_authorization_server_for_the_issuer("
+      artifact_id:
+      source_sha256: 31a55db52c4ce6f20e5dc2c024a85c6f3e8e8c5b62fff8d81fd12e11ec3bf684
+  claim-rule:claim_models.openid4vci.authorization_details.locations.value:
+    accepted_requirement_sha256: cf814e6edd1bf88f3451d30b0e595c30b2e5dbec7ef1ec4947e812ebe8e1386c
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/build_authorization_details.rs
+      symbol: ".map(|issuer| [issuer]);"
+      artifact_id:
+      source_sha256: 0ffa73e0c78f23e82b42e80852f7aa5010ac8976df2c57042ebcb86fa3a01c4e
+    - class: behavior_test
+      path: crates/wallet/tests/offer_tests.rs
+      symbol: "fn token_request_authorization_details_use_metadata_presence_for_locations("
+      artifact_id:
+      source_sha256: 05943a1b6df7cc67ef00d8d1fbe797beb61de8db47e415416466f9e75cec66e2
+    - class: invalid_input_test
+      path: crates/wallet/tests/offer_tests/issuance_boundaries.rs
+      symbol: "fn authorization_details_never_substitute_the_authorization_server_for_the_issuer("
+      artifact_id:
+      source_sha256: 31a55db52c4ce6f20e5dc2c024a85c6f3e8e8c5b62fff8d81fd12e11ec3bf684
+  claim-rule:claim_models.openid4vci.authorization_details.type.constant:
+    accepted_requirement_sha256: e29686e2dc7da99ac2f7f554350a02a44d656fb932248c43bea4c29bcbd08925
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/build_authorization_details.rs
+      symbol: "#[serde(rename = \"openid_credential\")]"
+      artifact_id:
+      source_sha256: 0ffa73e0c78f23e82b42e80852f7aa5010ac8976df2c57042ebcb86fa3a01c4e
+    - class: behavior_test
+      path: crates/wallet/tests/offer_tests.rs
+      symbol: "fn pre_authorized_request_serializes_one_detail_per_matching_configuration("
+      artifact_id:
+      source_sha256: 05943a1b6df7cc67ef00d8d1fbe797beb61de8db47e415416466f9e75cec66e2
+    - class: invalid_input_test
+      path: crates/wallet/tests/offer_tests/issuance_boundaries.rs
+      symbol: "fn authorization_details_type_is_independent_of_the_selected_configuration("
+      artifact_id:
+      source_sha256: 31a55db52c4ce6f20e5dc2c024a85c6f3e8e8c5b62fff8d81fd12e11ec3bf684
+  claim-rule:claim_models.openid4vci.authorization_details.type.required:
+    accepted_requirement_sha256: 17a86e0562934198c63bbdbd8c4077dad33b4bb5afbbb7e46e9c6a9d7e2a2a0d
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/build_authorization_details.rs
+      symbol: "#[serde(rename = \"type\")]"
+      artifact_id:
+      source_sha256: 0ffa73e0c78f23e82b42e80852f7aa5010ac8976df2c57042ebcb86fa3a01c4e
+    - class: behavior_test
+      path: crates/wallet/tests/offer_tests/issuance_boundaries.rs
+      symbol: "fn authorization_details_type_is_independent_of_the_selected_configuration("
+      artifact_id:
+      source_sha256: 31a55db52c4ce6f20e5dc2c024a85c6f3e8e8c5b62fff8d81fd12e11ec3bf684
+    - class: invalid_input_test
+      path: crates/wallet/tests/offer_tests.rs
+      symbol: "fn wallet_rejects_empty_unknown_and_repeated_authorization_configurations("
+      artifact_id:
+      source_sha256: 05943a1b6df7cc67ef00d8d1fbe797beb61de8db47e415416466f9e75cec66e2
+  claim-rule:claim_models.openid4vci.authorization_details.unknown_fields:
+    accepted_requirement_sha256: d7b478e19c52a3014c231df96dc44c2bacb5f0697d8d43b9c342dc136e818656
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/http/src/axum_issuer/handle.rs
+      symbol: "match service.token(&headers, &parameters)"
+      artifact_id:
+      source_sha256: 4edf4dc5e3fcf6715389f08e0283c58d56e8e8ae08cd67fb672b5c7d1f51051e
+    - class: behavior_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_routes_accept_optional_claims_and_preserve_extensions("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+    - class: invalid_input_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_details_reject_duplicate_extension_members("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+  claim-rule:claim_models.openid4vci.authorization_details_claim_description.fields.mandatory.default:
+    accepted_requirement_sha256: bb6bcc8d145f92e5126232147d7ef442766573fa0be88f927ed30eac140df71a
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_authorization_details.rs
+      symbol: "pub fn inspect_openid_credential_authorization_details<"
+      artifact_id:
+      source_sha256: d94080f92948ce85b94ec0522d738d89222404e5fc0a38c6a9d9ff74913036d0
+    - class: behavior_test
+      path: crates/types/tests/claim_description_policy_tests.rs
+      symbol: "fn requested_claims_resolve_missing_mandatory_as_false("
+      artifact_id:
+      source_sha256: bb5dd4f50e9271bf1087058f7f3b5a86a7a62cd0dd61fa9f6f40b463940bebdd
+    - class: invalid_input_test
+      path: crates/types/tests/claim_description_policy_tests.rs
+      symbol: "fn requested_claims_are_never_exposed_if_a_later_detail_is_invalid("
+      artifact_id:
+      source_sha256: bb5dd4f50e9271bf1087058f7f3b5a86a7a62cd0dd61fa9f6f40b463940bebdd
+  claim-rule:claim_models.openid4vci.authorization_details_claim_description.fields.mandatory.required:
+    accepted_requirement_sha256: ad8f9cde920dc17d66a5b33679dc6e05132ecaef2f30315be45674334818baef
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: ".get(\"mandatory\")"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_claim_descriptions_accept_boolean_mandatory_and_omission("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+    - class: invalid_input_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_claim_descriptions_reject_non_boolean_mandatory("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+  claim-rule:claim_models.openid4vci.authorization_details_claim_description.fields.mandatory.type:
+    accepted_requirement_sha256: b8bbfd7222a097a009488121149f2a2bd8ee88c91ad58804d8ed7fb67bc57856
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "Some(value) => value.as_bool().ok_or_else(invalid_metadata)?"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_claim_descriptions_accept_boolean_mandatory_and_omission("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+    - class: invalid_input_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_claim_descriptions_reject_non_boolean_mandatory("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+  claim-rule:claim_models.openid4vci.authorization_details_claim_description.fields.path.required:
+    accepted_requirement_sha256: 9feb9f17b0a846c46f7b56b81a35785188edf2b01e7a2a92e8d3965f39343579
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: ".get(\"path\")"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_routes_accept_optional_claims_and_preserve_extensions("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+    - class: invalid_input_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_claim_descriptions_require_nonempty_format_valid_paths("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+  claim-rule:claim_models.openid4vci.authorization_details_claim_description.fields.path.type:
+    accepted_requirement_sha256: faa1738a9fd011a47f476bcc5cc50810f040919f248d357b1392a54aa56287ad
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "paths.insert(path, mdoc)?"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_routes_accept_optional_claims_and_preserve_extensions("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+    - class: invalid_input_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_claim_descriptions_require_nonempty_format_valid_paths("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+  claim-rule:claim_models.openid4vci.authorization_details_claim_description.mandatory_true_semantics:
+    accepted_requirement_sha256: 'b729cebd43b8b4d0a6296129a695c37434d0f34da4c6066774c1087e26ff2e2e'
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/validate_received_claims.rs
+      symbol: "pub fn validate_received_credential_claims("
+      artifact_id:
+      source_sha256: da5809f02817ac3b28c7c53dc11882c7efb88bba0b28d56a35cd4625e638e89c
+    - class: behavior_test
+      path: crates/wallet/tests/received_credential_claim_tests.rs
+      symbol: "fn wallet_accepts_verified_mandatory_claims_with_optional_claims_absent("
+      artifact_id:
+      source_sha256: 8ba1b80df6d210fa5a4bd6dfd5c000a6e66ff7172449734a03cda3621d850a94
+    - class: invalid_input_test
+      path: crates/wallet/tests/received_credential_claim_tests.rs
+      symbol: "fn wallet_rejects_a_missing_requested_claim_or_different_credential_configuration("
+      artifact_id:
+      source_sha256: 8ba1b80df6d210fa5a4bd6dfd5c000a6e66ff7172449734a03cda3621d850a94
+  claim-rule:claim_models.openid4vci.claims_description_processing.array_all_and_specific_index_overlap:
+    accepted_requirement_sha256: 99902282207c1339d83c7a4d85965d2512ff862bd6b9da3975efd361e20598a4
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "step == PathStep::AllElements && self.has_nonnegative_key"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_allows_disjoint_and_nested_claim_paths("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_rejects_wildcard_and_specific_index_in_either_order("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  claim-rule:claim_models.openid4vci.claims_description_processing.array_and_object_path_contradiction:
+    accepted_requirement_sha256: 9e60f3669e0da4f8354a3c86291cb8e57af4c7dde1efd39cb67d2598bed6912e
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "fn enter("
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_allows_disjoint_and_nested_claim_paths("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_rejects_object_and_array_at_same_path_in_either_order("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  claim-rule:claim_models.openid4vci.claims_description_processing.repeated_same_path:
+    accepted_requirement_sha256: f74fd9afba9b9805c1da3bf54800d6b1a8bd79a13347827774dde26d43a88a8c
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "if node.described {"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_allows_disjoint_and_nested_claim_paths("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_rejects_repeated_claim_paths_even_when_description_differs("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  claim-rule:claim_models.openid4vci.credential_metadata.claims.items:
+    accepted_requirement_sha256: '034704fe7077a2160f726e24db5bff96789ff8dd84726129117bab52711c7723'
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "fn read_claim_descriptions<'a>("
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/proto-codec/tests/roundtrip_tests/credential_metadata.rs
+      symbol: "fn credential_metadata_claims_survive_binary_and_protojson_in_source_order("
+      artifact_id:
+      source_sha256: 5f71b367fba2d342eac79a8b983b82c7617addd31a74f8e46aff3055dc763437
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_requires_claim_objects_with_a_nonempty_typed_path("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  claim-rule:claim_models.openid4vci.credential_metadata.claims.order_semantics:
+    accepted_requirement_sha256: 6d8acea804bb3a7f6987444a5acb7798d5c2a67b3e68f67fec863a64e93a9066
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "pub fn claim_descriptions("
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/types/tests/claim_description_policy_tests.rs
+      symbol: "fn advertised_claims_resolve_missing_mandatory_as_false_in_display_order("
+      artifact_id:
+      source_sha256: bb5dd4f50e9271bf1087058f7f3b5a86a7a62cd0dd61fa9f6f40b463940bebdd
+    - class: invalid_input_test
+      path: crates/types/tests/claim_description_policy_tests.rs
+      symbol: "fn advertised_claim_projection_rejects_invalid_flags_and_conflicting_order_entries("
+      artifact_id:
+      source_sha256: bb5dd4f50e9271bf1087058f7f3b5a86a7a62cd0dd61fa9f6f40b463940bebdd
+  claim-rule:claim_models.openid4vci.credential_metadata.claims.required:
+    accepted_requirement_sha256: 4f62c36fa89b270c4ce39372acacff9c922952cfc2252c6cdda0cba061caf5a9
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "match metadata.get(\"claims\")"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_accepts_absent_claim_and_display_lists("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_requires_nonempty_claim_and_display_arrays_when_present("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  claim-rule:claim_models.openid4vci.credential_metadata.claims.when_present:
+    accepted_requirement_sha256: 79ff533b3c1ecdaa4af7ffb8faab2da1d177ebbbb25c5e54f2fda3bccaad308a
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "let descriptions = nonempty_array(claims)?"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/proto-codec/tests/roundtrip_tests/credential_metadata.rs
+      symbol: "fn credential_metadata_claims_survive_binary_and_protojson_in_source_order("
+      artifact_id:
+      source_sha256: 5f71b367fba2d342eac79a8b983b82c7617addd31a74f8e46aff3055dc763437
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_requires_nonempty_claim_and_display_arrays_when_present("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  claim-rule:claim_models.openid4vci.credential_metadata.display.required:
+    accepted_requirement_sha256: 90d63d54fc00a92f07927518f43339d607d018d560e4dfec3663e2b102e22d4a
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "if let Some(display) = metadata.get(\"display\")"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_accepts_absent_claim_and_display_lists("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_requires_nonempty_claim_and_display_arrays_when_present("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  claim-rule:claim_models.openid4vci.credential_metadata.display.when_present:
+    accepted_requirement_sha256: b52b1753369822def0a700401473131edd362f12a5c7e84c30c68f5ea1bd88d0
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "validate_display(display, DisplayName::Required)?"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: fn issuer_metadata_preserves_configuration_metadata_and_claim_order(
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_requires_nonempty_claim_and_display_arrays_when_present("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  claim-rule:claim_models.openid4vci.credential_metadata.location:
+    accepted_requirement_sha256: 361d28ff682aa06920eddbb33dbe15f6e838054de2e4fcd6afe8055ba9560716
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/proto-codec/src/convert/convert_metadata.rs
+      symbol: "fn credential_configuration_from_proto("
+      artifact_id:
+      source_sha256: c7fd605e01af990d91440338a4d4b19311bf79889cd102050c885fca19f700f0
+    - class: behavior_test
+      path: crates/proto-codec/tests/roundtrip_tests/credential_metadata.rs
+      symbol: "fn credential_metadata_claims_survive_binary_and_protojson_in_source_order("
+      artifact_id:
+      source_sha256: 5f71b367fba2d342eac79a8b983b82c7617addd31a74f8e46aff3055dc763437
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_does_not_promote_misplaced_claim_descriptions("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.display.items.locale.required:
+    accepted_requirement_sha256: a17caf5b792ca8f086b88d1717510d20e52f4bab226ea3206cf097478e50ceac
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "localized.get(\"locale\")"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claim_display_accepts_optional_name_and_locale("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claim_display_rejects_invalid_items_and_empty_array("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.display.items.locale.type:
+    accepted_requirement_sha256: 7260f53bfad4670729a1ee8baf4dd2228626e92816d028266e2f51c86cbcd8d0
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "LanguageTag::parse(locale)"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claim_display_accepts_optional_name_and_locale("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claim_display_rejects_invalid_items_and_empty_array("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.display.items.name.required:
+    accepted_requirement_sha256: 1ddf9e89fa19bc7063bcd83fa57261a911f91a91d3d7ddf87bfb552fb0bf7e54
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "matches!(name, DisplayName::Required)"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claim_display_accepts_optional_name_and_locale("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claim_display_rejects_invalid_items_and_empty_array("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.display.items.name.type:
+    accepted_requirement_sha256: bf6397a843b9a03e60a755c32352a8c6606e3ccd34c55c83c4d25d2afe637f85
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "Some(value) if !value.is_string()"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claim_display_accepts_optional_name_and_locale("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claim_display_rejects_invalid_items_and_empty_array("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.display.locale_uniqueness:
+    accepted_requirement_sha256: 6f47589174a0a90cb03085d2bc90ed807d6896c047d472889f616124e1697a0e
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "first.eq_ignore_ascii_case(second)"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claim_display_accepts_optional_name_and_locale("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_display_rejects_case_insensitive_duplicate_languages_per_claim("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.display.required:
+    accepted_requirement_sha256: 9f23a098709b22eaf3139e8a5f8795270da6e283d674afafa18138918beef79c
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "description.get(\"display\")"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claims_allow_boolean_mandatory_and_omission("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claim_display_rejects_invalid_items_and_empty_array("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.display.when_present:
+    accepted_requirement_sha256: e4ea5d3503055dd5aaa1d8b08ab6bfc839b672282433678d68dd978ebc662392
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "for localized in nonempty_array(display)?"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claim_display_accepts_optional_name_and_locale("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claim_display_rejects_invalid_items_and_empty_array("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.mandatory.default:
+    accepted_requirement_sha256: 6d26e77db67334c3e908dc956ed0485e29bd028a918d11d11f336a9e793ef84a
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "pub fn claim_descriptions("
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/types/tests/claim_description_policy_tests.rs
+      symbol: "fn advertised_claims_resolve_missing_mandatory_as_false_in_display_order("
+      artifact_id:
+      source_sha256: bb5dd4f50e9271bf1087058f7f3b5a86a7a62cd0dd61fa9f6f40b463940bebdd
+    - class: invalid_input_test
+      path: crates/types/tests/claim_description_policy_tests.rs
+      symbol: "fn advertised_claim_projection_rejects_invalid_flags_and_conflicting_order_entries("
+      artifact_id:
+      source_sha256: bb5dd4f50e9271bf1087058f7f3b5a86a7a62cd0dd61fa9f6f40b463940bebdd
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.mandatory.required:
+    accepted_requirement_sha256: 2372f7d88a2284956e6929961aa8680cda57bed5d0eaf10a5b0bbcbdc6f0d709
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: ".get(\"mandatory\")"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claims_allow_boolean_mandatory_and_omission("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claims_reject_non_boolean_mandatory("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.mandatory.type:
+    accepted_requirement_sha256: 6f3df5e2eb272f090b39157ea2f02f4b1e6882d3350de3fb6e75bea0c4f0b2dc
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: ".get(\"mandatory\")"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claims_allow_boolean_mandatory_and_omission("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claims_reject_non_boolean_mandatory("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.path.required:
+    accepted_requirement_sha256: 13b3cb9b4772b7989f3a548e7b3199bb6d2dc5a4cda29eb91a9967c5e0d6b82e
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: ".get(\"path\")"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_allows_disjoint_and_nested_claim_paths("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_requires_claim_objects_with_a_nonempty_typed_path("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.fields.path.type:
+    accepted_requirement_sha256: 90210fbe9701a684f8675ed4f2e979cade636622ca3504b38dfbdb2e63830139
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "paths.insert(path, mdoc)?"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_allows_disjoint_and_nested_claim_paths("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_requires_claim_objects_with_a_nonempty_typed_path("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.mandatory_false_semantics:
+    accepted_requirement_sha256: 'd3dbd5cd332506bf9f167fdf90fd8668d2a03090473328cbcf27ef411e91de81'
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "pub(super) fn validate_claim_presence("
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/types/tests/claim_description_policy_tests.rs
+      symbol: "fn issuer_may_omit_optional_and_defaulted_claims("
+      artifact_id:
+      source_sha256: bb5dd4f50e9271bf1087058f7f3b5a86a7a62cd0dd61fa9f6f40b463940bebdd
+    - class: invalid_input_test
+      path: crates/types/tests/claim_description_policy_tests.rs
+      symbol: "fn omitting_optional_claims_does_not_bypass_other_issuer_requirements("
+      artifact_id:
+      source_sha256: bb5dd4f50e9271bf1087058f7f3b5a86a7a62cd0dd61fa9f6f40b463940bebdd
+  claim-rule:claim_models.openid4vci.issuer_metadata_claim_description.mandatory_true_semantics:
+    accepted_requirement_sha256: '598b86b8b1771ddb98159fc1ab18dcfe7ea150f765944c08fc51873709ea7306'
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "pub fn validate_issued_claims("
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: behavior_test
+      path: crates/types/tests/claim_description_policy_tests.rs
+      symbol: "fn issuer_requires_each_advertised_mandatory_claim_before_issuance("
+      artifact_id:
+      source_sha256: bb5dd4f50e9271bf1087058f7f3b5a86a7a62cd0dd61fa9f6f40b463940bebdd
+    - class: invalid_input_test
+      path: crates/types/tests/claim_description_policy_tests.rs
+      symbol: "fn issuer_cannot_issue_when_a_mandatory_claim_is_missing("
+      artifact_id:
+      source_sha256: bb5dd4f50e9271bf1087058f7f3b5a86a7a62cd0dd61fa9f6f40b463940bebdd
+  command:identity.openid4vci.authorization.continue:
+    accepted_requirement_sha256: '83ec04c664e289ccfec50fd14193c36cb96862574341c3b1c52b8863b3b41a79'
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/build_authorization_url.rs
+      symbol: "pub fn pushed_authorization_request_url("
+      artifact_id:
+      source_sha256: 8262353f6d8266fb05ce4d68706d7429aff59c5d6da5b9d4ed515aa46d963cad
+    - class: behavior_test
+      path: crates/wallet/tests/authorization_request_url_tests.rs
+      symbol: "fn continues_pushed_issuance_without_repeating_its_private_parameters("
+      artifact_id:
+      source_sha256: 7def43a78d654cb21dbf2fdfcd266453c97a92706f7b3ccfdaacf9ac2948f7f4
+    - class: invalid_input_test
+      path: crates/wallet/tests/authorization_request_url_tests.rs
+      symbol: "fn rejects_pushed_expiry_clock_rollback_and_foreign_servers("
+      artifact_id:
+      source_sha256: 7def43a78d654cb21dbf2fdfcd266453c97a92706f7b3ccfdaacf9ac2948f7f4
+    - class: round_trip_test
+      path: crates/wallet/tests/authorization_request_url_tests.rs
+      symbol: "fn pushed_request_roundtrips_opaque_uri_and_client_identifier_without_decoding_them_twice("
+      artifact_id:
+      source_sha256: 7def43a78d654cb21dbf2fdfcd266453c97a92706f7b3ccfdaacf9ac2948f7f4
+  command:identity.openid4vci.authorization.create_authorization_details:
+    accepted_requirement_sha256: 4bc6a76d0e5f0d894395fd624c508bccb2fcbd957e98c599a7dde726e807667b
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/build_authorization_details.rs
+      symbol: fn build_authorization_details(
+      artifact_id:
+      source_sha256: 0ffa73e0c78f23e82b42e80852f7aa5010ac8976df2c57042ebcb86fa3a01c4e
+    - class: behavior_test
+      path: crates/wallet/tests/offer_tests.rs
+      symbol: fn token_request_authorization_details_use_metadata_presence_for_locations(
+      artifact_id:
+      source_sha256: 05943a1b6df7cc67ef00d8d1fbe797beb61de8db47e415416466f9e75cec66e2
+    - class: invalid_input_test
+      path: crates/wallet/tests/offer_tests.rs
+      symbol: fn wallet_rejects_empty_unknown_and_repeated_authorization_configurations(
+      artifact_id:
+      source_sha256: 05943a1b6df7cc67ef00d8d1fbe797beb61de8db47e415416466f9e75cec66e2
+    - class: round_trip_test
+      path: crates/wallet/tests/offer_tests.rs
+      symbol: fn pre_authorized_request_serializes_one_detail_per_matching_configuration(
+      artifact_id:
+      source_sha256: 05943a1b6df7cc67ef00d8d1fbe797beb61de8db47e415416466f9e75cec66e2
+  command:identity.openid4vci.authorization.create_request:
+    accepted_requirement_sha256: '3363db0ac90dde99c1513e6c4d8492d50dd52358d1add39a23247b0d0ec8edfa'
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/build_authorization_url.rs
+      symbol: "pub fn authorization_request_url("
+      artifact_id:
+      source_sha256: 8262353f6d8266fb05ce4d68706d7429aff59c5d6da5b9d4ed515aa46d963cad
+    - class: behavior_test
+      path: crates/wallet/tests/authorization_request_url_tests.rs
+      symbol: "fn builds_a_direct_request_from_the_bound_issuer_state_and_s256_pkce("
+      artifact_id:
+      source_sha256: 7def43a78d654cb21dbf2fdfcd266453c97a92706f7b3ccfdaacf9ac2948f7f4
+    - class: invalid_input_test
+      path: crates/wallet/tests/authorization_request_url_tests.rs
+      symbol: "fn rejects_server_substitution_query_collisions_and_changed_issuer_state("
+      artifact_id:
+      source_sha256: 7def43a78d654cb21dbf2fdfcd266453c97a92706f7b3ccfdaacf9ac2948f7f4
+    - class: round_trip_test
+      path: crates/wallet/tests/authorization_request_url_tests.rs
+      symbol: "fn direct_request_roundtrips_bounded_extensions_and_preconfigured_endpoint_values("
+      artifact_id:
+      source_sha256: 7def43a78d654cb21dbf2fdfcd266453c97a92706f7b3ccfdaacf9ac2948f7f4
+  command:identity.openid4vci.authorization.exchange_code:
+    accepted_requirement_sha256: '0b7d040f2e41a6326a3b36e95a760dfc807f794d798cf92c5d4d47a7e8477736'
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/http/src/exchange_authorization_code.rs
+      symbol: "pub fn exchange_authorization_code("
+      artifact_id:
+      source_sha256: 589552e94e83b25f61a6204d8ac6fa58b40aac9700ac59833f2845bebb71d57d
+    - class: behavior_test
+      path: crates/http/tests/authorization_code_exchange_tests.rs
+      symbol: "fn exchanges_the_bound_code_once_at_the_selected_token_endpoint("
+      artifact_id:
+      source_sha256: beda7fcb7fefa116d95ee28d08b46b92869f880143a7113b42afd877814248b0
+    - class: invalid_input_test
+      path: crates/http/tests/authorization_code_exchange_tests.rs
+      symbol: "fn exchange_rejects_cross_issuer_requests_wrong_servers_and_unsuccessful_responses("
+      artifact_id:
+      source_sha256: beda7fcb7fefa116d95ee28d08b46b92869f880143a7113b42afd877814248b0
+    - class: round_trip_test
+      path: crates/http/tests/authorization_code_exchange_tests.rs
+      symbol: "fn token_exchange_preserves_the_grant_serialization_and_exact_response_bytes("
+      artifact_id:
+      source_sha256: beda7fcb7fefa116d95ee28d08b46b92869f880143a7113b42afd877814248b0
+  command:identity.openid4vci.authorization.validate_authorization_details:
+    accepted_requirement_sha256: 3dfc3ed0db791835214ea3319ad7bb30298879eb613c1abffa996018a7b7d6b3
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_authorization_details.rs
+      symbol: "pub fn validate_openid_credential_authorization_details("
+      artifact_id:
+      source_sha256: d94080f92948ce85b94ec0522d738d89222404e5fc0a38c6a9d9ff74913036d0
+    - class: behavior_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_routes_accept_optional_claims_and_preserve_extensions("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+    - class: invalid_input_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_routes_reject_missing_type_and_configuration_id_before_grant_dispatch("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+    - class: round_trip_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_claim_descriptions_require_nonempty_format_valid_paths("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+  command:identity.openid4vci.authorization.validate_request:
+    accepted_requirement_sha256: d228023e00bf1b847f0613c542faab0ae7563baf9294bfc0954645891c0432b1
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/http/src/axum_issuer/handle.rs
+      symbol: fn get_authorize(
+      artifact_id:
+      source_sha256: 4edf4dc5e3fcf6715389f08e0283c58d56e8e8ae08cd67fb672b5c7d1f51051e
+    - class: behavior_test
+      path: crates/http/tests/axum_issuer_tests.rs
+      symbol: fn authorize_route_returns_registered_redirect(
+      artifact_id:
+      source_sha256: abdae02d5934445baefeb30a2c4c988f0afc34adb7bca636480af001a2d7c434
+    - class: invalid_input_test
+      path: crates/http/tests/axum_issuer_tests/oauth_routes.rs
+      symbol: fn authorize_route_rejects_ambiguous_request_uri_parameter(
+      artifact_id:
+      source_sha256: f2d011638d617d32282cfbe5b493a03a216a03c4f9cb111d2a861a8c47149a38
+    - class: round_trip_test
+      path: crates/http/tests/axum_issuer_tests/oauth_routes.rs
+      symbol: fn authorize_route_consumes_request_uri_returned_by_par(
+      artifact_id:
+      source_sha256: f2d011638d617d32282cfbe5b493a03a216a03c4f9cb111d2a861a8c47149a38
+  command:identity.openid4vci.authorization.verify_pkce:
+    accepted_requirement_sha256: f3dfcd5b9d6ba52cdd6dec287678a525ffcf95b51c7a09e75ed6c126da4f53da
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/http/src/verify_pkce.rs
+      symbol: "pub fn verify_s256_pkce("
+      artifact_id:
+      source_sha256: a1ee0f78170fe76b25196fe02e8e89d3bce5fd5549e3d47aa73e5f46e270284a
+    - class: behavior_test
+      path: crates/http/src/tests/verify_pkce_tests.rs
+      symbol: "fn verifies_the_rfc_7636_s256_vector("
+      artifact_id:
+      source_sha256: c3f8f18d4b16ab08dd3188892aa7a2e4061fec74782674ed076a0cae9ba5aadd
+    - class: invalid_input_test
+      path: crates/http/src/tests/verify_pkce_tests.rs
+      symbol: "fn rejects_malformed_verifiers_and_mismatched_record_challenges("
+      artifact_id:
+      source_sha256: c3f8f18d4b16ab08dd3188892aa7a2e4061fec74782674ed076a0cae9ba5aadd
+    - class: round_trip_test
+      path: crates/http/src/tests/verify_pkce_tests.rs
+      symbol: "fn verifies_the_s256_verifier_decoded_from_a_token_form("
+      artifact_id:
+      source_sha256: c3f8f18d4b16ab08dd3188892aa7a2e4061fec74782674ed076a0cae9ba5aadd
+  command:identity.openid4vci.authorization_server_metadata.publish:
+    accepted_requirement_sha256: 9e0a82f908e16d799672e707efdfdd98f226839560336e783a9caed4408134df
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/http/src/axum_issuer/handle.rs
+      symbol: fn get_oauth_authorization_server_metadata(
+      artifact_id:
+      source_sha256: 4edf4dc5e3fcf6715389f08e0283c58d56e8e8ae08cd67fb672b5c7d1f51051e
+    - class: behavior_test
+      path: crates/http/tests/axum_issuer_tests.rs
+      symbol: fn oauth_authorization_server_metadata_endpoint_uses_oauth_model(
+      artifact_id:
+      source_sha256: abdae02d5934445baefeb30a2c4c988f0afc34adb7bca636480af001a2d7c434
+    - class: invalid_input_test
+      path: crates/http/tests/axum_issuer_transport_tests.rs
+      symbol: fn authorization_server_metadata_is_absent_without_a_provider_document(
+      artifact_id:
+      source_sha256: bbc3f6d2c2fbdd3320269d19408644a7506e61cc82e152b28ea71242827b31bf
+    - class: round_trip_test
+      path: crates/http/tests/axum_issuer_tests/oauth_routes.rs
+      symbol: fn authorization_server_discovery_publishes_the_same_document_at_both_routes(
+      artifact_id:
+      source_sha256: f2d011638d617d32282cfbe5b493a03a216a03c4f9cb111d2a861a8c47149a38
+  command:identity.openid4vci.authorization_server_metadata.validate:
+    accepted_requirement_sha256: f378e20f6d5e332576e95c0f64ebcc414852e2931d39a44a784c43cce1834eb5
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/resolve.rs
+      symbol: pub fn new_with_authorization_server_metadata(
+      artifact_id:
+      source_sha256: cef979171e013dc2e890c87131bc620ba8ba34d69aa4ca65bc9fb75a66674abb
+    - class: behavior_test
+      path: crates/wallet/tests/offer_tests.rs
+      symbol: fn omitted_empty_and_unsupported_offer_grants_use_bound_server_metadata(
+      artifact_id:
+      source_sha256: 05943a1b6df7cc67ef00d8d1fbe797beb61de8db47e415416466f9e75cec66e2
+    - class: invalid_input_test
+      path: crates/wallet/tests/offer_tests/issuance_boundaries.rs
+      symbol: fn wallet_rejects_authorization_server_metadata_with_an_invalid_token_endpoint(
+      artifact_id:
+      source_sha256: 31a55db52c4ce6f20e5dc2c024a85c6f3e8e8c5b62fff8d81fd12e11ec3bf684
+    - class: round_trip_test
+      path: crates/wallet/tests/offer_tests/issuance_boundaries.rs
+      symbol: fn validated_authorization_server_metadata_round_trips_with_exact_issuer_binding(
+      artifact_id:
+      source_sha256: 31a55db52c4ce6f20e5dc2c024a85c6f3e8e8c5b62fff8d81fd12e11ec3bf684
+  command:identity.openid4vci.client_authentication.prepare_wallet_attestation:
+    accepted_requirement_sha256: '4468aa067c157cbee9093ed72f6fee7ba6a4027ac540a1af21d47bc77710b13d'
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/prepare_wallet_attestation.rs
+      symbol: "pub fn prepare_wallet_attestation("
+      artifact_id:
+      source_sha256: bf1cbe581069a998f335ec118c2958734aaca2620b61ccc76c24b9ceff8205fa
+    - class: behavior_test
+      path: crates/wallet/tests/prepare_wallet_attestation_tests.rs
+      symbol: "fn prepares_attestation_headers_only_for_the_selected_authority("
+      artifact_id:
+      source_sha256: dab72ccfee8e831538dffc06cffdbc66af5dd28d8a51c1af172639b895baff0e
+    - class: invalid_input_test
+      path: crates/wallet/tests/prepare_wallet_attestation_tests.rs
+      symbol: "fn rejects_wrong_attestation_authority_and_advertised_algorithm_before_signing("
+      artifact_id:
+      source_sha256: dab72ccfee8e831538dffc06cffdbc66af5dd28d8a51c1af172639b895baff0e
+    - class: round_trip_test
+      path: crates/wallet/tests/prepare_wallet_attestation_tests.rs
+      symbol: "fn prepared_proof_roundtrips_the_fresh_challenge_and_issuer("
+      artifact_id:
+      source_sha256: dab72ccfee8e831538dffc06cffdbc66af5dd28d8a51c1af172639b895baff0e
+  command:identity.openid4vci.client_authentication.verify_client_attestation_pop:
+    accepted_requirement_sha256: 17eb76242add6e5bc97b481dee4c21d77a10e652e808d01e39f100ff88385754
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/http/src/validate_http_security.rs
+      symbol: pub(crate) fn validate_http_security(
+      artifact_id:
+      source_sha256: ef2b1cff2c5b8a189c3479319f5c0d39c799194fa46e68c6d5eb0926b5661cb9
+    - class: behavior_test
+      path: crates/http/tests/axum_issuer_tests.rs
+      symbol: "fn secured_credential_endpoint_accepts_dpop_and_wallet_attestation("
+      artifact_id:
+      source_sha256: abdae02d5934445baefeb30a2c4c988f0afc34adb7bca636480af001a2d7c434
+    - class: invalid_input_test
+      path: crates/http/tests/axum_issuer_tests/attestation_guards.rs
+      symbol: "fn rejects_attestation_pop_for_a_different_audience("
+      artifact_id:
+      source_sha256: 5714d260a6bf36c1f0f4fc4098f75d3ee9f5ba90f1140f4b956930cf5020401a
+    - class: round_trip_test
+      path: crates/http/tests/axum_issuer_tests/protected_dispatch.rs
+      symbol: "fn protected_routes_require_every_guard_before_calling_the_operation("
+      artifact_id:
+      source_sha256: 9fa304755707231f4264c29316fe70de9411006912668a26c22bace1b058a044
+  command:identity.openid4vci.client_authentication.verify_dpop_proof:
+    accepted_requirement_sha256: 90f801d365469d1cf968e6bcc6b85c427889d3e4a9af2afd71b0eed05a9b4288
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/http/src/validate_http_security.rs
+      symbol: pub(crate) fn validate_http_security(
+      artifact_id:
+      source_sha256: ef2b1cff2c5b8a189c3479319f5c0d39c799194fa46e68c6d5eb0926b5661cb9
+    - class: behavior_test
+      path: crates/http/tests/axum_issuer_tests.rs
+      symbol: "fn secured_credential_endpoint_accepts_dpop_and_wallet_attestation("
+      artifact_id:
+      source_sha256: abdae02d5934445baefeb30a2c4c988f0afc34adb7bca636480af001a2d7c434
+    - class: invalid_input_test
+      path: crates/http/tests/axum_issuer_tests.rs
+      symbol: "fn secured_deferred_endpoint_checks_dpop_target_uri("
+      artifact_id:
+      source_sha256: abdae02d5934445baefeb30a2c4c988f0afc34adb7bca636480af001a2d7c434
+    - class: round_trip_test
+      path: crates/http/tests/axum_issuer_tests.rs
+      symbol: "fn nested_router_dpop_target_retains_prefix_and_omits_query("
+      artifact_id:
+      source_sha256: abdae02d5934445baefeb30a2c4c988f0afc34adb7bca636480af001a2d7c434
+  command:identity.openid4vci.client_authentication.verify_wallet_attestation:
+    accepted_requirement_sha256: 5a9cf419c4d6a36600adaa860f24becd5782b98a14537708847e8908f24bd57f
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/http/src/validate_http_security.rs
+      symbol: pub(crate) fn validate_http_security(
+      artifact_id:
+      source_sha256: ef2b1cff2c5b8a189c3479319f5c0d39c799194fa46e68c6d5eb0926b5661cb9
+    - class: behavior_test
+      path: crates/http/tests/axum_issuer_tests.rs
+      symbol: "fn secured_credential_endpoint_accepts_dpop_and_wallet_attestation("
+      artifact_id:
+      source_sha256: abdae02d5934445baefeb30a2c4c988f0afc34adb7bca636480af001a2d7c434
+    - class: invalid_input_test
+      path: crates/http/tests/axum_issuer_tests/attestation_guards.rs
+      symbol: "fn rejects_an_expired_attestation_despite_a_current_pop("
+      artifact_id:
+      source_sha256: 5714d260a6bf36c1f0f4fc4098f75d3ee9f5ba90f1140f4b956930cf5020401a
+    - class: round_trip_test
+      path: crates/http/tests/axum_issuer_tests/protected_dispatch.rs
+      symbol: "fn protected_routes_require_every_guard_before_calling_the_operation("
+      artifact_id:
+      source_sha256: 9fa304755707231f4264c29316fe70de9411006912668a26c22bace1b058a044
+  command:identity.openid4vci.credential_endpoint.decrypt_response:
+    accepted_requirement_sha256: 4832b53ea9a58e87110f20c36d7b52192f3d4972f4b54cd7dc745c6434e0dec6
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/credential_jwe.rs
+      symbol: pub fn decrypt_response(&self
+      artifact_id:
+      source_sha256: 5e2c46a3858ca02f352a9d52ba8fa12ab90a9dd6059c5e844b2da22e66f6e2e7
+    - class: behavior_test
+      path: conformance/tests/credential_jwe_interop_tests.rs
+      symbol: "fn response_decryption_interoperates_with_production_issuer("
+      artifact_id:
+      source_sha256: 925213acc254a90342e58487a44e03d0fe3409646bcdc5b15e1e3e7d12b8829c
+    - class: invalid_input_test
+      path: conformance/tests/credential_jwe_interop_tests.rs
+      symbol: "fn response_decryption_rejects_wrong_key_identifier_and_tampering("
+      artifact_id:
+      source_sha256: 925213acc254a90342e58487a44e03d0fe3409646bcdc5b15e1e3e7d12b8829c
+    - class: round_trip_test
+      path: conformance/tests/credential_jwe_interop_tests.rs
+      symbol: "fn deferred_request_encryption_interoperates_with_production_issuer("
+      artifact_id:
+      source_sha256: 925213acc254a90342e58487a44e03d0fe3409646bcdc5b15e1e3e7d12b8829c
+  command:identity.openid4vci.credential_endpoint.issue:
+    accepted_requirement_sha256: dc166993b3a9339e102b011ef6a0c0fba0f6368fe82dd4c91797d10a4e01fd7d
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/issuer/src/endpoint.rs
+      symbol: pub fn handle_credential_request_body(
+      artifact_id:
+      source_sha256: 3a5751c7386a6d6a19d1b5391baec63b9eae3fc47e8999e5bba3df2940a60cde
+    - class: behavior_test
+      path: crates/http/tests/axum_issuer_tests.rs
+      symbol: async fn json_credential_endpoint_issues_response(
+      artifact_id:
+      source_sha256: abdae02d5934445baefeb30a2c4c988f0afc34adb7bca636480af001a2d7c434
+    - class: invalid_input_test
+      path: crates/issuer/tests/jose_proof_tests/request_binding.rs
+      symbol: fn signed_proof_must_bind_the_request_before_issuance(
+      artifact_id:
+      source_sha256: 0e6b292bfec76645d300d71715c482484ce671986153f8cb41216d3cf560ced6
+    - class: round_trip_test
+      path: crates/proto-codec/tests/roundtrip_tests.rs
+      symbol: fn credential_response_maps_compact_and_json_credentials(
+      artifact_id:
+      source_sha256: ff75d69f18eea8b55d58696f76d0d8e22c18d26aa01b2d548f692378abec27f2
+  command:identity.openid4vci.credential_endpoint.issue_batch:
+    accepted_requirement_sha256: acebce11f0c145b70f5598cdf4e14166605f0ed68935d794c580099cbfb9eebc
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/issuer/src/validate_credential_request.rs
+      symbol: fn enforce_batch_size(
+      artifact_id:
+      source_sha256: 48fe2eeb85c9a2f4739a75da3ecb85c91160c1680f7960bc6b5a3d01e047046b
+    - class: behavior_test
+      path: crates/issuer/tests/encode_tests/pass_through.rs
+      symbol: "fn issuance_emits_one_credential_per_verified_binding_key("
+      artifact_id:
+      source_sha256: 1369b0773034cceb2a55fb97d2ae1a0806831719016ca14e7447276951ac9b19
+    - class: invalid_input_test
+      path: crates/issuer/tests/endpoint_tests.rs
+      symbol: "fn endpoint_rejects_proofs_over_batch_size("
+      artifact_id:
+      source_sha256: 7c8ca215d54fee7da4f66c7905e952ae45bbaae658c5d9061b774fc441cf33d3
+    - class: round_trip_test
+      path: crates/issuer/tests/endpoint_tests/batch.rs
+      symbol: "fn endpoint_issues_the_advertised_batch_and_preserves_it_on_the_wire("
+      artifact_id:
+      source_sha256: 8df90e4a0b5749f5e0798dd504d49958f4748df10a9d512d12f91ec42341a555
+  command:identity.openid4vci.credential_endpoint.request:
+    accepted_requirement_sha256: 9f0ee8fc5a48ddef808bb5a783f866e65a8295525ade9188239343e469d6fd6f
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/request.rs
+      symbol: pub fn new(
+      artifact_id:
+      source_sha256: ca962591f15ed17347096a17981bd61dc69d479063ea24416d1b8f2b13fa6199
+    - class: behavior_test
+      path: crates/wallet/tests/state_machine_tests.rs
+      symbol: fn pre_authorized_offer_transitions_to_token_and_credential_requests(
+      artifact_id:
+      source_sha256: a20848a26680d7a84a831eb01466dd9aec1d38ea4a02e6a412c5dda10b5aa163
+    - class: invalid_input_test
+      path: crates/wallet/tests/state_machine_tests.rs
+      symbol: fn conflicting_selector_state_is_rejected(
+      artifact_id:
+      source_sha256: a20848a26680d7a84a831eb01466dd9aec1d38ea4a02e6a412c5dda10b5aa163
+    - class: round_trip_test
+      path: conformance/tests/credential_jwe_interop_tests.rs
+      symbol: fn request_encryption_interoperates_with_production_issuer(
+      artifact_id:
+      source_sha256: 925213acc254a90342e58487a44e03d0fe3409646bcdc5b15e1e3e7d12b8829c
+  command:identity.openid4vci.credential_endpoint.request_batch:
+    accepted_requirement_sha256: 8e08ae5519c6edf4cf9a06e74c4fd7296bca546feecc5f2d2eba80cad59e819c
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/request.rs
+      symbol: fn validate_batch_size(
+      artifact_id:
+      source_sha256: ca962591f15ed17347096a17981bd61dc69d479063ea24416d1b8f2b13fa6199
+    - class: behavior_test
+      path: crates/wallet/tests/offer_tests/issuance_boundaries.rs
+      symbol: fn wallet_accepts_advertised_batch_for_both_credential_selectors(
+      artifact_id:
+      source_sha256: 31a55db52c4ce6f20e5dc2c024a85c6f3e8e8c5b62fff8d81fd12e11ec3bf684
+    - class: invalid_input_test
+      path: crates/wallet/tests/offer_tests/issuance_boundaries.rs
+      symbol: fn wallet_rejects_batches_without_support_or_above_the_bound_limit(
+      artifact_id:
+      source_sha256: 31a55db52c4ce6f20e5dc2c024a85c6f3e8e8c5b62fff8d81fd12e11ec3bf684
+    - class: round_trip_test
+      path: crates/wallet/tests/offer_tests/issuance_boundaries.rs
+      symbol: fn wallet_emits_one_request_with_ordered_batch_proofs(
+      artifact_id:
+      source_sha256: 31a55db52c4ce6f20e5dc2c024a85c6f3e8e8c5b62fff8d81fd12e11ec3bf684
+  command:identity.openid4vci.credential_endpoint.return_error:
+    accepted_requirement_sha256: ad6b3970c13d89729ce236c9e3a1ec819201f887d9c253e632f57ddd48bd2a3a
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/http/src/axum_issuer/respond.rs
+      symbol: fn credential_error_response(
+      artifact_id:
+      source_sha256: 9ee836289bece4aaef65793d7072c2b100a3bbc5e3d57e88ac3b6a2287ee571b
+    - class: behavior_test
+      path: crates/http/tests/axum_credential_authorization_tests.rs
+      symbol: fn unknown_configuration_uses_credential_endpoint_error(
+      artifact_id:
+      source_sha256: 57a80ed3c73d217e92099164eb35a7eadf0f86ba56937ad14206c76745f3ac7d
+    - class: invalid_input_test
+      path: crates/http/tests/axum_credential_authorization_tests.rs
+      symbol: fn malformed_selector_fails_before_resource_authorization(
+      artifact_id:
+      source_sha256: 57a80ed3c73d217e92099164eb35a7eadf0f86ba56937ad14206c76745f3ac7d
+    - class: round_trip_test
+      path: crates/http/tests/axum_issuer_tests.rs
+      symbol: fn json_credential_endpoint_returns_credential_error(
+      artifact_id:
+      source_sha256: abdae02d5934445baefeb30a2c4c988f0afc34adb7bca636480af001a2d7c434
+  command:identity.openid4vci.deferred_endpoint.complete:
+    accepted_requirement_sha256: 206933e9406a6664440b495659e420ea50a2d8624401556e5b019a94f57ec43c
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/issuer/src/endpoint.rs
+      symbol: pub fn handle_deferred_credential_request_body(
+      artifact_id:
+      source_sha256: 3a5751c7386a6d6a19d1b5391baec63b9eae3fc47e8999e5bba3df2940a60cde
+    - class: behavior_test
+      path: crates/http/tests/axum_issuer_tests/deferred_claim.rs
+      symbol: async fn deferred_claims_require_the_owner_and_are_single_use_until_expiry(
+      artifact_id:
+      source_sha256: f07da02df115d2bfabe5ebf30539792196e6d548de209ddd9acb0c5e385b69d8
+    - class: invalid_input_test
+      path: crates/issuer/tests/state_machine_tests.rs
+      symbol: fn restored_deferred_transaction_completes_once_then_replay_fails(
+      artifact_id:
+      source_sha256: ae28f87d4baa4b31235aacb99d34b2d76f523366b69f176c72b936176d424bbf
+    - class: round_trip_test
+      path: crates/issuer/tests/jose_jwe_tests/deferred_poll.rs
+      symbol: fn deferred_jwe_uses_each_polls_key_and_rejects_invalid_polls_before_resolution(
+      artifact_id:
+      source_sha256: 3716f7a5bcc02b816308d9a5afa954fe2771de18881825274d592d3848f3076c
+  command:identity.openid4vci.deferred_endpoint.request:
+    accepted_requirement_sha256: 44159b7540cf70f04b72e49f183b26a48f663adfaf6c3843f8030c88d4050c59
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/credential_jwe.rs
+      symbol: pub fn encrypt_deferred_request(
+      artifact_id:
+      source_sha256: 5e2c46a3858ca02f352a9d52ba8fa12ab90a9dd6059c5e844b2da22e66f6e2e7
+    - class: behavior_test
+      path: conformance/tests/credential_jwe_interop_tests.rs
+      symbol: fn deferred_request_encryption_uses_issuer_plaintext_limit(
+      artifact_id:
+      source_sha256: 925213acc254a90342e58487a44e03d0fe3409646bcdc5b15e1e3e7d12b8829c
+    - class: invalid_input_test
+      path: conformance/tests/credential_jwe_interop_tests.rs
+      symbol: fn deferred_request_encryption_rejects_invalid_requests_and_metadata(
+      artifact_id:
+      source_sha256: 925213acc254a90342e58487a44e03d0fe3409646bcdc5b15e1e3e7d12b8829c
+    - class: round_trip_test
+      path: conformance/tests/credential_jwe_interop_tests.rs
+      symbol: fn deferred_request_encryption_interoperates_with_production_issuer(
+      artifact_id:
+      source_sha256: 925213acc254a90342e58487a44e03d0fe3409646bcdc5b15e1e3e7d12b8829c
+  command:identity.openid4vci.deferred_endpoint.retrieve:
+    accepted_requirement_sha256: e1c3e2d96b9ea4e660b2bf2c26adad4b759c1d3de03e96a93b8f2cd23553bdff
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/issuer/src/endpoint.rs
+      symbol: pub fn handle_deferred_credential_request_body(
+      artifact_id:
+      source_sha256: 3a5751c7386a6d6a19d1b5391baec63b9eae3fc47e8999e5bba3df2940a60cde
+    - class: behavior_test
+      path: crates/http/tests/axum_issuer_tests/deferred_claim.rs
+      symbol: async fn pending_deferred_poll_preserves_request_transaction_id(
+      artifact_id:
+      source_sha256: f07da02df115d2bfabe5ebf30539792196e6d548de209ddd9acb0c5e385b69d8
+    - class: invalid_input_test
+      path: crates/http/tests/axum_issuer_tests/deferred_claim.rs
+      symbol: async fn pending_deferred_poll_rejects_mismatched_transaction_id(
+      artifact_id:
+      source_sha256: f07da02df115d2bfabe5ebf30539792196e6d548de209ddd9acb0c5e385b69d8
+    - class: round_trip_test
+      path: crates/issuer/tests/jose_jwe_tests/deferred_poll.rs
+      symbol: fn deferred_jwe_uses_each_polls_key_and_rejects_invalid_polls_before_resolution(
+      artifact_id:
+      source_sha256: 3716f7a5bcc02b816308d9a5afa954fe2771de18881825274d592d3848f3076c
+  command:identity.openid4vci.deferred_endpoint.return_error:
+    accepted_requirement_sha256: 3e4bc7e5a9a568e2486f3bbf3eaa1c2d75c503bfc80206653a194a1ef1c42095
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/http/src/axum_issuer/respond.rs
+      symbol: fn deferred_credential_error_response(
+      artifact_id:
+      source_sha256: 9ee836289bece4aaef65793d7072c2b100a3bbc5e3d57e88ac3b6a2287ee571b
+    - class: behavior_test
+      path: crates/http/tests/axum_issuer_tests/deferred_claim.rs
+      symbol: fn deferred_claims_require_the_owner_and_are_single_use_until_expiry(
+      artifact_id:
+      source_sha256: f07da02df115d2bfabe5ebf30539792196e6d548de209ddd9acb0c5e385b69d8
+    - class: invalid_input_test
+      path: crates/http/tests/axum_issuer_transport_tests.rs
+      symbol: fn deferred_endpoint_returns_typed_error_for_missing_transaction_id(
+      artifact_id:
+      source_sha256: bbc3f6d2c2fbdd3320269d19408644a7506e61cc82e152b28ea71242827b31bf
+    - class: round_trip_test
+      path: crates/http/tests/axum_issuer_tests/deferred_claim.rs
+      symbol: fn pending_deferred_poll_rejects_mismatched_transaction_id(
+      artifact_id:
+      source_sha256: f07da02df115d2bfabe5ebf30539792196e6d548de209ddd9acb0c5e385b69d8
+  command:identity.openid4vci.error.map:
+    accepted_requirement_sha256: 42f6d39b6ad1c3104c5ff0577666627c05f471223ef1add2003d23abd89f8b84
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/proto-codec/src/map_error_reason/convert.rs
+      symbol: pub fn identity_stack_error_from_reason(
+      artifact_id:
+      source_sha256: 18c6f26ed6b15bbbfd24e9b2a5aae2d7be3cb869ee1a544ac464407ba48a4c1e
+    - class: behavior_test
+      path: crates/proto-codec/tests/error_reason_tests.rs
+      symbol: "fn common_identity_stack_error_wraps_openid4vci_reason("
+      artifact_id:
+      source_sha256: 2efc0c74c1a03568b0441895ca699b95c5b2b333d3ccfc835035fa6ad7481303
+    - class: invalid_input_test
+      path: crates/proto-codec/tests/error_reason_tests.rs
+      symbol: "fn unknown_or_cross_domain_reason_codes_fail_closed("
+      artifact_id:
+      source_sha256: 2efc0c74c1a03568b0441895ca699b95c5b2b333d3ccfc835035fa6ad7481303
+    - class: round_trip_test
+      path: crates/proto-codec/tests/error_reason_tests.rs
+      symbol: "fn openid4vci_validation_reasons_round_trip_through_proto("
+      artifact_id:
+      source_sha256: 2efc0c74c1a03568b0441895ca699b95c5b2b333d3ccfc835035fa6ad7481303
+  command:identity.openid4vci.error.normalize:
+    accepted_requirement_sha256: 36ed627874e5d0cecc016c185a68d200f4acadeb40c8c6e3ecf7075d1cf0b76b
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/proto-codec/src/map_error_reason/define.rs
+      symbol: impl FromDomainReason<DeferredCredentialErrorCode> for pb::OpenId4VciErrorReason
+      artifact_id:
+      source_sha256: cd7f7cb6995ac52bf1ca3bdb0c31206b2b1077583c93e050fa03da163764b1b2
+    - class: behavior_test
+      path: crates/proto-codec/tests/error_reason_tests.rs
+      symbol: fn credential_and_deferred_errors_share_canonical_proto_reasons(
+      artifact_id:
+      source_sha256: 2efc0c74c1a03568b0441895ca699b95c5b2b333d3ccfc835035fa6ad7481303
+    - class: invalid_input_test
+      path: crates/proto-codec/tests/error_reason_tests.rs
+      symbol: fn endpoint_specific_reasons_cannot_be_normalized_to_the_wrong_endpoint(
+      artifact_id:
+      source_sha256: 2efc0c74c1a03568b0441895ca699b95c5b2b333d3ccfc835035fa6ad7481303
+    - class: round_trip_test
+      path: crates/proto-codec/tests/error_reason_tests.rs
+      symbol: fn public_wire_error_enums_round_trip_through_proto(
+      artifact_id:
+      source_sha256: 2efc0c74c1a03568b0441895ca699b95c5b2b333d3ccfc835035fa6ad7481303
+  command:identity.openid4vci.error.parse:
+    accepted_requirement_sha256: 4541db8ce2157d897e4716b6251db3ba3a0d15e4f75338d1a1bfb9ba86240611
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/credential_error.rs
+      symbol: 'let response: Self = parse_json(body, CLOSED_OPERATION_JSON)?;'
+      artifact_id:
+      source_sha256: c95ae8bfb892585fad48fc11c0655b3ad84f0bc426dc5cdc84569c31619a51ad
+    - class: behavior_test
+      path: crates/types/tests/problem_mapping_tests.rs
+      symbol: fn parses_final_credential_endpoint_error(
+      artifact_id:
+      source_sha256: b7d1d5fe0bc43e1e4ecaf2285cd33791d89d5a39776b598dbff095e395fb4d5a
+    - class: invalid_input_test
+      path: crates/types/tests/problem_mapping_tests.rs
+      symbol: fn credential_endpoint_error_parser_rejects_ambiguous_and_invalid_values(
+      artifact_id:
+      source_sha256: b7d1d5fe0bc43e1e4ecaf2285cd33791d89d5a39776b598dbff095e395fb4d5a
+    - class: round_trip_test
+      path: crates/types/tests/problem_mapping_tests.rs
+      symbol: fn credential_endpoint_error_round_trips_through_wire_codec(
+      artifact_id:
+      source_sha256: b7d1d5fe0bc43e1e4ecaf2285cd33791d89d5a39776b598dbff095e395fb4d5a
+  command:identity.openid4vci.issuer_metadata.fetch:
+    accepted_requirement_sha256: 1038d970e6517839c0f441d5440ac66ab82f73e279140195fa9fd1d5ada72496
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/resolve_metadata.rs
+      symbol: fn fetch_metadata_json(&self
+      artifact_id:
+      source_sha256: 62b4dd2397d46af33c4aa542107e10d0d8619adfc7896ac554f9b18afbfe742a
+    - class: behavior_test
+      path: crates/wallet/src/resolve_metadata_tests.rs
+      symbol: "fn resolves_and_binds_metadata_to_exact_issuer("
+      artifact_id:
+      source_sha256: c8a7ef7c5ecf636565688ec36bef92c89a6b34998868b8dbb4628ab638262b97
+    - class: invalid_input_test
+      path: crates/wallet/src/resolve_metadata_tests.rs
+      symbol: "fn distinguishes_transport_failure_from_an_invalid_metadata_document("
+      artifact_id:
+      source_sha256: c8a7ef7c5ecf636565688ec36bef92c89a6b34998868b8dbb4628ab638262b97
+    - class: round_trip_test
+      path: crates/wallet/src/resolve_metadata_tests.rs
+      symbol: "fn resolved_metadata_roundtrips_the_configuration_and_bound_issuer("
+      artifact_id:
+      source_sha256: c8a7ef7c5ecf636565688ec36bef92c89a6b34998868b8dbb4628ab638262b97
+  command:identity.openid4vci.issuer_metadata.publish:
+    accepted_requirement_sha256: c126c43e84ff9001ba4cdf7c9d826ac885a1f24f386da598b7e6ceb121ba8857
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/http/src/axum_issuer/handle.rs
+      symbol: fn get_issuer_metadata(
+      artifact_id:
+      source_sha256: 4edf4dc5e3fcf6715389f08e0283c58d56e8e8ae08cd67fb672b5c7d1f51051e
+    - class: behavior_test
+      path: crates/http/tests/axum_issuer_tests.rs
+      symbol: fn metadata_endpoint_serves_final_spec_document(
+      artifact_id:
+      source_sha256: abdae02d5934445baefeb30a2c4c988f0afc34adb7bca636480af001a2d7c434
+    - class: invalid_input_test
+      path: crates/http/tests/axum_issuer_tests.rs
+      symbol: fn unconfigured_path_scoped_metadata_endpoint_is_not_routed(
+      artifact_id:
+      source_sha256: abdae02d5934445baefeb30a2c4c988f0afc34adb7bca636480af001a2d7c434
+    - class: round_trip_test
+      path: crates/http/tests/axum_issuer_tests.rs
+      symbol: fn configured_path_scoped_routes_follow_issuer_metadata_urls_and_rfc8615_suffix(
+      artifact_id:
+      source_sha256: abdae02d5934445baefeb30a2c4c988f0afc34adb7bca636480af001a2d7c434
+  command:identity.openid4vci.issuer_metadata.resolve:
+    accepted_requirement_sha256: 2efb0538d512abeb9f8abf5d217d4cd5fc267c1f1d92b72010950e3660e900a0
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/resolve_metadata.rs
+      symbol: pub fn resolve_credential_issuer_metadata(
+      artifact_id:
+      source_sha256: 62b4dd2397d46af33c4aa542107e10d0d8619adfc7896ac554f9b18afbfe742a
+    - class: behavior_test
+      path: crates/wallet/src/resolve_metadata_tests.rs
+      symbol: "fn resolves_and_binds_metadata_to_exact_issuer("
+      artifact_id:
+      source_sha256: c8a7ef7c5ecf636565688ec36bef92c89a6b34998868b8dbb4628ab638262b97
+    - class: invalid_input_test
+      path: crates/wallet/src/resolve_metadata_tests.rs
+      symbol: "fn rejects_metadata_for_a_different_issuer("
+      artifact_id:
+      source_sha256: c8a7ef7c5ecf636565688ec36bef92c89a6b34998868b8dbb4628ab638262b97
+    - class: round_trip_test
+      path: crates/wallet/src/resolve_metadata_tests.rs
+      symbol: "fn resolved_metadata_roundtrips_the_configuration_and_bound_issuer("
+      artifact_id:
+      source_sha256: c8a7ef7c5ecf636565688ec36bef92c89a6b34998868b8dbb4628ab638262b97
+  command:identity.openid4vci.issuer_metadata.validate:
+    accepted_requirement_sha256: 38193aa1ac87cd6a2281a43b4f07afff289403b8ff106b0b244b4c0c89b486f1
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/describe.rs
+      symbol: pub fn validate(&self
+      artifact_id:
+      source_sha256: 4b59d02ba9e42617bd42246fa6eba0a31fe62cdfc1ad330ff086a2a62243b272
+    - class: behavior_test
+      path: crates/types/tests/final_spec_tests.rs
+      symbol: "fn issuer_metadata_accepts_final_minimum("
+      artifact_id:
+      source_sha256: 9a166600d9b1ee80c414b4db79981263c104b6e77f4fcb9bb3b82431b48b59ba
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claims_reject_non_boolean_mandatory("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: round_trip_test
+      path: crates/proto-codec/tests/protojson_fixture_tests.rs
+      symbol: "fn issuer_metadata_fixture_has_binary_json_and_domain_parity("
+      artifact_id:
+      source_sha256: 31e677aeb25eb8648a100d8074a00b467aeb738916ac24d5c26f76a5eba29548
+  command:identity.openid4vci.nonce.consume:
+    accepted_requirement_sha256: 5454c0e38b20d945764146251bbb487570b824ccf7ec6180f7f94394d2c11285
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/issuer/src/nonce.rs
+      symbol: fn consume(
+      artifact_id:
+      source_sha256: 8d1aa999df1f6c3514437474ad84df12b26e1692b0fc4e7982bd73fe739fd535
+    - class: behavior_test
+      path: crates/issuer/tests/endpoint_tests.rs
+      symbol: "fn endpoint_consumes_c_nonce_single_use("
+      artifact_id:
+      source_sha256: 7c8ca215d54fee7da4f66c7905e952ae45bbaae658c5d9061b774fc441cf33d3
+    - class: invalid_input_test
+      path: crates/issuer/tests/nonce_tests.rs
+      symbol: "fn tampered_nonce_is_rejected("
+      artifact_id:
+      source_sha256: 955214e1cd32b1c9490dcafbb650790789c7f195481844f617ef2b36a677ded4
+    - class: round_trip_test
+      path: crates/issuer/tests/nonce_tests.rs
+      symbol: "fn issued_nonce_is_accepted_once_before_expiry("
+      artifact_id:
+      source_sha256: 955214e1cd32b1c9490dcafbb650790789c7f195481844f617ef2b36a677ded4
+  command:identity.openid4vci.nonce.create:
+    accepted_requirement_sha256: d13328b9a8fd34b0f542cd5be59cb09b06988bbab7561edd627b14f4dcca1c98
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/issuer/src/nonce.rs
+      symbol: fn issue(&self
+      artifact_id:
+      source_sha256: 8d1aa999df1f6c3514437474ad84df12b26e1692b0fc4e7982bd73fe739fd535
+    - class: behavior_test
+      path: crates/issuer/tests/nonce_tests.rs
+      symbol: "fn issued_nonce_is_accepted_once_before_expiry("
+      artifact_id:
+      source_sha256: 955214e1cd32b1c9490dcafbb650790789c7f195481844f617ef2b36a677ded4
+    - class: invalid_input_test
+      path: crates/issuer/tests/nonce_tests.rs
+      symbol: "fn nonce_issuance_enforces_ttl_and_timestamp_boundaries("
+      artifact_id:
+      source_sha256: 955214e1cd32b1c9490dcafbb650790789c7f195481844f617ef2b36a677ded4
+    - class: round_trip_test
+      path: crates/issuer/tests/nonce_tests.rs
+      symbol: "fn nonce_endpoint_returns_a_serializable_challenge_accepted_by_the_issuer("
+      artifact_id:
+      source_sha256: 955214e1cd32b1c9490dcafbb650790789c7f195481844f617ef2b36a677ded4
+  command:identity.openid4vci.nonce.expire:
+    accepted_requirement_sha256: 7f09e90dccd278539ca6b7d4cf061457b8f629c2eee95ec9b7e15be33d232d34
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/issuer/src/nonce.rs
+      symbol: fn nonce_is_live(
+      artifact_id:
+      source_sha256: 8d1aa999df1f6c3514437474ad84df12b26e1692b0fc4e7982bd73fe739fd535
+    - class: behavior_test
+      path: crates/issuer/tests/nonce_tests.rs
+      symbol: fn expired_replay_entries_are_pruned_before_capacity_check(
+      artifact_id:
+      source_sha256: 955214e1cd32b1c9490dcafbb650790789c7f195481844f617ef2b36a677ded4
+    - class: invalid_input_test
+      path: crates/issuer/tests/nonce_tests.rs
+      symbol: fn expired_nonce_is_rejected(
+      artifact_id:
+      source_sha256: 955214e1cd32b1c9490dcafbb650790789c7f195481844f617ef2b36a677ded4
+    - class: round_trip_test
+      path: crates/issuer/tests/nonce_tests.rs
+      symbol: fn replay_pruning_cannot_make_an_expired_nonce_usable_again(
+      artifact_id:
+      source_sha256: 955214e1cd32b1c9490dcafbb650790789c7f195481844f617ef2b36a677ded4
+  command:identity.openid4vci.nonce.request:
+    accepted_requirement_sha256: 75459507e7f3d2bd280c8ec7a4c5e9bdf280c5652ce01256343bcb0e6acb9ae3
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/issuer/src/endpoint.rs
+      symbol: pub fn handle_nonce_request(
+      artifact_id:
+      source_sha256: 3a5751c7386a6d6a19d1b5391baec63b9eae3fc47e8999e5bba3df2940a60cde
+    - class: behavior_test
+      path: crates/http/tests/axum_issuer_transport_tests.rs
+      symbol: "fn unauthenticated_nonce_endpoint_does_not_use_a_global_starvation_bucket("
+      artifact_id:
+      source_sha256: bbc3f6d2c2fbdd3320269d19408644a7506e61cc82e152b28ea71242827b31bf
+    - class: invalid_input_test
+      path: crates/issuer/tests/nonce_tests.rs
+      symbol: "fn nonce_endpoint_rejects_lifetimes_outside_the_issuance_window("
+      artifact_id:
+      source_sha256: 955214e1cd32b1c9490dcafbb650790789c7f195481844f617ef2b36a677ded4
+    - class: round_trip_test
+      path: crates/http/tests/axum_issuer_tests.rs
+      symbol: "fn black_box_issuer_http_fixture_covers_final_openid4vci_endpoints("
+      artifact_id:
+      source_sha256: abdae02d5934445baefeb30a2c4c988f0afc34adb7bca636480af001a2d7c434
+  command:identity.openid4vci.nonce.validate:
+    accepted_requirement_sha256: 3dcd05660ad94550222f105a804785b6a69b28faf4ad248dbb2d2e60d3c066f5
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/nonce.rs
+      symbol: pub fn validate(&self
+      artifact_id:
+      source_sha256: 6a47a0cfe2ed58f1fe02c9ce6a27cf1c25a8f5c8380ebf6c8f8e529394f58ebc
+    - class: behavior_test
+      path: crates/types/tests/final_spec_tests.rs
+      symbol: "fn nonce_response_contains_only_c_nonce("
+      artifact_id:
+      source_sha256: 9a166600d9b1ee80c414b4db79981263c104b6e77f4fcb9bb3b82431b48b59ba
+    - class: invalid_input_test
+      path: crates/types/tests/final_spec_tests/nonce_and_offer.rs
+      symbol: "fn nonce_response_rejects_empty_and_control_character_values("
+      artifact_id:
+      source_sha256: 5c36faac2809a995d8ab1679903c660094ea9765d568c4750236bb9d56c98ae7
+    - class: round_trip_test
+      path: crates/types/tests/final_spec_tests/nonce_and_offer.rs
+      symbol: "fn nonce_response_preserves_the_exact_validated_challenge("
+      artifact_id:
+      source_sha256: 5c36faac2809a995d8ab1679903c660094ea9765d568c4750236bb9d56c98ae7
+  command:identity.openid4vci.notification.acknowledge:
+    accepted_requirement_sha256: c26cc76d7376133e150a9924398331e5a1b1a61550c1848ee83fe3327b3fde04
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/http/src/axum_issuer/handle.rs
+      symbol: fn post_notification(
+      artifact_id:
+      source_sha256: 4edf4dc5e3fcf6715389f08e0283c58d56e8e8ae08cd67fb672b5c7d1f51051e
+    - class: behavior_test
+      path: crates/http/tests/axum_issuer_transport_tests.rs
+      symbol: fn notification_endpoint_returns_no_content_on_success(
+      artifact_id:
+      source_sha256: bbc3f6d2c2fbdd3320269d19408644a7506e61cc82e152b28ea71242827b31bf
+    - class: invalid_input_test
+      path: crates/http/tests/axum_issuer_transport_tests.rs
+      symbol: fn secured_notification_endpoint_requires_dpop_header(
+      artifact_id:
+      source_sha256: bbc3f6d2c2fbdd3320269d19408644a7506e61cc82e152b28ea71242827b31bf
+    - class: round_trip_test
+      path: crates/http/tests/axum_issuer_tests.rs
+      symbol: fn black_box_issuer_http_fixture_covers_final_openid4vci_endpoints(
+      artifact_id:
+      source_sha256: abdae02d5934445baefeb30a2c4c988f0afc34adb7bca636480af001a2d7c434
+  command:identity.openid4vci.notification.receive:
+    accepted_requirement_sha256: 7cd8b84c6649ebf2f229337adc9dafa539f20a9c2f11efeb35c6e4444899ae35
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/issuer/src/endpoint.rs
+      symbol: pub fn handle_notification_request(
+      artifact_id:
+      source_sha256: 3a5751c7386a6d6a19d1b5391baec63b9eae3fc47e8999e5bba3df2940a60cde
+    - class: behavior_test
+      path: crates/issuer/tests/notification_state_machine_tests.rs
+      symbol: "fn notification_repeat_is_idempotent_but_malformed_state_fails("
+      artifact_id:
+      source_sha256: 090f0d21adcbd8344595c618381c6aa33dba66727400f195545d2c24602bf100
+    - class: invalid_input_test
+      path: crates/http/tests/axum_issuer_transport_tests.rs
+      symbol: "fn notification_endpoint_rejects_non_utf8_body("
+      artifact_id:
+      source_sha256: bbc3f6d2c2fbdd3320269d19408644a7506e61cc82e152b28ea71242827b31bf
+    - class: round_trip_test
+      path: crates/http/tests/axum_issuer_tests.rs
+      symbol: "fn black_box_issuer_http_fixture_covers_final_openid4vci_endpoints("
+      artifact_id:
+      source_sha256: abdae02d5934445baefeb30a2c4c988f0afc34adb7bca636480af001a2d7c434
+  command:identity.openid4vci.notification.send:
+    accepted_requirement_sha256: '67eb13c8f508af9373e37f14dc9577cc01c86b370eaf9e983b4a36acd096e1ad'
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/http/src/send_notification.rs
+      symbol: "pub fn send_credential_notification("
+      artifact_id:
+      source_sha256: 039afcccb79931c075e9b2f3fd5b8ca46aa96a52aff4508ff55d3e5b69f2c37a
+    - class: behavior_test
+      path: crates/http/tests/send_notification_tests.rs
+      symbol: "fn notification_only_succeeds_after_a_successful_http_status("
+      artifact_id:
+      source_sha256: 8f4514e6b0b39e7887e4ef02f287f254cbb27286944481613543d707ae60dd1b
+    - class: invalid_input_test
+      path: crates/http/tests/send_notification_tests.rs
+      symbol: "fn notification_validation_runs_before_protected_transport("
+      artifact_id:
+      source_sha256: 8f4514e6b0b39e7887e4ef02f287f254cbb27286944481613543d707ae60dd1b
+    - class: round_trip_test
+      path: crates/http/tests/send_notification_tests.rs
+      symbol: "fn every_notification_event_roundtrips_through_the_endpoint_codec("
+      artifact_id:
+      source_sha256: 8f4514e6b0b39e7887e4ef02f287f254cbb27286944481613543d707ae60dd1b
+  command:identity.openid4vci.notification.validate:
+    accepted_requirement_sha256: 84fef90433d12c50513669d5935d89406be5c55a88095857640c23481bc22e0c
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/notification.rs
+      symbol: pub fn validate(&self
+      artifact_id:
+      source_sha256: 51e4d03463dd9b49653b61b7f27dc6e3544f3007e8d328f555fd0fa69b77b6c4
+    - class: behavior_test
+      path: crates/issuer/tests/notification_state_machine_tests.rs
+      symbol: "fn cancellation_notification_locks_deleted_state("
+      artifact_id:
+      source_sha256: 090f0d21adcbd8344595c618381c6aa33dba66727400f195545d2c24602bf100
+    - class: invalid_input_test
+      path: crates/types/tests/final_spec_tests.rs
+      symbol: "fn notification_description_rejects_non_ascii("
+      artifact_id:
+      source_sha256: 9a166600d9b1ee80c414b4db79981263c104b6e77f4fcb9bb3b82431b48b59ba
+    - class: round_trip_test
+      path: crates/proto-codec/tests/protojson_fixture_tests.rs
+      symbol: "fn notification_fixture_has_binary_json_and_domain_parity("
+      artifact_id:
+      source_sha256: 31e677aeb25eb8648a100d8074a00b467aeb738916ac24d5c26f76a5eba29548
+  command:identity.openid4vci.offer.encode:
+    accepted_requirement_sha256: d66adc576ba149272bc13cf76270105546b10f090efb2e49b61789d7b2eaf11e
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/offer.rs
+      symbol: pub fn build_credential_offer_uri(
+      artifact_id:
+      source_sha256: e169da36db68e6ad85d879f9404addfdb9644cb5016f85ec45286f187587ea52
+    - class: behavior_test
+      path: crates/wallet/tests/offer_tests.rs
+      symbol: "fn wallet_resolves_inline_offer_uri("
+      artifact_id:
+      source_sha256: 05943a1b6df7cc67ef00d8d1fbe797beb61de8db47e415416466f9e75cec66e2
+    - class: invalid_input_test
+      path: crates/types/tests/final_spec_tests.rs
+      symbol: "fn credential_offer_uri_builder_rejects_oversized_output("
+      artifact_id:
+      source_sha256: 9a166600d9b1ee80c414b4db79981263c104b6e77f4fcb9bb3b82431b48b59ba
+    - class: round_trip_test
+      path: crates/types/tests/final_spec_tests/nonce_and_offer.rs
+      symbol: "fn inline_offer_uri_roundtrips_reserved_characters_in_issuer_state("
+      artifact_id:
+      source_sha256: 5c36faac2809a995d8ab1679903c660094ea9765d568c4750236bb9d56c98ae7
+  command:identity.openid4vci.offer.parse:
+    accepted_requirement_sha256: c54cbdd96a8b06c0b556cad143a5f984d1c5116f490ef63f78eb5530e0fa96b8
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/offer.rs
+      symbol: pub fn parse_credential_offer_uri(
+      artifact_id:
+      source_sha256: e169da36db68e6ad85d879f9404addfdb9644cb5016f85ec45286f187587ea52
+    - class: behavior_test
+      path: crates/types/tests/final_spec_tests.rs
+      symbol: "fn credential_offer_uri_accepts_single_reference("
+      artifact_id:
+      source_sha256: 9a166600d9b1ee80c414b4db79981263c104b6e77f4fcb9bb3b82431b48b59ba
+    - class: invalid_input_test
+      path: crates/types/tests/final_spec_tests.rs
+      symbol: "fn credential_offer_uri_rejects_multiple_offer_sources("
+      artifact_id:
+      source_sha256: 9a166600d9b1ee80c414b4db79981263c104b6e77f4fcb9bb3b82431b48b59ba
+    - class: round_trip_test
+      path: crates/types/tests/final_spec_tests/nonce_and_offer.rs
+      symbol: "fn inline_offer_uri_roundtrips_reserved_characters_in_issuer_state("
+      artifact_id:
+      source_sha256: 5c36faac2809a995d8ab1679903c660094ea9765d568c4750236bb9d56c98ae7
+  command:identity.openid4vci.offer.validate:
+    accepted_requirement_sha256: b07b33709bb3bff42eff5489385b71469fa7adab0762076d4dbfa9e61fab1d82
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/offer.rs
+      symbol: pub fn validate(&self
+      artifact_id:
+      source_sha256: e169da36db68e6ad85d879f9404addfdb9644cb5016f85ec45286f187587ea52
+    - class: behavior_test
+      path: crates/types/tests/final_spec_tests.rs
+      symbol: "fn credential_offer_requires_unique_configuration_ids("
+      artifact_id:
+      source_sha256: 9a166600d9b1ee80c414b4db79981263c104b6e77f4fcb9bb3b82431b48b59ba
+    - class: invalid_input_test
+      path: crates/types/tests/final_spec_tests.rs
+      symbol: "fn credential_offer_rejects_issuer_identifier_with_fragment("
+      artifact_id:
+      source_sha256: 9a166600d9b1ee80c414b4db79981263c104b6e77f4fcb9bb3b82431b48b59ba
+    - class: round_trip_test
+      path: crates/proto-codec/tests/protojson_fixture_tests.rs
+      symbol: "fn credential_offer_fixture_has_binary_json_and_domain_parity("
+      artifact_id:
+      source_sha256: 31e677aeb25eb8648a100d8074a00b467aeb738916ac24d5c26f76a5eba29548
+  command:identity.openid4vci.proof.create:
+    accepted_requirement_sha256: b8894df1c05a473d9359105cecdec2ce833df56840d0235c51acdc2c04123c73
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/build_key_proof.rs
+      symbol: pub fn sign(&self
+      artifact_id:
+      source_sha256: 3bbd7c1f53d6fdacff632ab2c104214b6342c7191e44c20f826f55932d0d6b81
+    - class: behavior_test
+      path: crates/wallet/src/build_key_proof_tests.rs
+      symbol: "fn signs_validated_key_proof_with_optional_attestation("
+      artifact_id:
+      source_sha256: cde40114ddf927751d90c63abe7d3153e559d2141b34f25a95413f10edbd2c81
+    - class: invalid_input_test
+      path: crates/wallet/src/build_key_proof_tests.rs
+      symbol: "fn rejects_invalid_audience_private_jwk_and_signer_mismatch("
+      artifact_id:
+      source_sha256: cde40114ddf927751d90c63abe7d3153e559d2141b34f25a95413f10edbd2c81
+    - class: round_trip_test
+      path: crates/wallet/src/build_key_proof_tests.rs
+      symbol: "fn signed_key_proof_survives_the_credential_request_wire_format("
+      artifact_id:
+      source_sha256: cde40114ddf927751d90c63abe7d3153e559d2141b34f25a95413f10edbd2c81
+  command:identity.openid4vci.proof.validate:
+    accepted_requirement_sha256: 740003a885641bc702982fa88a74fe4a475d9354912a61a98c065df8db4d3ba1
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/issuer/src/proof/process.rs
+      symbol: pub fn validate_common_proof_claims(
+      artifact_id:
+      source_sha256: ca9f096fe344dcdf1f95cf7da4dc8e58af5a7c87195fb48db1ebb032e1dd4745
+    - class: behavior_test
+      path: crates/issuer/tests/proof_tests.rs
+      symbol: "fn parser_extracts_nonce_audience_kid_and_key_binding_id("
+      artifact_id:
+      source_sha256: 6d323f41d3828ce82cdeb307f23a22613ede109f8622eb6e2af861699a81f4b8
+    - class: invalid_input_test
+      path: crates/issuer/tests/proof_tests.rs
+      symbol: "fn common_claim_validation_rejects_wrong_audience("
+      artifact_id:
+      source_sha256: 6d323f41d3828ce82cdeb307f23a22613ede109f8622eb6e2af861699a81f4b8
+    - class: round_trip_test
+      path: crates/issuer/tests/jose_proof_tests.rs
+      symbol: "fn jose_verifier_accepts_signed_jwt_proof("
+      artifact_id:
+      source_sha256: b1094d1d43eabfc1b1ed8c37c46884f78d3026be530bad00b81f34249097d589
+  command:identity.openid4vci.token.create_request:
+    accepted_requirement_sha256: 8347e99afa5b753141788868be2e96aa40db00aeace7c57a396cc4798b6b65ce
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/wallet/src/build_token_request.rs
+      symbol: pub struct AuthorizationCodeTokenRequest
+      artifact_id:
+      source_sha256: 2c6693763f14989ab7fe0e9c0d043914c5088d9a1d114d2b4ba5f22e586f8b3d
+    - class: behavior_test
+      path: crates/wallet/tests/offer_tests.rs
+      symbol: "fn authorization_code_token_request_redacts_and_serializes_secrets("
+      artifact_id:
+      source_sha256: 05943a1b6df7cc67ef00d8d1fbe797beb61de8db47e415416466f9e75cec66e2
+    - class: invalid_input_test
+      path: crates/wallet/tests/offer_tests.rs
+      symbol: "fn authorization_code_token_request_rejects_invalid_public_values("
+      artifact_id:
+      source_sha256: 05943a1b6df7cc67ef00d8d1fbe797beb61de8db47e415416466f9e75cec66e2
+    - class: round_trip_test
+      path: crates/http/tests/authorization_code_exchange_tests.rs
+      symbol: "fn token_exchange_preserves_the_grant_serialization_and_exact_response_bytes("
+      artifact_id:
+      source_sha256: beda7fcb7fefa116d95ee28d08b46b92869f880143a7113b42afd877814248b0
+  command:identity.openid4vci.token.handle_request:
+    accepted_requirement_sha256: d6d55b9b151fea5059c28efc11b44a41a63d1d3c83364ef5497bba384f4a3502
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/http/src/axum_issuer/handle.rs
+      symbol: fn post_token(
+      artifact_id:
+      source_sha256: 4edf4dc5e3fcf6715389f08e0283c58d56e8e8ae08cd67fb672b5c7d1f51051e
+    - class: behavior_test
+      path: crates/http/tests/axum_issuer_tests.rs
+      symbol: fn token_route_delegates_to_configured_authorization_server(
+      artifact_id:
+      source_sha256: abdae02d5934445baefeb30a2c4c988f0afc34adb7bca636480af001a2d7c434
+    - class: invalid_input_test
+      path: crates/http/tests/axum_issuer_tests/oauth_routes.rs
+      symbol: fn token_route_rejects_repeated_grant_parameters(
+      artifact_id:
+      source_sha256: f2d011638d617d32282cfbe5b493a03a216a03c4f9cb111d2a861a8c47149a38
+    - class: round_trip_test
+      path: crates/http/tests/axum_issuer_tests/wallet_route_binding.rs
+      symbol: fn wallet_requests_preserve_the_bound_servers_and_the_issuer_enforces_the_token_scope(
+      artifact_id:
+      source_sha256: 6d9c982451708fe3a272669400d28cc8f751876c0cb6cfdb30fd6849cea90957
+  command:identity.openid4vci.token.refresh_request:
+    accepted_requirement_sha256: a3567f2ff43d4c9dfe4c0d6e61ea37680b7fc1419ab709a2300addeda72708ac
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/http/src/refresh_token_request.rs
+      symbol: "pub fn new("
+      artifact_id:
+      source_sha256: 91b495e9656d831dd3c5e02b923105bd06ff74172611cbbaee8f046738bbd6d3
+    - class: behavior_test
+      path: crates/http/tests/refresh_token_request_tests.rs
+      symbol: "fn refresh_request_uses_the_effective_token_and_omits_scope("
+      artifact_id:
+      source_sha256: 4eff2f03ed256db3bca4c6cb26909170d49031f5d854b4e8c06f858531541ca6
+    - class: invalid_input_test
+      path: crates/http/tests/refresh_token_request_tests.rs
+      symbol: "fn refresh_request_rejects_foreign_issuance_missing_tokens_and_invalid_form_values("
+      artifact_id:
+      source_sha256: 4eff2f03ed256db3bca4c6cb26909170d49031f5d854b4e8c06f858531541ca6
+    - class: round_trip_test
+      path: crates/http/tests/refresh_token_request_tests.rs
+      symbol: "fn refresh_request_roundtrips_form_parameters_without_names_or_values_being_injected("
+      artifact_id:
+      source_sha256: 4eff2f03ed256db3bca4c6cb26909170d49031f5d854b4e8c06f858531541ca6
+  type-rule:types.OpenId4VciAuthorizationDetailsClaimDescription.mandatory.default:
+    accepted_requirement_sha256: 31f27688bc77a6582bc0b35395d2f568e8bf31d610bff243bc0cd8a5cb3cb6f6
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_authorization_details.rs
+      symbol: "pub fn inspect_openid_credential_authorization_details<"
+      artifact_id:
+      source_sha256: d94080f92948ce85b94ec0522d738d89222404e5fc0a38c6a9d9ff74913036d0
+    - class: boundary_validation_test
+      path: crates/types/tests/claim_description_policy_tests.rs
+      symbol: "fn requested_claims_resolve_missing_mandatory_as_false("
+      artifact_id:
+      source_sha256: bb5dd4f50e9271bf1087058f7f3b5a86a7a62cd0dd61fa9f6f40b463940bebdd
+    - class: invalid_input_test
+      path: crates/types/tests/claim_description_policy_tests.rs
+      symbol: "fn requested_claims_are_never_exposed_if_a_later_detail_is_invalid("
+      artifact_id:
+      source_sha256: bb5dd4f50e9271bf1087058f7f3b5a86a7a62cd0dd61fa9f6f40b463940bebdd
+  type-rule:types.OpenId4VciAuthorizationDetailsClaimDescription.mandatory.required:
+    accepted_requirement_sha256: 3160deab702039f1a84f64d92233bc0c5908a1617c1be20d78b67e2defd196b6
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: ".get(\"mandatory\")"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: boundary_validation_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_claim_descriptions_accept_boolean_mandatory_and_omission("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+    - class: invalid_input_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_claim_descriptions_reject_non_boolean_mandatory("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+  type-rule:types.OpenId4VciAuthorizationDetailsClaimDescription.mandatory.type:
+    accepted_requirement_sha256: 210c3339b44c79a4335b51c3c18fee4726125538730eba9ac07d64511d838566
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "Some(value) => value.as_bool().ok_or_else(invalid_metadata)?"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: boundary_validation_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_claim_descriptions_accept_boolean_mandatory_and_omission("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+    - class: invalid_input_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_claim_descriptions_reject_non_boolean_mandatory("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+  type-rule:types.OpenId4VciAuthorizationDetailsClaimDescription.path.$ref:
+    accepted_requirement_sha256: 5e4094c259a00b3e070f8f26ba2469229087e418547a150e6301f5abca1a6d77
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "paths.insert(path, mdoc)?"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: boundary_validation_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_routes_accept_optional_claims_and_preserve_extensions("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+    - class: invalid_input_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_claim_descriptions_require_nonempty_format_valid_paths("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+  type-rule:types.OpenId4VciAuthorizationDetailsClaimDescription.path.required:
+    accepted_requirement_sha256: 703aad53121ee518251207b7a8fd6eedb31ef86994c97d4064a1f91963abe888
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: ".get(\"path\")"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: boundary_validation_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_routes_accept_optional_claims_and_preserve_extensions("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+    - class: invalid_input_test
+      path: crates/http/tests/axum_authorization_details_tests.rs
+      symbol: "fn authorization_claim_descriptions_require_nonempty_format_valid_paths("
+      artifact_id:
+      source_sha256: 1dc83c47f514b1cce83c259b211beb494baf8be4da7c71ce38453462cc5038b4
+  type-rule:types.OpenId4VciIssuerMetadataClaimDescription.display.locale_uniqueness:
+    accepted_requirement_sha256: '059e5b9d10bf0ba5176d5b2357ac04406735aaec08e750e34fe57b1d4cc741e7'
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "first.eq_ignore_ascii_case(second)"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: boundary_validation_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claim_display_accepts_optional_name_and_locale("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_display_rejects_case_insensitive_duplicate_languages_per_claim("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  type-rule:types.OpenId4VciIssuerMetadataClaimDescription.display.min_items:
+    accepted_requirement_sha256: af0c2a19d9326e038143877b85c661b0be04bac910eb765a55252bf106cb3e6e
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "for localized in nonempty_array(display)?"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: boundary_validation_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claim_display_accepts_optional_name_and_locale("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claim_display_rejects_invalid_items_and_empty_array("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  type-rule:types.OpenId4VciIssuerMetadataClaimDescription.display.required:
+    accepted_requirement_sha256: 78f1dbe8b3621472be316b271af6ec50ab590da72355fa2c687ee5908e9a3ce9
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "description.get(\"display\")"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: boundary_validation_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claims_allow_boolean_mandatory_and_omission("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claim_display_rejects_invalid_items_and_empty_array("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  type-rule:types.OpenId4VciIssuerMetadataClaimDescription.display.type:
+    accepted_requirement_sha256: 389c38796e350962691e95435bb14d961b2fb09f8ce8a2e8a361b31917510768
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "for localized in nonempty_array(display)?"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: boundary_validation_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claim_display_accepts_optional_name_and_locale("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claim_display_rejects_invalid_items_and_empty_array("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  type-rule:types.OpenId4VciIssuerMetadataClaimDescription.mandatory.default:
+    accepted_requirement_sha256: d6ba1a6bd897c098012da84629bfdc1707a41a1af013ab4a916ab4a5d587f0f0
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "pub fn claim_descriptions("
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: boundary_validation_test
+      path: crates/types/tests/claim_description_policy_tests.rs
+      symbol: "fn advertised_claims_resolve_missing_mandatory_as_false_in_display_order("
+      artifact_id:
+      source_sha256: bb5dd4f50e9271bf1087058f7f3b5a86a7a62cd0dd61fa9f6f40b463940bebdd
+    - class: invalid_input_test
+      path: crates/types/tests/claim_description_policy_tests.rs
+      symbol: "fn advertised_claim_projection_rejects_invalid_flags_and_conflicting_order_entries("
+      artifact_id:
+      source_sha256: bb5dd4f50e9271bf1087058f7f3b5a86a7a62cd0dd61fa9f6f40b463940bebdd
+  type-rule:types.OpenId4VciIssuerMetadataClaimDescription.mandatory.required:
+    accepted_requirement_sha256: 3e996fc7b9983cdcc74c11189e82105ee4c71defb936a60901265b1f8ce64bb0
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: ".get(\"mandatory\")"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: boundary_validation_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claims_allow_boolean_mandatory_and_omission("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claims_reject_non_boolean_mandatory("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  type-rule:types.OpenId4VciIssuerMetadataClaimDescription.mandatory.type:
+    accepted_requirement_sha256: 90ee04da275875c4aa818d33b2ab21929bae059ea023c79d76d0acef0b0bf784
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: ".get(\"mandatory\")"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: boundary_validation_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claims_allow_boolean_mandatory_and_omission("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_claims_reject_non_boolean_mandatory("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  type-rule:types.OpenId4VciIssuerMetadataClaimDescription.path.$ref:
+    accepted_requirement_sha256: bd31c777a1473d6a85b319e8020f9544ea4115f0969f7a305aceaa0a11ad5697
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: "paths.insert(path, mdoc)?"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: boundary_validation_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_allows_disjoint_and_nested_claim_paths("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_requires_claim_objects_with_a_nonempty_typed_path("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+  type-rule:types.OpenId4VciIssuerMetadataClaimDescription.path.required:
+    accepted_requirement_sha256: ed757d76c7843dd8216addf666bc29e082e8014176387159b4fec355c97f4a88
+    status: implemented
+    reason_code:
+    evidence:
+    - class: code_symbol
+      path: crates/types/src/metadata/validate_credential_metadata.rs
+      symbol: ".get(\"path\")"
+      artifact_id:
+      source_sha256: 08617f9a6af7b744dc941ef79d3248a7e19ba111e6b666c2dc4c439ddaa4007c
+    - class: boundary_validation_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_allows_disjoint_and_nested_claim_paths("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4
+    - class: invalid_input_test
+      path: crates/types/tests/credential_metadata_tests.rs
+      symbol: "fn issuer_metadata_requires_claim_objects_with_a_nonempty_typed_path("
+      artifact_id:
+      source_sha256: 6c6136e2bc2bb1f54061021660cfef9951df82a3a3efa1245c6e7ce5b4fb93a4

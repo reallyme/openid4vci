@@ -1,0 +1,82 @@
+{
+  "cases": [
+    {
+      "expected": "CONFORMANCE_EXPECTATION_ACCEPT",
+      "id": "oid4vci-d-1-key-attestation-valid-current",
+      "input": "eyJhbGciOiJFUzI1NiIsInR5cCI6ImtleS1hdHRlc3RhdGlvbitqd3QifQ.eyJhdHRlc3RlZF9rZXlzIjpbeyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6IlVWa0xlbEZSUU5MWGhNaFdDR2FQMy0tTWd2MGZXLVVrSVZWS0RjUFFNLTAiLCJ5IjoiNE1GOXFKQktjbjJLNGI4MnY0cDVKZzBCTHdEVTJBaUkwZEM3UlAyaGJhUSJ9XSwiZXhwIjoxNzAwMDAwMTAwLCJpYXQiOjE3MDAwMDAwMDB9.0D_b1kPngyW02RTvek-Sf_RcEAA6FPjGP6tLSWGYT5ULNS3Oo-2vI7sotwhjSFlSqUDZG7QHiM_yY3X3MMV0uA",
+      "specSection": "OpenID4VCI Appendix D.1 and F.3",
+      "target": "CONFORMANCE_TARGET_KEY_ATTESTATION"
+    },
+    {
+      "expected": "CONFORMANCE_EXPECTATION_REJECT",
+      "id": "oid4vci-d-1-key-attestation-expired",
+      "input": "eyJhbGciOiJFUzI1NiIsInR5cCI6ImtleS1hdHRlc3RhdGlvbitqd3QifQ.eyJhdHRlc3RlZF9rZXlzIjpbeyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6IlVWa0xlbEZSUU5MWGhNaFdDR2FQMy0tTWd2MGZXLVVrSVZWS0RjUFFNLTAiLCJ5IjoiNE1GOXFKQktjbjJLNGI4MnY0cDVKZzBCTHdEVTJBaUkwZEM3UlAyaGJhUSJ9XSwiZXhwIjoxNjk5OTk5OTQwLCJpYXQiOjE2OTk5OTk5MDB9.9dL2hoUnli_4BSu8V89tLQE19ELlCAMnEAonAiwIhPm0-GZr9KEZYcu_qLACIi2fp7T00XIqDSQ0LWqwAa3iVg",
+      "specSection": "OpenID4VCI Appendix D.1 and RFC 7519 4.1.4",
+      "target": "CONFORMANCE_TARGET_KEY_ATTESTATION"
+    },
+    {
+      "expected": "CONFORMANCE_EXPECTATION_REJECT",
+      "id": "oid4vci-d-1-key-attestation-future-iat",
+      "input": "eyJhbGciOiJFUzI1NiIsInR5cCI6ImtleS1hdHRlc3RhdGlvbitqd3QifQ.eyJhdHRlc3RlZF9rZXlzIjpbeyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6IlVWa0xlbEZSUU5MWGhNaFdDR2FQMy0tTWd2MGZXLVVrSVZWS0RjUFFNLTAiLCJ5IjoiNE1GOXFKQktjbjJLNGI4MnY0cDVKZzBCTHdEVTJBaUkwZEM3UlAyaGJhUSJ9XSwiZXhwIjoxNzAwMDAwMjAwLCJpYXQiOjE3MDAwMDAwNjF9.XQW6PQ4LcluUxF7hXBh7wqlX0I7iZeq62HHT_CLwUCFNfhujMoMt5G7LnARgXRtSYVb65vZZEi2sYvDOzGa2WQ",
+      "specSection": "OpenID4VCI Appendix D.1 and RFC 7519 4.1.6",
+      "target": "CONFORMANCE_TARGET_KEY_ATTESTATION"
+    },
+    {
+      "expected": "CONFORMANCE_EXPECTATION_ACCEPT",
+      "id": "oid4vci-d-1-key-attestation-unregistered-resistance",
+      "input": "eyJhbGciOiJFUzI1NiIsInR5cCI6ImtleS1hdHRlc3RhdGlvbitqd3QifQ.eyJhdHRlc3RlZF9rZXlzIjpbeyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6IlVWa0xlbEZSUU5MWGhNaFdDR2FQMy0tTWd2MGZXLVVrSVZWS0RjUFFNLTAiLCJ5IjoiNE1GOXFKQktjbjJLNGI4MnY0cDVKZzBCTHdEVTJBaUkwZEM3UlAyaGJhUSJ9XSwiZXhwIjoxNzAwMDAwMTAwLCJpYXQiOjE3MDAwMDAwMDAsImtleV9zdG9yYWdlIjpbImZ1dHVyZV9yZWdpc3RyeV92YWx1ZSJdfQ.ZT0lr6-oW0rNoVOGfJ5lqnApXXiOim_M5uybZyx0msV3SiMaV4YJjsOFI1FBbaopT5Bh-a6Ua53cK4qjZf09Wg",
+      "specSection": "OpenID4VCI Appendix D.1",
+      "target": "CONFORMANCE_TARGET_KEY_ATTESTATION"
+    },
+    {
+      "expected": "CONFORMANCE_EXPECTATION_REJECT",
+      "id": "oid4vci-d-1-key-attestation-rfc7797-b64-rejected",
+      "input": "eyJhbGciOiJFUzI1NiIsImI2NCI6ZmFsc2UsImNyaXQiOlsiYjY0Il0sInR5cCI6ImtleS1hdHRlc3RhdGlvbitqd3QifQ.eyJhdHRlc3RlZF9rZXlzIjpbeyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6IlVWa0xlbEZSUU5MWGhNaFdDR2FQMy0tTWd2MGZXLVVrSVZWS0RjUFFNLTAiLCJ5IjoiNE1GOXFKQktjbjJLNGI4MnY0cDVKZzBCTHdEVTJBaUkwZEM3UlAyaGJhUSJ9XSwiZXhwIjoxNzAwMDAwMTAwLCJpYXQiOjE3MDAwMDAwMDB9.0D_b1kPngyW02RTvek-Sf_RcEAA6FPjGP6tLSWGYT5ULNS3Oo-2vI7sotwhjSFlSqUDZG7QHiM_yY3X3MMV0uA",
+      "specSection": "RFC 7515 4.1.11 and RFC 7797 3, 6",
+      "target": "CONFORMANCE_TARGET_KEY_ATTESTATION"
+    },
+    {
+      "expected": "CONFORMANCE_EXPECTATION_ACCEPT",
+      "id": "oid4vci-12-2-3-signed-metadata-valid",
+      "input": "eyJhbGciOiJFUzI1NiIsImtpZCI6Im1ldGFkYXRhLWtleS0xIiwidHlwIjoib3BlbmlkdmNpLWlzc3Vlci1tZXRhZGF0YStqd3QifQ.eyJjcmVkZW50aWFsX2NvbmZpZ3VyYXRpb25zX3N1cHBvcnRlZCI6eyJwaWQiOnsiZm9ybWF0IjoiZGMrc2Qtand0Iiwic2NvcGUiOiJwaWQiLCJ2Y3QiOiJodHRwczovL2NyZWRlbnRpYWxzLmV4YW1wbGUvcGlkIn19LCJjcmVkZW50aWFsX2VuZHBvaW50IjoiaHR0cHM6Ly9pc3N1ZXIuZXhhbXBsZS9jcmVkZW50aWFsIiwiY3JlZGVudGlhbF9pc3N1ZXIiOiJodHRwczovL2lzc3Vlci5leGFtcGxlIiwiZXhwIjoxNzAwMDAwMTAwLCJpYXQiOjE3MDAwMDAwMDAsImlzcyI6Imh0dHBzOi8vc2lnbmVyLmV4YW1wbGUiLCJub25jZV9lbmRwb2ludCI6Imh0dHBzOi8vaXNzdWVyLmV4YW1wbGUvbm9uY2UiLCJzdWIiOiJodHRwczovL2lzc3Vlci5leGFtcGxlIn0.Vo5vL-cL60G1IG_S4IIPAC4gJDHQtN1-MxEz85e9lg8j92tVBOgaLcP1PtEZdT8vStgls83n2nO7SL2D1qBa0g",
+      "specSection": "OpenID4VCI 12.2.3",
+      "target": "CONFORMANCE_TARGET_SIGNED_ISSUER_METADATA"
+    },
+    {
+      "expected": "CONFORMANCE_EXPECTATION_REJECT",
+      "id": "oid4vci-12-2-3-signed-metadata-expired",
+      "input": "eyJhbGciOiJFUzI1NiIsImtpZCI6Im1ldGFkYXRhLWtleS0xIiwidHlwIjoib3BlbmlkdmNpLWlzc3Vlci1tZXRhZGF0YStqd3QifQ.eyJjcmVkZW50aWFsX2NvbmZpZ3VyYXRpb25zX3N1cHBvcnRlZCI6eyJwaWQiOnsiZm9ybWF0IjoiZGMrc2Qtand0Iiwic2NvcGUiOiJwaWQiLCJ2Y3QiOiJodHRwczovL2NyZWRlbnRpYWxzLmV4YW1wbGUvcGlkIn19LCJjcmVkZW50aWFsX2VuZHBvaW50IjoiaHR0cHM6Ly9pc3N1ZXIuZXhhbXBsZS9jcmVkZW50aWFsIiwiY3JlZGVudGlhbF9pc3N1ZXIiOiJodHRwczovL2lzc3Vlci5leGFtcGxlIiwiZXhwIjoxNjk5OTk5OTQwLCJpYXQiOjE2OTk5OTk5MDAsImlzcyI6Imh0dHBzOi8vc2lnbmVyLmV4YW1wbGUiLCJub25jZV9lbmRwb2ludCI6Imh0dHBzOi8vaXNzdWVyLmV4YW1wbGUvbm9uY2UiLCJzdWIiOiJodHRwczovL2lzc3Vlci5leGFtcGxlIn0.JMt1vL1q36hEkgiNxccpNZWs8NCzd39MzeQjolajoY_7-PJozvWl4wW6IgFnUmYuE04Z_7qjd2wFe9vaPV0bRw",
+      "specSection": "OpenID4VCI 12.2.3 and RFC 7519 4.1.4",
+      "target": "CONFORMANCE_TARGET_SIGNED_ISSUER_METADATA"
+    },
+    {
+      "expected": "CONFORMANCE_EXPECTATION_REJECT",
+      "id": "oid4vci-12-2-3-signed-metadata-wrong-subject",
+      "input": "eyJhbGciOiJFUzI1NiIsImtpZCI6Im1ldGFkYXRhLWtleS0xIiwidHlwIjoib3BlbmlkdmNpLWlzc3Vlci1tZXRhZGF0YStqd3QifQ.eyJjcmVkZW50aWFsX2NvbmZpZ3VyYXRpb25zX3N1cHBvcnRlZCI6eyJwaWQiOnsiZm9ybWF0IjoiZGMrc2Qtand0Iiwic2NvcGUiOiJwaWQiLCJ2Y3QiOiJodHRwczovL2NyZWRlbnRpYWxzLmV4YW1wbGUvcGlkIn19LCJjcmVkZW50aWFsX2VuZHBvaW50IjoiaHR0cHM6Ly9pc3N1ZXIuZXhhbXBsZS9jcmVkZW50aWFsIiwiY3JlZGVudGlhbF9pc3N1ZXIiOiJodHRwczovL2lzc3Vlci5leGFtcGxlIiwiZXhwIjoxNzAwMDAwMTAwLCJpYXQiOjE3MDAwMDAwMDAsImlzcyI6Imh0dHBzOi8vc2lnbmVyLmV4YW1wbGUiLCJub25jZV9lbmRwb2ludCI6Imh0dHBzOi8vaXNzdWVyLmV4YW1wbGUvbm9uY2UiLCJzdWIiOiJodHRwczovL290aGVyLmV4YW1wbGUifQ.Bf2RMcjiEHzmPqqWfBL857NVXgl5CbpZnI0fAkkv-KDXT3hUZZ60X5ZIW2sc9MbfUGE0UXjrR1g7lyTT6uf0Vw",
+      "specSection": "OpenID4VCI 12.2.3",
+      "target": "CONFORMANCE_TARGET_SIGNED_ISSUER_METADATA"
+    },
+    {
+      "expected": "CONFORMANCE_EXPECTATION_REJECT",
+      "id": "oid4vci-12-2-3-signed-metadata-symmetric-algorithm",
+      "input": "eyJhbGciOiJIUzI1NiIsInR5cCI6Im9wZW5pZHZjaS1pc3N1ZXItbWV0YWRhdGErand0In0.eyJjcmVkZW50aWFsX2NvbmZpZ3VyYXRpb25zX3N1cHBvcnRlZCI6eyJwaWQiOnsiZm9ybWF0IjoiZGMrc2Qtand0Iiwic2NvcGUiOiJwaWQiLCJ2Y3QiOiJodHRwczovL2NyZWRlbnRpYWxzLmV4YW1wbGUvcGlkIn19LCJjcmVkZW50aWFsX2VuZHBvaW50IjoiaHR0cHM6Ly9pc3N1ZXIuZXhhbXBsZS9jcmVkZW50aWFsIiwiY3JlZGVudGlhbF9pc3N1ZXIiOiJodHRwczovL2lzc3Vlci5leGFtcGxlIiwiZXhwIjoxNzAwMDAwMTAwLCJpYXQiOjE3MDAwMDAwMDAsImlzcyI6Imh0dHBzOi8vc2lnbmVyLmV4YW1wbGUiLCJub25jZV9lbmRwb2ludCI6Imh0dHBzOi8vaXNzdWVyLmV4YW1wbGUvbm9uY2UiLCJzdWIiOiJodHRwczovL2lzc3Vlci5leGFtcGxlIn0.Vo5vL-cL60G1IG_S4IIPAC4gJDHQtN1-MxEz85e9lg8j92tVBOgaLcP1PtEZdT8vStgls83n2nO7SL2D1qBa0g",
+      "specSection": "OpenID4VCI 12.2.3, RFC 7515 4.1.1, and RFC 8725 3.1",
+      "target": "CONFORMANCE_TARGET_SIGNED_ISSUER_METADATA"
+    },
+    {
+      "expected": "CONFORMANCE_EXPECTATION_REJECT",
+      "id": "oid4vci-12-2-3-signed-metadata-unknown-critical-header",
+      "input": "eyJhbGciOiJFUzI1NiIsImNyaXQiOlsiZnV0dXJlLWV4dGVuc2lvbiJdLCJraWQiOiJtZXRhZGF0YS1rZXktMSIsInR5cCI6Im9wZW5pZHZjaS1pc3N1ZXItbWV0YWRhdGErand0In0.eyJjcmVkZW50aWFsX2NvbmZpZ3VyYXRpb25zX3N1cHBvcnRlZCI6eyJwaWQiOnsiZm9ybWF0IjoiZGMrc2Qtand0Iiwic2NvcGUiOiJwaWQiLCJ2Y3QiOiJodHRwczovL2NyZWRlbnRpYWxzLmV4YW1wbGUvcGlkIn19LCJjcmVkZW50aWFsX2VuZHBvaW50IjoiaHR0cHM6Ly9pc3N1ZXIuZXhhbXBsZS9jcmVkZW50aWFsIiwiY3JlZGVudGlhbF9pc3N1ZXIiOiJodHRwczovL2lzc3Vlci5leGFtcGxlIiwiZXhwIjoxNzAwMDAwMTAwLCJpYXQiOjE3MDAwMDAwMDAsImlzcyI6Imh0dHBzOi8vc2lnbmVyLmV4YW1wbGUiLCJub25jZV9lbmRwb2ludCI6Imh0dHBzOi8vaXNzdWVyLmV4YW1wbGUvbm9uY2UiLCJzdWIiOiJodHRwczovL2lzc3Vlci5leGFtcGxlIn0.Vo5vL-cL60G1IG_S4IIPAC4gJDHQtN1-MxEz85e9lg8j92tVBOgaLcP1PtEZdT8vStgls83n2nO7SL2D1qBa0g",
+      "specSection": "OpenID4VCI 12.2.3 and RFC 7515 4.1.11",
+      "target": "CONFORMANCE_TARGET_SIGNED_ISSUER_METADATA"
+    },
+    {
+      "expected": "CONFORMANCE_EXPECTATION_REJECT",
+      "id": "oid4vci-12-2-3-signed-metadata-signature-rejected",
+      "input": "eyJhbGciOiJFUzI1NiIsImtpZCI6Im1ldGFkYXRhLWtleS0xIiwidHlwIjoib3BlbmlkdmNpLWlzc3Vlci1tZXRhZGF0YStqd3QifQ.eyJjcmVkZW50aWFsX2NvbmZpZ3VyYXRpb25zX3N1cHBvcnRlZCI6eyJwaWQiOnsiZm9ybWF0IjoiZGMrc2Qtand0Iiwic2NvcGUiOiJwaWQiLCJ2Y3QiOiJodHRwczovL2NyZWRlbnRpYWxzLmV4YW1wbGUvcGlkIn19LCJjcmVkZW50aWFsX2VuZHBvaW50IjoiaHR0cHM6Ly9pc3N1ZXIuZXhhbXBsZS9jcmVkZW50aWFsIiwiY3JlZGVudGlhbF9pc3N1ZXIiOiJodHRwczovL2lzc3Vlci5leGFtcGxlIiwiZXhwIjoxNzAwMDAwMTAwLCJpYXQiOjE3MDAwMDAwMDAsImlzcyI6Imh0dHBzOi8vc2lnbmVyLmV4YW1wbGUiLCJub25jZV9lbmRwb2ludCI6Imh0dHBzOi8vaXNzdWVyLmV4YW1wbGUvbm9uY2UiLCJzdWIiOiJodHRwczovL2lzc3Vlci5leGFtcGxlIn0.AA",
+      "specSection": "OpenID4VCI 12.2.3 and RFC 7515 5.2",
+      "target": "CONFORMANCE_TARGET_SIGNED_ISSUER_METADATA"
+    }
+  ],
+  "contractVersion": "CONFORMANCE_FIXTURE_VERSION_V1"
+}

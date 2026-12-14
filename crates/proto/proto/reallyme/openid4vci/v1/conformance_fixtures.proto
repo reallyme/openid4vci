@@ -1,0 +1,162 @@
+// SPDX-FileCopyrightText: Copyright © 2026 ReallyMe Technologies Limited. All rights reserved
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.openid4vci.v1;
+
+option go_package = "github.com/reallyme/openid4vci/gen/go/reallyme/openid4vci/v1;openid4vciv1";
+option java_multiple_files = true;
+option java_outer_classname = "ConformanceFixturesProto";
+option java_package = "me.really.openid4vci.v1";
+
+enum ConformanceFixtureVersion {
+  CONFORMANCE_FIXTURE_VERSION_UNSPECIFIED = 0;
+  CONFORMANCE_FIXTURE_VERSION_V1 = 1;
+}
+
+enum ConformanceTarget {
+  CONFORMANCE_TARGET_UNSPECIFIED = 0;
+  CONFORMANCE_TARGET_CREDENTIAL_REQUEST = 1;
+  CONFORMANCE_TARGET_CREDENTIAL_RESPONSE = 2;
+  CONFORMANCE_TARGET_NOTIFICATION_REQUEST = 3;
+  CONFORMANCE_TARGET_ISSUER_METADATA = 4;
+  CONFORMANCE_TARGET_CREDENTIAL_OFFER = 5;
+  CONFORMANCE_TARGET_COMPACT_PROOF_JWT = 6;
+  CONFORMANCE_TARGET_KEY_ATTESTATION = 7;
+  CONFORMANCE_TARGET_SIGNED_ISSUER_METADATA = 8;
+}
+
+enum ConformanceExpectation {
+  CONFORMANCE_EXPECTATION_UNSPECIFIED = 0;
+  CONFORMANCE_EXPECTATION_ACCEPT = 1;
+  CONFORMANCE_EXPECTATION_REJECT = 2;
+}
+
+message ConformanceVector {
+  string id = 1;
+  string spec_section = 2;
+  ConformanceTarget target = 3;
+  // The target determines the exact standards-defined encoding, including
+  // malformed input that must reach the parser unchanged.
+  string input = 4; // reallyme:sensitive
+  ConformanceExpectation expected = 5;
+}
+
+message ConformanceVectorSet {
+  ConformanceFixtureVersion contract_version = 1;
+  repeated ConformanceVector cases = 2;
+}
+
+enum JweVectorPurpose {
+  JWE_VECTOR_PURPOSE_UNSPECIFIED = 0;
+  JWE_VECTOR_PURPOSE_CREDENTIAL_REQUEST_DECRYPTION = 1;
+  JWE_VECTOR_PURPOSE_CREDENTIAL_RESPONSE_ENCRYPTION = 2;
+}
+
+message JweVectorCase {
+  string id = 1;
+  JweVectorPurpose purpose = 2;
+  string algorithm = 3;
+  string encryption = 4;
+  string key_id = 5;
+  // Only public synthetic test material may be stored in this contract.
+  bytes recipient_private_key = 6; // reallyme:sensitive
+  bytes recipient_public_key_sec1 = 7;
+  bytes ephemeral_private_key = 8; // reallyme:sensitive
+  bytes initialization_vector = 9;
+  string plaintext_json = 10; // reallyme:sensitive
+  string compact = 11; // reallyme:sensitive
+}
+
+message JweVectorSet {
+  ConformanceFixtureVersion contract_version = 1;
+  repeated JweVectorCase cases = 2;
+}
+
+enum EudiReferenceParserTarget {
+  EUDI_REFERENCE_PARSER_TARGET_UNSPECIFIED = 0;
+  EUDI_REFERENCE_PARSER_TARGET_ISSUER_METADATA = 1;
+  EUDI_REFERENCE_PARSER_TARGET_CREDENTIAL_OFFER = 2;
+  EUDI_REFERENCE_PARSER_TARGET_NONCE_RESPONSE = 3;
+  EUDI_REFERENCE_PARSER_TARGET_CREDENTIAL_RESPONSE = 4;
+  EUDI_REFERENCE_PARSER_TARGET_CREDENTIAL_ERROR_RESPONSE = 5;
+  EUDI_REFERENCE_PARSER_TARGET_PROBLEM_DETAILS = 6;
+}
+
+enum EudiReferenceSemanticProfile {
+  EUDI_REFERENCE_SEMANTIC_PROFILE_UNSPECIFIED = 0;
+  EUDI_REFERENCE_SEMANTIC_PROFILE_ETSI_REUSE_POLICY = 1;
+}
+
+enum EudiReferenceExpectation {
+  EUDI_REFERENCE_EXPECTATION_UNSPECIFIED = 0;
+  EUDI_REFERENCE_EXPECTATION_ACCEPT = 1;
+  EUDI_REFERENCE_EXPECTATION_REJECT = 2;
+  EUDI_REFERENCE_EXPECTATION_NOT_APPLICABLE = 3;
+}
+
+enum EudiReferenceOutcome {
+  EUDI_REFERENCE_OUTCOME_UNSPECIFIED = 0;
+  EUDI_REFERENCE_OUTCOME_ACCEPTED = 1;
+  EUDI_REFERENCE_OUTCOME_REJECTED = 2;
+  EUDI_REFERENCE_OUTCOME_SKIPPED = 3;
+}
+
+enum EudiReferenceResult {
+  EUDI_REFERENCE_RESULT_UNSPECIFIED = 0;
+  EUDI_REFERENCE_RESULT_PASSED = 1;
+  EUDI_REFERENCE_RESULT_FAILED = 2;
+}
+
+message EudiReferenceSource {
+  string id = 1;
+  string release = 2;
+  bytes commit_sha1 = 3;
+  // Stable public path label with local checkout paths removed.
+  string resource_root = 4;
+}
+
+message EudiReferenceFixture {
+  string relative_path = 1;
+  bytes sha256 = 2;
+  EudiReferenceParserTarget parser_target = 3;
+  EudiReferenceSemanticProfile semantic_profile = 4;
+  EudiReferenceExpectation expectation = 5;
+}
+
+message EudiReferenceManifest {
+  ConformanceFixtureVersion contract_version = 1;
+  EudiReferenceSource source = 2;
+  repeated EudiReferenceFixture resources = 3;
+}
+
+message EudiReferenceComparison {
+  EudiReferenceFixture fixture = 1;
+  EudiReferenceOutcome outcome = 2;
+  bool expectation_matched = 3;
+}
+
+message EudiReferenceComparisonSet {
+  ConformanceFixtureVersion contract_version = 1;
+  EudiReferenceSource source = 2;
+  repeated EudiReferenceComparison comparisons = 3;
+}
+
+message EudiReferenceTotals {
+  uint64 resources_seen = 1;
+  uint64 compared = 2;
+  uint64 accepted = 3;
+  uint64 rejected = 4;
+  uint64 skipped = 5;
+  uint64 expectation_matches = 6;
+  uint64 expectation_mismatches = 7;
+}
+
+message EudiReferenceSummary {
+  ConformanceFixtureVersion contract_version = 1;
+  EudiReferenceSource source = 2;
+  EudiReferenceResult result = 3;
+  EudiReferenceTotals totals = 4;
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "case": "university",
+    "lane": "sha256",
+    "salted_lineage_digest": "135se9q67e0U4rDNVYE4pLBDOB3luo5bwJdb2QBFVok",
+    "finished_lineage_leaf": "efEaQGpdHAYK8T_lbMQehcXEW_ASiMCKTBFfJuLB6yw",
+    "root": "84irybH2iiqaA9FLnmlHTRUOHE-RS_c7KQK837PEOgw"
+  },
+  {
+    "case": "employer",
+    "lane": "sha256",
+    "salted_lineage_digest": "les2KSeXWP55jvSDwZU4HmPEPIBA6pvzSCtjrkyXzXc",
+    "finished_lineage_leaf": "rnkT4jzzfokEfsdopWfM9zkAJ1PudWEpJOJePa6G8f4",
+    "root": "LOvOCr6_R0pZjl71j5gKQgkgLeGHnX4U7KKCJXwpK4A"
+  },
+  {
+    "case": "university",
+    "lane": "poseidon2",
+    "salted_lineage_digest": "HL9oNqyhrS6bSFeEtBemfEwnQxbE-U7e0_Vr5-HXYyM",
+    "finished_lineage_leaf": "JyqD31TqD9BZUM1v15MvnX8mqhdQxELVztaFdkS2XVM",
+    "root": "BOZ07ZCjtTuwtwQrCaqWH-PR0uG5X-RxptLBcPuNo88"
+  },
+  {
+    "case": "employer",
+    "lane": "poseidon2",
+    "salted_lineage_digest": "F0QbFDSiRcLriVeUR0wEZbrF5y4nd8DzrX3OGVfnehs",
+    "finished_lineage_leaf": "BEkRQFc4p5Zs9RzSdBptMF2Rhk06MxCUh8xcWqA-oaw",
+    "root": "GhYrr_wBDt_c1JpfYtqBGQJjsRRj_NhB4vXEuyHkLE0"
+  }
+]
