@@ -199,8 +199,9 @@ jobs:
           OIDF_ALIAS: reallyme-${{ matrix.target.profile_id }}
         run: |
           export SSL_CERT_FILE="${RUNNER_TEMP}/oidf-suite-tls/cert.pem"
+          # Docker can publish the socket before nginx is ready to negotiate TLS.
           curl --fail --silent --show-error --cacert "${SSL_CERT_FILE}" \
-            --retry 20 --retry-connrefused --retry-delay 2 --max-time 10 \
+            --retry 20 --retry-all-errors --retry-delay 2 --retry-max-time 60 --max-time 10 \
             --output /dev/null "${CONFORMANCE_SERVER}api/currentuser"
           OIDF_LOCAL_SUITE_TOKEN="$(curl --fail --silent --show-error --cacert "${SSL_CERT_FILE}" \
             --max-time 10 --header 'Content-Type: application/json' \
