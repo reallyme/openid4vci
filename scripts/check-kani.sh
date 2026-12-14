@@ -8,7 +8,7 @@ set -euo pipefail
 case "${KANI_PACKAGE:-}:${KANI_FEATURES:-}" in
   openid4vci-issuer:native) expected_harnesses=17 ;;
   openid4vci-http:axum) expected_harnesses=5 ;;
-  reallyme-openid4vci-wallet:native) expected_harnesses=4 ;;
+  reallyme-openid4vci-wallet:native) expected_harnesses=7 ;;
   *) printf '%s\n' 'Unknown Kani verification profile.' >&2; exit 2 ;;
 esac
 readonly expected_harnesses

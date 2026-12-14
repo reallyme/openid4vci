@@ -11,7 +11,7 @@ use super::{
     retain_offer_configurations, validate_offer_binding, CredentialOfferGrantType,
     ValidatedIssuance,
 };
-use crate::WalletStatus;
+use crate::{WalletResult, WalletStatus};
 use openid4vci_types::{
     AuthorizationCodeGrant, CredentialConfiguration, CredentialFormat, CredentialOffer,
     CredentialOfferGrant, IssuerMetadata, PreAuthorizedCodeGrant,
@@ -104,43 +104,56 @@ fn offer_requires_trusted_issuer_approved_server_and_offered_grant() {
     assert_eq!(result.err().map(|error| error.status()), expected);
 }
 
+fn retain_modeled_offer(first: &str, second: &str) -> ManuallyDrop<WalletResult<Vec<String>>> {
+    let metadata = ManuallyDrop::new(metadata(true));
+    let offered = ManuallyDrop::new(vec![first.to_owned(), second.to_owned()]);
+    ManuallyDrop::new(retain_offer_configurations(&metadata, &offered))
+}
+
+// Verify the four modeled offers separately so the checker can resolve each
+// configuration lookup before exploring allocation and cleanup paths.
 #[kani::proof]
 #[kani::unwind(6)]
 #[kani::stub(super::advertised_configuration, lookup_modeled_configuration)]
-fn offer_rejects_unadvertised_configurations_and_retains_only_usable_ones() {
-    let offers_usable_configuration = kani::any();
-    let offers_unadvertised_configuration = kani::any();
-    let metadata = ManuallyDrop::new(metadata(true));
-    let offered = ManuallyDrop::new(vec![
-        if offers_usable_configuration {
-            FIRST_CONFIGURATION.to_owned()
-        } else {
-            SECOND_CONFIGURATION.to_owned()
-        },
-        if offers_unadvertised_configuration {
-            UNKNOWN_CONFIGURATION.to_owned()
-        } else {
-            SECOND_CONFIGURATION.to_owned()
-        },
-    ]);
-    let result = ManuallyDrop::new(retain_offer_configurations(&metadata, &offered));
+fn offer_keeps_the_usable_configuration() {
+    let result = retain_modeled_offer(FIRST_CONFIGURATION, SECOND_CONFIGURATION);
+    assert_eq!(
+        result.as_ref().expect("usable configuration").as_slice(),
+        &[FIRST_CONFIGURATION]
+    );
+}
 
-    if offers_unadvertised_configuration {
-        assert_eq!(
-            result.as_ref().err().map(|error| error.status()),
-            Some(WalletStatus::InvalidRequest)
-        );
-    } else if offers_usable_configuration {
-        assert_eq!(
-            result.as_ref().expect("usable configuration").as_slice(),
-            &[FIRST_CONFIGURATION]
-        );
-    } else {
-        assert_eq!(
-            result.as_ref().err().map(|error| error.status()),
-            Some(WalletStatus::InvalidIssuerMetadata)
-        );
-    }
+#[kani::proof]
+#[kani::unwind(6)]
+#[kani::stub(super::advertised_configuration, lookup_modeled_configuration)]
+fn offer_rejects_two_unsupported_configurations() {
+    let result = retain_modeled_offer(SECOND_CONFIGURATION, SECOND_CONFIGURATION);
+    assert_eq!(
+        result.as_ref().err().map(|error| error.status()),
+        Some(WalletStatus::InvalidIssuerMetadata)
+    );
+}
+
+#[kani::proof]
+#[kani::unwind(6)]
+#[kani::stub(super::advertised_configuration, lookup_modeled_configuration)]
+fn offer_rejects_unadvertised_configuration_after_a_usable_one() {
+    let result = retain_modeled_offer(FIRST_CONFIGURATION, UNKNOWN_CONFIGURATION);
+    assert_eq!(
+        result.as_ref().err().map(|error| error.status()),
+        Some(WalletStatus::InvalidRequest)
+    );
+}
+
+#[kani::proof]
+#[kani::unwind(6)]
+#[kani::stub(super::advertised_configuration, lookup_modeled_configuration)]
+fn offer_rejects_unadvertised_configuration_after_an_unsupported_one() {
+    let result = retain_modeled_offer(SECOND_CONFIGURATION, UNKNOWN_CONFIGURATION);
+    assert_eq!(
+        result.as_ref().err().map(|error| error.status()),
+        Some(WalletStatus::InvalidRequest)
+    );
 }
 
 #[kani::proof]
