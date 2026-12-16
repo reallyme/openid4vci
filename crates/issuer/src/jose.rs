@@ -61,10 +61,22 @@ pub trait ProofKeyResolver: Send + Sync {
     fn resolve(&self, binding: &ProofKeyBinding, alg: &str) -> IssuerResult<Jwk>;
 }
 
+/// Local policy for an attestation embedded in a JWT proof. Direct
+/// attestation proofs always follow the issuer's endpoint requirement.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum EmbeddedAttestationNoncePolicy {
+    /// Require the same nonce as the enclosing JWT whenever it carries one.
+    #[default]
+    MatchProof,
+    /// Permit pre-generated attestations without a nonce in base OpenID4VCI.
+    AllowOmission,
+}
+
 /// JWT proof verifier backed by `reallyme-jose` and `reallyme-crypto`.
 #[derive(Clone, Default)]
 pub struct JoseJwtProofVerifier {
     parser: CompactProofJwtParser,
+    embedded_nonce_policy: EmbeddedAttestationNoncePolicy,
     key_resolver: Option<Arc<dyn ProofKeyResolver>>,
     key_attestation_verifier: Option<Arc<dyn KeyAttestationTrustVerifier>>,
 }
@@ -81,6 +93,7 @@ impl JoseJwtProofVerifier {
     pub fn with_parser(parser: CompactProofJwtParser) -> Self {
         Self {
             parser,
+            embedded_nonce_policy: EmbeddedAttestationNoncePolicy::default(),
             key_resolver: None,
             key_attestation_verifier: None,
         }
@@ -90,6 +103,17 @@ impl JoseJwtProofVerifier {
     #[must_use]
     pub fn with_key_resolver(mut self, key_resolver: Arc<dyn ProofKeyResolver>) -> Self {
         self.key_resolver = Some(key_resolver);
+        self
+    }
+
+    /// Configure embedded attestations without relaxing outer proof freshness
+    /// or the ETSI profile's Wallet Unit Attestation requirements.
+    #[must_use]
+    pub fn with_embedded_attestation_nonce_policy(
+        mut self,
+        policy: EmbeddedAttestationNoncePolicy,
+    ) -> Self {
+        self.embedded_nonce_policy = policy;
         self
     }
 
@@ -295,9 +319,18 @@ impl JoseJwtProofVerifier {
         {
             return Err(IssuerError::new(IssuerStatus::AttestationAlgorithmRejected));
         }
+        let allow_omission = context.credential_request_profile
+            == CredentialRequestProfile::OpenId4Vci
+            && self.embedded_nonce_policy == EmbeddedAttestationNoncePolicy::AllowOmission;
         let validation_context = KeyAttestationValidationContext {
-            nonce_required: context.nonce_required,
-            expected_nonce: claims.nonce.clone(),
+            nonce_required: !allow_omission && context.nonce_required,
+            // An expected value mandates presence. Only the opt-in policy
+            // defers equality checking until the attestation is verified.
+            expected_nonce: if allow_omission {
+                None
+            } else {
+                claims.nonce.clone()
+            },
             // OpenID4VCI final requires `exp` when a key attestation is carried
             // in a JWT proof header, because the key proof can otherwise outlive
             // the attestation semantics it relies on.
@@ -307,6 +340,9 @@ impl JoseJwtProofVerifier {
         let verified =
             verify_key_attestation(&key_attestation, &validation_context, verifier.as_ref())
                 .map_err(attestation_error)?;
+        if verified.nonce().is_some() && verified.nonce() != claims.nonce.as_deref() {
+            return Err(IssuerError::new(IssuerStatus::InvalidNonce));
+        }
         policy.validate(&verified)?;
         let attested_key_position = attested_proof_key_position(
             verified.attested_keys(),

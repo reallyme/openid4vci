@@ -1744,7 +1744,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "openid4vci-attestation"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "ed25519-dalek",
  "reallyme-codec",
@@ -1759,7 +1759,7 @@ dependencies = [
 
 [[package]]
 name = "openid4vci-fuzz"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "libfuzzer-sys",
  "openid4vci-attestation",
@@ -1777,7 +1777,7 @@ dependencies = [
 
 [[package]]
 name = "openid4vci-http"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "axum",
  "openid4vci-issuer",
@@ -1799,7 +1799,7 @@ dependencies = [
 
 [[package]]
 name = "openid4vci-issuer"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "openid4vci-attestation",
  "openid4vci-profiles",
@@ -1824,7 +1824,7 @@ dependencies = [
 
 [[package]]
 name = "openid4vci-profiles"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "reallyme-openid4vc-profiles",
  "reallyme-openid4vci-types",
@@ -1835,7 +1835,7 @@ dependencies = [
 
 [[package]]
 name = "openid4vci-proto-codec"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "openid4vci-attestation",
  "openid4vci-issuer",
@@ -3127,7 +3127,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-openid4vci-proto"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "reallyme-buffa",
  "reallyme-codec-proto",
@@ -3137,7 +3137,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-openid4vci-types"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "oxixml-langtag",
  "percent-encoding",
@@ -3151,7 +3151,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-openid4vci-wallet"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "reallyme-codec",
  "reallyme-codec-proto",

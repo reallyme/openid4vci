@@ -59,7 +59,7 @@ pub(crate) struct KeyAttestationClaims {
     pub(crate) user_authentication: Option<Vec<String>>,
     #[serde(default)]
     pub(crate) certification: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_nonce")]
     pub(crate) nonce: Option<String>,
     #[serde(default)]
     pub(crate) status: Option<Value>,
@@ -77,6 +77,14 @@ impl Drop for RawKeyStorageStatus {
     fn drop(&mut self) {
         crate::model::zeroize_json_strings(&mut self.status);
     }
+}
+
+// Serde's default Option decoding also accepts explicit null. Only an
+// absent member can represent a pre-generated attestation without a nonce.
+fn deserialize_nonce<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<String>, D::Error> {
+    String::deserialize(deserializer).map(Some)
 }
 
 fn deserialize_key_storage_status<'de, D>(
@@ -463,7 +471,7 @@ fn validate_nonce(
             .expected_nonce
             .as_ref()
             .is_some_and(|expected| nonce != Some(expected.as_str()))
-        || matches!(nonce, Some(""))
+        || nonce.is_some_and(|value| value.trim().is_empty() || value.chars().any(char::is_control))
     {
         return Err(AttestationError::new(AttestationStatus::InvalidNonce));
     }

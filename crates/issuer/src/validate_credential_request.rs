@@ -88,6 +88,9 @@ pub(crate) fn validate_and_verify_credential_request(
         .validate()
         .map_err(|_| IssuerError::new(IssuerStatus::InvalidRequest))?;
     if config.credential_request_profile == CredentialRequestProfile::EtsiTs119472Part3 {
+        if !config.nonce_required {
+            return Err(IssuerError::new(IssuerStatus::InvalidProofPolicy));
+        }
         validate_etsi_credential_request_proofs(request.proofs.as_ref(), config.proof_required)
             .map_err(|_| IssuerError::new(IssuerStatus::InvalidProof))?;
     }
@@ -128,9 +131,11 @@ pub(crate) fn validate_and_verify_credential_request(
                 verified.proofs().iter().map(VerifiedProof::kind),
                 proof_kind,
             )?;
-            if proof_kind == ProofKind::Jwt
+            // Each base JWT or DI VP needs its own verified challenge result.
+            // Direct attestations and ETSI proofs can cover several keys.
+            if matches!(proof_kind, ProofKind::Jwt | ProofKind::DiVp)
                 && config.credential_request_profile == CredentialRequestProfile::OpenId4Vci
-                && verified.proofs().len() != proofs.jwt.len()
+                && verified.proofs().len() != expected_credential_count(request)
             {
                 return Err(IssuerError::new(IssuerStatus::InvalidProof));
             }

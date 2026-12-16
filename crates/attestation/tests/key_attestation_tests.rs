@@ -149,9 +149,10 @@ fn key_attestation_rejects_expired_claim_even_when_exp_is_optional(
 }
 
 #[test]
-fn key_attestation_rejects_malformed_certification_and_status_claims(
-) -> Result<(), KeyAttestationTestError> {
+fn key_attestation_rejects_malformed_optional_claims() -> Result<(), KeyAttestationTestError> {
     for (name, value) in [
+        ("nonce", Value::Null),
+        ("nonce", Value::Bool(false)),
         ("certification", json!("not a URL")),
         ("status", json!("not-an-object")),
     ] {

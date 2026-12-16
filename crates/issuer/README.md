@@ -10,6 +10,21 @@ credential-issuer service.
 See the [ReallyMe OpenID4VCI repository](https://github.com/reallyme/openid4vci)
 for architecture, security, and conformance documentation.
 
+## Proof freshness
+
+Derive `CredentialEndpointConfig` from authenticated issuer metadata. When
+`nonce_endpoint` is advertised, each verified JWT, direct attestation or DI VP
+must bind the issuer challenge. A DI VP verifier returns the authenticated
+`challenge` as the proof nonce. The endpoint consumes one matching challenge
+per batch. Without the endpoint, a batch may omit all challenges. In that
+case, enforce replay protection at the authorization boundary. Proof age
+alone cannot prevent reuse within the validity window.
+
+The JOSE verifier requires a matching embedded attestation nonce by default.
+For base OpenID4VCI, an issuer accepting pre-generated attestations can select
+`EmbeddedAttestationNoncePolicy::AllowOmission`. A supplied nonce must still
+match the outer JWT. Direct attestations and ETSI retain their own rules.
+
 ## `reallyme_zk_v1` credential responses
 
 `CommonRootIssuedCredential::issue_from_authorized_claims` computes the

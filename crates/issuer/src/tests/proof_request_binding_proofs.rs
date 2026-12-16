@@ -85,7 +85,7 @@ fn issuance_requires_proof_request_bindings() {
     let result = dispatch_credential_issuance(
         validated,
         |nonce_claim| {
-            consume_bound_nonce(std::iter::once(*nonce_claim), |value| {
+            consume_bound_nonce(std::iter::once(*nonce_claim), true, |value| {
                 assert!(!nonce_called.replace(true));
                 assert_eq!(Some(value), nonce);
                 if value != NONCE {
@@ -123,6 +123,7 @@ fn issuance_requires_proof_request_bindings() {
 #[kani::proof]
 #[kani::unwind(6)]
 fn issuance_requires_one_nonce_for_the_whole_proof_batch() {
+    let required = kani::any::<bool>();
     let first = optional_identity(NONCE, OTHER_NONCE);
     let second = optional_identity(NONCE, OTHER_NONCE);
     let consume_called = Cell::new(false);
@@ -130,20 +131,20 @@ fn issuance_requires_one_nonce_for_the_whole_proof_batch() {
     let result = dispatch_credential_issuance(
         Ok([first, second]),
         |nonces| {
-            consume_bound_nonce(nonces.iter().copied(), |nonce| {
+            consume_bound_nonce(nonces.iter().copied(), required, |nonce| {
                 assert_eq!(Some(nonce), first);
                 assert!(!consume_called.replace(true));
                 Ok(())
             })
         },
         |_| {
-            assert!(consume_called.get());
+            assert_eq!(consume_called.get(), first.is_some());
             assert!(!issue_called.replace(true));
             Ok(())
         },
     );
-    let expected = first.is_some() && first == second;
-    assert_eq!(consume_called.get(), expected);
+    let expected = (!required || first.is_some()) && first == second;
+    assert_eq!(consume_called.get(), expected && first.is_some());
     assert_eq!(issue_called.get(), expected);
     assert_eq!(
         result.err().map(|error| error.status()),

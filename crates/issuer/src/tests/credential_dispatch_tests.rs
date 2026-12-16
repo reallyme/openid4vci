@@ -419,3 +419,28 @@ fn credential_proof_dispatch() {
         }
     }
 }
+
+#[test]
+fn optional_nonce_batches_never_partially_consume_challenges() {
+    use crate::endpoint::consume_bound_nonce;
+    for (values, accepted, consumed) in [
+        ([None, None], true, false),
+        ([Some(NONCE), Some(NONCE)], true, true),
+        ([None, Some(NONCE)], false, false),
+        ([Some(NONCE), None], false, false),
+        ([Some(NONCE), Some("other")], false, false),
+        ([Some(" "), Some(" ")], false, false),
+    ] {
+        let mut called = false;
+        let result = consume_bound_nonce(values.into_iter(), false, |nonce| {
+            assert_eq!(nonce, NONCE);
+            called = true;
+            Ok(())
+        });
+        assert_eq!(
+            result.err().map(|error| error.status()),
+            (!accepted).then_some(IssuerStatus::InvalidNonce)
+        );
+        assert_eq!(called, consumed);
+    }
+}

@@ -202,13 +202,17 @@ fn key_attestation_policy_rejects_unimplemented_advertised_algorithm() {
 }
 
 #[test]
-fn key_attestation_proof_verifier_rejects_missing_nonce() -> Result<(), AttestationProofTestError> {
+fn direct_attestation_nonce_follows_endpoint_presence() -> Result<(), AttestationProofTestError> {
     let proofs = Proofs {
         jwt: Vec::new(),
         di_vp: Vec::new(),
         attestation: vec![key_attestation_jwt(None)?],
     };
 
+    let verified = verifier()
+        .verify(&proofs, &context(false)?)
+        .map_err(|_| AttestationProofTestError::Attestation)?;
+    assert_eq!(verified.proofs()[0].nonce(), None);
     let result = verifier().verify(&proofs, &context(true)?);
 
     assert_eq!(

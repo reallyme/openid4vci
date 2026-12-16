@@ -13,7 +13,7 @@ on:
         description: Release version from the successful package preflight
         required: true
         type: string
-        default: 0.5.0
+        default: 0.5.1
       source_sha:
         description: Copy the full source SHA from this ecosystem's successful package preflight summary
         required: true

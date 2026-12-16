@@ -158,3 +158,26 @@ fn later_signing_failure_returns_no_partial_batch() {
     );
     assert_eq!((a.calls.get(), b.0.calls.get()), (1, 1));
 }
+
+#[test]
+fn mixed_audience_or_nonce_is_rejected_before_signing() {
+    let first = request(jwk());
+    let a = signer(&jwk());
+    let b = signer(&other_jwk());
+    for (audience, nonce) in [
+        ("https://issuer.example", "another"),
+        ("https://other.example", "nonce"),
+    ] {
+        let second = KeyProofJwtRequest::new(
+            "ES256".to_owned(),
+            other_jwk(),
+            audience.to_owned(),
+            1_700_000_000,
+            SecretString::from(nonce.to_owned()),
+            None,
+        )
+        .expect("valid individual proof");
+        assert!(KeyProofJwtRequest::sign_batch(&[(&first, &a), (&second, &b)], 2).is_err());
+        assert_eq!((a.calls.get(), b.calls.get()), (0, 0));
+    }
+}

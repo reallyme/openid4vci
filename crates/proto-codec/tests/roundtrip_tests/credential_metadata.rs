@@ -4,8 +4,11 @@
 
 //! Credential metadata validation through the binary and ProtoJSON codecs.
 
+use buffa::Message;
 use openid4vci_proto::generated::proto::reallyme::openid4vci::v1 as pb;
-use openid4vci_proto_codec::convert::{issuer_metadata_from_proto, ProtoError};
+use openid4vci_proto_codec::convert::{
+    issuer_metadata_from_proto, issuer_metadata_to_proto, ProtoError,
+};
 use openid4vci_proto_codec::{decode_proto, encode_proto, json_to_proto, proto_to_json};
 use serde_json::json;
 
@@ -67,6 +70,53 @@ fn credential_metadata_rejects_conflicting_claim_paths_in_binary_and_protojson(
             issuer_metadata_from_proto(metadata),
             Err(ProtoError::InvalidWireValue)
         );
+    }
+    Ok(())
+}
+
+#[test]
+fn nonce_policy_follows_generated_issuer_metadata() -> Result<(), TestError> {
+    for endpoint in ["", "https://issuer.example/nonce"] {
+        let mut proto = minimal_proto_issuer_metadata();
+        proto.nonce_endpoint = endpoint.to_owned().into();
+        proto.credential_configurations_supported = vec![proto_configuration_entry(
+            "pid",
+            minimal_proto_configuration(),
+        )]
+        .into();
+        let decoded = pb::IssuerMetadata::decode_from_slice(&proto.encode_to_vec())
+            .map_err(|_| TestError::Decode)?;
+        let metadata = issuer_metadata_from_proto(decoded)?;
+        let policy =
+            openid4vci_issuer::CredentialEndpointConfig::from_metadata(&metadata, "pid", None)
+                .map_err(|_| TestError::UnexpectedValue)?;
+        assert_eq!(policy.nonce_required, !endpoint.is_empty());
+        assert_eq!(
+            issuer_metadata_to_proto(&metadata)?.nonce_endpoint.as_str(),
+            endpoint
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn malformed_nonce_endpoint_cannot_imply_omission() -> Result<(), TestError> {
+    let mut proto = minimal_proto_issuer_metadata();
+    proto.credential_configurations_supported = vec![proto_configuration_entry(
+        "pid",
+        minimal_proto_configuration(),
+    )]
+    .into();
+    let metadata = issuer_metadata_from_proto(proto)?;
+    let mut wire = serde_json::to_value(&metadata).map_err(|_| TestError::UnexpectedValue)?;
+    assert!(wire.get("nonce_endpoint").is_none());
+    for invalid in [
+        serde_json::Value::Null,
+        serde_json::Value::Bool(false),
+        serde_json::Value::String(String::new()),
+    ] {
+        wire["nonce_endpoint"] = invalid;
+        assert!(openid4vci_types::IssuerMetadata::parse_json(&wire.to_string()).is_err());
     }
     Ok(())
 }

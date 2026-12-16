@@ -108,7 +108,7 @@ pub struct ProofVerificationContext {
 pub struct VerifiedProof {
     /// Proof member that was verified.
     kind: ProofKind,
-    /// Verified OpenID4VCI nonce claim.
+    /// Verified JWT or attestation nonce, or the DI VP challenge.
     nonce: Option<String>,
     /// Verified audience claim.
     audience: Option<String>,
@@ -377,7 +377,7 @@ pub trait ProofVerifier {
     ///
     /// This operation does not consume freshness state. Issuance callers must
     /// pass the returned proof set through the Credential Endpoint, which
-    /// atomically consumes its server-issued nonce before issuing.
+    /// atomically consumes any server-issued nonce before issuing.
     fn verify(
         &self,
         proofs: &Proofs,

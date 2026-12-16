@@ -40,7 +40,11 @@ pub struct IssuerMetadata {
     /// Credential Endpoint URL.
     pub credential_endpoint: String,
     /// Dedicated Nonce Endpoint URL.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "super::validate::deserialize_nonce_endpoint",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub nonce_endpoint: Option<String>,
     /// Deferred Credential Endpoint URL.
     #[serde(skip_serializing_if = "Option::is_none")]

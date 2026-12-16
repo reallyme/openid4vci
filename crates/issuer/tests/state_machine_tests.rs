@@ -24,6 +24,8 @@ use openid4vci_types::{
 };
 use serde_json::{json, Value};
 
+#[path = "state_machine_tests/challenge.rs"]
+mod challenge;
 mod support;
 use support::{authenticated_request_json, TestNonceManager};
 
@@ -162,35 +164,6 @@ fn nonce_lifetime_is_bounded_before_store_allocation() {
         result.err().map(|error| error.status()),
         Some(IssuerStatus::InvalidRequest)
     );
-}
-
-#[test]
-fn mixed_batch_nonces_are_rejected_before_consumption() {
-    let mut request = credential_request(Some(TEST_NONCE));
-    request.proofs = Some(Proofs {
-        jwt: vec![TEST_NONCE.to_owned(), "nonce-2".to_owned()],
-        di_vp: Vec::new(),
-        attestation: Vec::new(),
-    });
-    let mut config = credential_config();
-    config.max_batch_size = Some(2);
-    let nonce_manager = CountingNonceManager::default();
-
-    let result = handle_credential_request(
-        &authorization(),
-        &request,
-        &config,
-        &MixedNonceProofVerifier,
-        &CountingIssuer::default(),
-        &nonce_manager,
-        11,
-    );
-
-    assert_eq!(
-        result.err().map(|error| error.status()),
-        Some(IssuerStatus::InvalidNonce)
-    );
-    assert_eq!(nonce_manager.consume_count.load(Ordering::SeqCst), 0);
 }
 
 #[test]
@@ -741,28 +714,18 @@ impl openid4vci_issuer::NonceManager for CountingNonceManager {
     }
 }
 
-struct MixedNonceProofVerifier;
-
-impl ProofVerifier for MixedNonceProofVerifier {
-    fn verify(
-        &self,
-        _proofs: &Proofs,
-        _context: &ProofVerificationContext,
-    ) -> IssuerResult<VerifiedProofSet> {
-        VerifiedProofSet::new(
-            vec![
-                verified_proof(TEST_NONCE, 1)?,
-                verified_proof("nonce-2", 2)?,
-            ],
-            Vec::new(),
-        )
-    }
+fn verified_proof(nonce: &str, key_byte: u8) -> IssuerResult<VerifiedProof> {
+    proof_receipt(ProofKind::Jwt, Some(nonce), key_byte)
 }
 
-fn verified_proof(nonce: &str, key_byte: u8) -> IssuerResult<VerifiedProof> {
+fn proof_receipt(
+    kind: ProofKind,
+    nonce: Option<&str>,
+    key_byte: u8,
+) -> IssuerResult<VerifiedProof> {
     VerifiedProof::new(
-        ProofKind::Jwt,
-        Some(nonce.to_owned()),
+        kind,
+        nonce.map(str::to_owned),
         Some(ISSUER.to_owned()),
         None,
         None,

@@ -23,7 +23,7 @@ one capability can depend directly on the corresponding protocol crate.
 
 ```toml
 [dependencies]
-reallyme-openid4vci = "0.5.0"
+reallyme-openid4vci = "0.5.1"
 ```
 
 The default feature set enables the native issuer and wallet surfaces, profile
@@ -59,7 +59,7 @@ composition:
 
 ```toml
 [dependencies]
-reallyme-openid4vci = { version = "0.5.0", default-features = false, features = ["native", "profiles"] }
+reallyme-openid4vci = { version = "0.5.1", default-features = false, features = ["native", "profiles"] }
 ```
 
 See the [repository README](https://github.com/reallyme/openid4vci) for the

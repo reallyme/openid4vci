@@ -35,7 +35,7 @@ to the Rust protocol stack, add the public facade:
 
 ```toml
 [dependencies]
-reallyme-openid4vci = "0.5.0"
+reallyme-openid4vci = "0.5.1"
 ```
 
 The parser treats a Credential Offer as untrusted input, enforces the final

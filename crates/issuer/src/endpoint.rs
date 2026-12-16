@@ -128,42 +128,39 @@ pub fn handle_nonce_request(
     NonceResponse::new(nonce).map_err(|_| IssuerError::new(IssuerStatus::InvalidRequest))
 }
 
-/// Requires every proof in a batch to carry the same `c_nonce`, then consumes
-/// that nonce exactly once. Comparing the complete proof set before mutation
-/// prevents a mixed-nonce request from burning several valid nonce records.
-/// This is the server-managed nonce freshness mechanism required by
-/// OpenID4VCI 1.0 Final Appendix F.4.
-fn consume_verified_nonces(
-    verified: &VerifiedProofSet,
-    authorization: &IssuanceAuthorization,
-    nonce_manager: &dyn NonceManager,
-    now_unix: u64,
-) -> IssuerResult<()> {
-    consume_bound_nonce(
-        verified.proofs().iter().map(VerifiedProof::nonce),
-        |nonce| nonce_manager.consume(nonce, authorization.rate_limit_partition(), now_unix),
-    )
-}
-
-/// Passes a common, present proof nonce to the replay boundary once.
-pub(crate) fn consume_bound_nonce<'a>(
+/// Validate the entire batch before touching replay state. Even when metadata
+/// permits omission, a supplied challenge must be authenticated and consumed.
+fn common_proof_nonce<'a>(
     mut nonces: impl Iterator<Item = Option<&'a str>>,
-    consume: impl FnOnce(&str) -> IssuerResult<()>,
-) -> IssuerResult<()> {
-    let nonce = nonces
+    required: bool,
+) -> IssuerResult<Option<&'a str>> {
+    let first = nonces
         .next()
-        .flatten()
         .ok_or(IssuerError::new(IssuerStatus::InvalidNonce))?;
-    if nonces.any(|value| value != Some(nonce)) {
+    if (required && first.is_none())
+        || first.is_some_and(|value| value.trim().is_empty() || value.chars().any(char::is_control))
+        || nonces.any(|value| value != first)
+    {
         return Err(IssuerError::new(IssuerStatus::InvalidNonce));
     }
-    consume(nonce)
+    Ok(first)
+}
+
+pub(crate) fn consume_bound_nonce<'a>(
+    nonces: impl Iterator<Item = Option<&'a str>>,
+    required: bool,
+    consume: impl FnOnce(&str) -> IssuerResult<()>,
+) -> IssuerResult<()> {
+    match common_proof_nonce(nonces, required)? {
+        Some(nonce) => consume(nonce),
+        None => Ok(()),
+    }
 }
 
 /// Implements the Credential Endpoint as pure business logic.
 ///
-/// Verified proof nonces are consumed single-use through `nonce_manager` before
-/// issuance, so a captured Credential Request cannot be replayed.
+/// Supplied proof nonces are consumed once before issuance. Without a
+/// Nonce Endpoint, the host must enforce its own authorization replay policy.
 pub fn handle_credential_request(
     authorization: &IssuanceAuthorization,
     request: &CredentialRequest,
@@ -212,7 +209,13 @@ fn issue_credential_request(
         validated,
         |(_, verified)| {
             if let Some(verified) = verified {
-                consume_verified_nonces(verified, authorization, nonce_manager, now_unix)?;
+                consume_bound_nonce(
+                    verified.proofs().iter().map(VerifiedProof::nonce),
+                    config.nonce_required,
+                    |nonce| {
+                        nonce_manager.consume(nonce, authorization.rate_limit_partition(), now_unix)
+                    },
+                )?;
             }
             Ok(())
         },
@@ -362,12 +365,20 @@ pub fn preflight_credential_request(
         now_unix,
     )?;
     let (binding_key_count, verified_proof_count, includes_key_attestation) = match verified {
-        Some(proofs) => (
-            proofs.binding_key_count(),
-            u32::try_from(proofs.proofs().len())
-                .map_err(|_| IssuerError::new(IssuerStatus::InvalidProof))?,
-            proofs.includes_key_attestation(),
-        ),
+        Some(proofs) => {
+            // Preflight enforces the same batch shape without reserving or
+            // consuming replay state. Issuance re-verifies the request.
+            common_proof_nonce(
+                proofs.proofs().iter().map(VerifiedProof::nonce),
+                config.nonce_required,
+            )?;
+            (
+                proofs.binding_key_count(),
+                u32::try_from(proofs.proofs().len())
+                    .map_err(|_| IssuerError::new(IssuerStatus::InvalidProof))?,
+                proofs.includes_key_attestation(),
+            )
+        }
         None => (0, 0, false),
     };
     Ok(CredentialRequestPreflight {

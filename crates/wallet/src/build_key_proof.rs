@@ -6,6 +6,7 @@
 
 use core::fmt::{Debug, Formatter};
 
+use openid4vci_types::{IssuerMetadata, NonceResponse};
 use reallyme_openid_oauth::jwt::sign_compact_jwt;
 use reallyme_openid_oauth::{jwk_thumbprint, CompactJwt, DpopHeader, JwtSigner};
 use secrecy::{ExposeSecret, SecretString};
@@ -25,7 +26,7 @@ pub struct KeyProofJwtRequest {
     public_jwk_thumbprint: String,
     audience: String,
     issued_at: i64,
-    nonce: SecretString,
+    nonce: Option<SecretString>,
     key_attestation: Option<SecretString>,
 }
 
@@ -33,10 +34,56 @@ impl KeyProofJwtRequest {
     /// Validate proof inputs and bind the public JWK to the selected algorithm.
     pub fn new(
         signing_algorithm: String,
-        mut public_jwk: Value,
+        public_jwk: Value,
         audience: String,
         issued_at: i64,
         nonce: SecretString,
+        key_attestation: Option<SecretString>,
+    ) -> WalletResult<Self> {
+        Self::validated(
+            signing_algorithm,
+            public_jwk,
+            audience,
+            issued_at,
+            Some(nonce),
+            key_attestation,
+        )
+    }
+
+    /// Build a base OpenID4VCI proof from authenticated issuer metadata and
+    /// the response obtained from that issuer's Nonce Endpoint. Validate any
+    /// stricter profile requirements before selecting this issuer.
+    pub fn from_metadata(
+        signing_algorithm: String,
+        mut public_jwk: Value,
+        metadata: &IssuerMetadata,
+        issued_at: i64,
+        response: Option<&NonceResponse>,
+        key_attestation: Option<SecretString>,
+    ) -> WalletResult<Self> {
+        if metadata.validate().is_err()
+            || metadata.nonce_endpoint.is_some() != response.is_some()
+            || response.is_some_and(|value| value.validate().is_err())
+        {
+            zeroize_json_strings(&mut public_jwk);
+            return Err(proof_error());
+        }
+        Self::validated(
+            signing_algorithm,
+            public_jwk,
+            metadata.credential_issuer.clone(),
+            issued_at,
+            response.map(|value| SecretString::from(value.c_nonce.clone())),
+            key_attestation,
+        )
+    }
+
+    fn validated(
+        signing_algorithm: String,
+        mut public_jwk: Value,
+        audience: String,
+        issued_at: i64,
+        nonce: Option<SecretString>,
         key_attestation: Option<SecretString>,
     ) -> WalletResult<Self> {
         let thumbprint = jwk_thumbprint(&public_jwk)
@@ -44,7 +91,10 @@ impl KeyProofJwtRequest {
             .map_err(|_| proof_error());
         if validate_audience(&audience).is_err()
             || issued_at <= 0
-            || nonce.expose_secret().is_empty()
+            || nonce.as_ref().is_some_and(|value| {
+                value.expose_secret().trim().is_empty()
+                    || value.expose_secret().chars().any(char::is_control)
+            })
             || DpopHeader::new(signing_algorithm.clone(), public_jwk.clone()).is_err()
             || !valid_optional_compact_jwt(&key_attestation)
         {
@@ -84,7 +134,7 @@ impl KeyProofJwtRequest {
         let claims = KeyProofClaims {
             audience: self.audience.as_str(),
             issued_at: self.issued_at,
-            nonce: self.nonce.expose_secret(),
+            nonce: self.nonce.as_ref().map(SecretString::expose_secret),
         };
         sign_compact_jwt(&header, &claims, signer).map_err(|_| proof_error())
     }
@@ -102,13 +152,18 @@ impl KeyProofJwtRequest {
         requests: &[(&Self, &dyn KeyProofSigner)],
         maximum_batch_size: usize,
     ) -> WalletResult<Vec<CompactJwt>> {
-        if requests.is_empty() || requests.len() > maximum_batch_size {
+        let (first, _) = requests.first().ok_or_else(proof_error)?;
+        if requests.len() > maximum_batch_size {
             return Err(proof_error());
         }
         let mut keys = std::collections::BTreeSet::new();
         for (request, signer) in requests {
             request.validate_signer(*signer)?;
-            if !keys.insert(request.public_jwk_thumbprint.as_str()) {
+            if request.audience != first.audience
+                || request.nonce.as_ref().map(SecretString::expose_secret)
+                    != first.nonce.as_ref().map(SecretString::expose_secret)
+                || !keys.insert(request.public_jwk_thumbprint.as_str())
+            {
                 return Err(proof_error());
             }
         }
@@ -171,7 +226,8 @@ struct KeyProofClaims<'a> {
     audience: &'a str,
     #[serde(rename = "iat")]
     issued_at: i64,
-    nonce: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    nonce: Option<&'a str>,
 }
 
 fn validate_audience(value: &str) -> WalletResult<()> {

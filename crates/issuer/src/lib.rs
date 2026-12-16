@@ -72,7 +72,9 @@ pub use generate_identifier::{
     TransactionIdGenerator,
 };
 #[cfg(feature = "identity-jose")]
-pub use jose::{JoseJwtProofVerifier, ProofKeyBinding, ProofKeyResolver};
+pub use jose::{
+    EmbeddedAttestationNoncePolicy, JoseJwtProofVerifier, ProofKeyBinding, ProofKeyResolver,
+};
 pub use metadata::{
     IssuerMetadataSigner, SignedIssuerMetadataJwt, MAX_SIGNED_ISSUER_METADATA_JWT_BYTES,
 };

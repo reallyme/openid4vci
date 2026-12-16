@@ -19,6 +19,10 @@ integrating application.
   bind configurations directly from validated issuer metadata.
 - Key-proof signing requires a signer-reported RFC 7638 thumbprint that matches
   the public JWK embedded in the proof.
+- `KeyProofJwtRequest::from_metadata` derives the audience from authenticated
+  issuer metadata. Supply the typed `NonceResponse` exactly when the issuer
+  advertises a Nonce Endpoint. Apply profile checks before proof construction.
+  All proofs in a batch must share the same audience and nonce.
 - Proof and response-encryption inputs are bounded and typed.
 - Plaintext serialization is unavailable when issuer metadata requires request
   encryption or the Wallet requests an encrypted response.
@@ -29,7 +33,7 @@ integrating application.
 Add the crate from crates.io with:
 
 ```sh
-cargo add reallyme-openid4vci-wallet@0.5.0
+cargo add reallyme-openid4vci-wallet@0.5.1
 ```
 
 Licensed under either the MIT License or the Apache License, Version 2.0.

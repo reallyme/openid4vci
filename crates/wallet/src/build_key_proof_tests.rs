@@ -171,3 +171,64 @@ fn signed_key_proof_survives_the_credential_request_wire_format() -> Result<(), 
     assert_eq!(claims.get("nonce").and_then(Value::as_str), Some(NONCE));
     Ok(())
 }
+
+#[test]
+fn metadata_controls_nonce_presence_in_signed_claims() -> Result<(), KeyProofTestError> {
+    use openid4vci_types::{
+        CredentialConfiguration, CredentialFormat, IssuerMetadata, NonceResponse,
+    };
+
+    let invalid = |_| WalletError::new(WalletStatus::InvalidRequest);
+    let mut metadata = IssuerMetadata::builder(
+        "https://issuer.example".to_owned(),
+        "https://issuer.example/credential".to_owned(),
+    )
+    .proof_required(true)
+    .jwt_proof_signing_alg_values_supported(vec!["ES256".to_owned()])
+    .credential_configuration(
+        "pid".to_owned(),
+        CredentialConfiguration {
+            cryptographic_binding_methods_supported: Some(vec!["jwk".to_owned()]),
+            ..CredentialConfiguration::new(CredentialFormat::SdJwtVc)
+        },
+    )
+    .build()
+    .map_err(invalid)?;
+    let build = |issuer: &IssuerMetadata, response: Option<&NonceResponse>| {
+        KeyProofJwtRequest::from_metadata(
+            "ES256".to_owned(),
+            public_jwk(),
+            issuer,
+            1_700_000_000,
+            response,
+            None,
+        )
+    };
+    let signer = test_signer("ES256")?;
+    let response = NonceResponse::new(NONCE.to_owned()).map_err(invalid)?;
+    let proof = build(&metadata, None)?.sign(&signer)?;
+    let (_, claims, _): (Value, Value, Vec<u8>) = decode_compact_jwt(&proof)?;
+    assert!(claims.get("nonce").is_none());
+    assert_eq!(
+        claims.get("aud").and_then(Value::as_str),
+        Some(metadata.credential_issuer.as_str())
+    );
+    assert!(build(&metadata, Some(&response)).is_err());
+    metadata.nonce_endpoint = Some("https://issuer.example/nonce".to_owned());
+    assert!(build(&metadata, None).is_err());
+    for invalid_nonce in ["", " ", "bad\nnonce"] {
+        assert!(build(
+            &metadata,
+            Some(&NonceResponse {
+                c_nonce: invalid_nonce.to_owned()
+            })
+        )
+        .is_err());
+    }
+    let proof = build(&metadata, Some(&response))?.sign(&signer)?;
+    let (_, claims, _): (Value, Value, Vec<u8>) = decode_compact_jwt(&proof)?;
+    assert_eq!(claims.get("nonce").and_then(Value::as_str), Some(NONCE));
+    metadata.nonce_endpoint = Some("http://issuer.example/nonce".to_owned());
+    assert!(build(&metadata, Some(&response)).is_err());
+    Ok(())
+}

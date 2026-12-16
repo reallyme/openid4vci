@@ -10,6 +10,14 @@ use crate::validation::{validate_https_url, validate_issuer_identifier, validate
 
 pub(crate) const FORBIDDEN_METADATA_MEMBERS: [&str; 1] = ["batch_credential_endpoint"];
 
+/// Only omission disables the metadata-driven challenge requirement. An
+/// explicit null must fail decoding before the endpoint policy is derived.
+pub(super) fn deserialize_nonce_endpoint<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<String>, D::Error> {
+    serde::Deserialize::deserialize(deserializer).map(Some)
+}
+
 pub(crate) fn validate_optional_url(value: &Option<String>) -> OpenId4VciResult<()> {
     if let Some(url) = value {
         validate_https_url(url, false)?;

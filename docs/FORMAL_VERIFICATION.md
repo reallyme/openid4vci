@@ -134,8 +134,9 @@ anonymous grant must omit it. With a required nonce, a missing nonce or a
 rejection from the nonce manager prevents the issuance callback. The harness
 checks that nonce consumption receives the original proof nonce. It models
 signature verification as successful and nonce authentication as a two-value
-decision. A second dispatch harness checks that two proofs with different or
-missing nonces stop before nonce consumption.
+decision. A second dispatch harness checks both nonce policies. Mixed presence
+or unequal values stop before consumption. Two absent nonces permit issuance
+only when the endpoint is optional, without accessing replay state.
 
 The [signed-proof regression](../crates/issuer/tests/jose_proof_tests/request_binding.rs)
 exercises the full endpoint with the production JOSE verifier and nonce manager.

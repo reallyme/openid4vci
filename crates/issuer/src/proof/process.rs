@@ -208,6 +208,11 @@ impl CompactProofJwtParser {
         let payload: Value =
             parse_strict_jwt_json(payload_segment, MAX_DECODED_PROOF_PAYLOAD_BYTES)?;
         let issued_at = require_iat(&payload)?;
+        // Only omission is permitted without an endpoint. A present null
+        // must never select the path that skips nonce consumption.
+        if payload.get("nonce").is_some_and(Value::is_null) {
+            return Err(IssuerError::new(IssuerStatus::InvalidNonce));
+        }
         let algorithm = ProofAlgorithm::from_jws_alg(&header.alg)?;
         let confirmation_jwk = extract_confirmation_jwk(&header, algorithm)?;
         let proof_key_binding = extract_proof_key_binding(&header);
