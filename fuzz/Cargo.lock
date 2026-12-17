@@ -1431,9 +1431,9 @@ dependencies = [
 
 [[package]]
 name = "jobserver"
-version = "0.1.35"
+version = "0.1.36"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c00acbd29eabad4a2392fa0e921c874934dbbf4194312ad20f04a0ed67a3cb3"
+checksum = "a1cd2b3c7d559deea925c21c9ec750b70fccb124d77d9d66bdaad54796a61be2"
 dependencies = [
  "getrandom 0.4.4",
  "libc",
@@ -1466,9 +1466,9 @@ dependencies = [
 
 [[package]]
 name = "keccak"
-version = "0.2.3"
+version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6e02f1e37c90b7e3bbc99980de74d43c7e4c926069ab6265c66237d9b1e90fa8"
+checksum = "28996985e93b439ec41d932c04b414f8cdfacc0d6b7e98814eee1fe68f1eceb8"
 dependencies = [
  "cfg-if",
  "cpufeatures",
@@ -2359,9 +2359,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-credential"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fab867f34cb16f8e2e3cb2d065279f79a69022d31a9c89468e5d049a000dfe8e"
+checksum = "406084ba60b2854079a0a22a9ee4cd4be83820753db3eac2e355a5d9599f4c7f"
 dependencies = [
  "iri-string",
  "reallyme-buffa",
@@ -2387,9 +2387,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-credential-audit"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "508efbc1fdfc07011cffd91d9c40f03de47643935ec630386030b63c3338fb07"
+checksum = "99d48f3355191bcb8d9e19d659cc19661a7fddceaa9253e7a9c608309bfd692c"
 dependencies = [
  "reallyme-buffa",
  "reallyme-crypto",
@@ -2400,9 +2400,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-credential-claims"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "505f6cb9d10b604837a02e9579aa6367da32ff36114339b6a7aac08d1e94bc60"
+checksum = "92dc86cd79705416d443364793f7c2d22074e970490be8c0c782d6205f015e01"
 dependencies = [
  "oxixml-langtag",
  "reallyme-buffa",
@@ -2421,9 +2421,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-credential-status"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7380bdf288ca2f3ca1ca2365aecf5def8b296f45200e5d79210a217a63337b44"
+checksum = "23fc10f47d612bb73ad1c011f75884133bc3682a0d4ca633e572ba579c8e0cd5"
 dependencies = [
  "flate2",
  "iri-string",
@@ -3093,9 +3093,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-openid-oauth"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d20f92fe92399a64fc54439ca519253c9c8569a47ac086476dbce09ddea6f1c0"
+checksum = "0feec243a8442549ac7360f8aa29f07d92d6720308f3cec4e3c4e0e7ce0a52a5"
 dependencies = [
  "der",
  "iri-string",
@@ -3116,9 +3116,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-openid4vc-profiles"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "37cdc13052c10c24f9845b2faad17e02e189a957fd57cb319a8cd62090b77da7"
+checksum = "9149f7b1d50011cbda5f42a0d63e09e5f6e097e605b29a7be2fa957255bdac03"
 dependencies = [
  "reallyme-ssi-proto",
  "serde",
@@ -3169,9 +3169,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-revocation"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5d13eec9641f64ec3cc0e81cc9c8e8102ece5cbea7ece0535c6a9c8a53b072b2"
+checksum = "1be88f6eb0245208a0cdafcaf3ff5c2f8ddb9f0cd3401f7e649b9e0b0dbed265"
 dependencies = [
  "reallyme-credential-status",
  "reallyme-crypto",
@@ -3185,9 +3185,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-ssi-core"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ffb5f8680f37ff4c3c08456bfe2091783d149bf833a5d5a7fc7171420048493b"
+checksum = "a3e9861d32a9fae4cc38cc225dac4e7af2d5f2006680a49d6fec72ab866cbdd9"
 dependencies = [
  "reallyme-codec",
  "reallyme-ssi-proto",
@@ -3199,9 +3199,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-ssi-proto"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "feac5738a719a06957404b20910f8cbcfca5022229e26764e0cb455a5762119c"
+checksum = "93b8fdc3350c58c5be534b5984176c1094ec496c89feb4870aaea7d21c57c866"
 dependencies = [
  "reallyme-buffa",
  "reallyme-buffa-types",
@@ -3217,9 +3217,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-trust-core"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d093f41680445171eec104a2bbcb87b6a1b5d82c66e511d31ec37e7a85a9cfa7"
+checksum = "b3bf479a201d3bac5c61bf7d5ddf21ef3f3b2e2ae6861559b4f914c655781c9a"
 dependencies = [
  "reallyme-revocation",
  "reallyme-ssi-proto",
@@ -3230,9 +3230,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-trust-x509"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "06b8f9483e93e7b2b5273ae39d3d35cc5a4b7b3f6000db75223ce5d63711aff2"
+checksum = "4b04f859b09ee1499b679b660d0b2cfdef6fb20d5409349a9f9e829cca93b306"
 dependencies = [
  "asn1-rs",
  "const-oid",
@@ -3836,9 +3836,9 @@ checksum = "8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3"
 
 [[package]]
 name = "tracing"
-version = "0.1.44"
+version = "0.1.45"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "63e71662fa4b2a2c3a26f570f037eb95bb1f85397f3cd8076caed2f026a6d100"
+checksum = "9261c4c33832b1ab2d4467efefbcb48b616461db0bc85dbbb398ef8058d71e77"
 dependencies = [
  "log",
  "pin-project-lite",
